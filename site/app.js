@@ -308,7 +308,7 @@ var TITLES = { cliente: 'Passaporte do cliente', loja: 'Painel da loja', entidad
 $('app').innerHTML =
   '<header class="top"><div class="wrap"><div class="brand">' +
   '<svg viewBox="0 -4 126 60" aria-hidden="true" fill="none" stroke-width="5" stroke-linecap="round"><path d="M40 16A18 18 0 1 0 42 34" stroke="#1d2a44"/><path d="M52 34A18 18 0 1 0 50 18" stroke="#f0532d"/><path d="M82 40h10l6-6h14" stroke="#f7a823"/><path d="M96 4a9 9 0 0 0-9 9c0 7 9 15 9 15s9-8 9-15a9 9 0 0 0-9-9z" fill="#f0532d" stroke="none"/><circle cx="96" cy="13" r="3.5" fill="#fff" stroke="none"/><g fill="#fff" stroke-width="3.5"><circle cx="32" cy="9" r="4.5" stroke="#f0532d"/><circle cx="14" cy="42" r="4.5" stroke="#1d2a44"/><circle cx="50" cy="26" r="4.5" stroke="#f7a823"/><circle cx="80" cy="40" r="4.5" stroke="#f0532d"/><circle cx="114" cy="34" r="4.5" stroke="#f7a823"/></g></svg>' +
-  '<div><b>CIRCUITO <i>DO COMÉRCIO</i><sup class="tm">™</sup></b><span>' + (MODE === 'liquida' ? 'São Borja · Ofertas do comércio' : esc(CIDX.nome)) + '</span></div></div><span class="pill pine">' + TITLES[MODE] + '</span>' + (MODE === 'cliente' ? '<button class="lang" type="button" id="lang" lang="' + (LANG === 'es' ? 'pt-BR' : 'es') + '">' + (LANG === 'es' ? BANDEIRA.br + '<span>Português</span>' : BANDEIRA.ar + '<span>Español</span>') + '</button>' : '') + '</div></header>' +
+  '<div><b>CIRCUITO <i>DO COMÉRCIO</i><sup class="tm">™</sup></b><span>' + (MODE === 'liquida' ? esc(CIDX.nome) + ' · Ofertas do comércio' : esc(CIDX.nome)) + '</span></div></div><span class="pill pine">' + TITLES[MODE] + '</span>' + (MODE === 'cliente' ? '<button class="lang" type="button" id="lang" lang="' + (LANG === 'es' ? 'pt-BR' : 'es') + '">' + (LANG === 'es' ? BANDEIRA.br + '<span>Português</span>' : BANDEIRA.ar + '<span>Español</span>') + '</button>' : '') + '</div></header>' +
   '<main class="wrap">' + (MODE === 'cliente' ? '<div class="seg abas" id="abas"><button type="button" data-aba="pass" aria-pressed="true">Meu passaporte</button><button type="button" data-aba="lojas" aria-pressed="false">Lojas participantes</button></div>' : '') + '<div id="view"><p class="spin">Carregando…</p></div></main>' +
   '<div class="sheet-bg" id="sheetBg"><div class="sheet" role="dialog" aria-modal="true" id="sheet"></div></div><div class="toast" id="toast" role="status"></div>';
 var view = $('view');
@@ -555,6 +555,7 @@ function signUp(email, password) {
 function sair() {
   fecharLojas(); ui = { fresh: 0, tab: 'entrar' }; data = null; lastJson = '';
   if (PAGINA === 'entidade') { MODE = 'entidade'; admNavTira(); }
+  MODS = null; MODS_PED = false;
   if (TOK) { var t = token; setToken(null); render(); return rpc(MODE === 'loja' ? 'sair_loja' : 'sair_cliente', { p_token: t }).catch(function () {}); }
   return sb.auth.signOut().then(function () { session = null; render(); });
 }
@@ -1247,7 +1248,7 @@ function cPass() {
   h += (data.ganhos || []).map(function (g, i) { return '<div class="won"><div><small>Parabéns!</small><b>Você ganhou o ' + ord(g.ordem) + '</b><span>' + g.vales.length + ' vale-compras · cupom nº ' + pad(g.numero) + '</span></div><button class="btn sm" type="button" data-ganho="' + i + '">Ver comprovante</button></div>'; }).join('');
   h += data.leituras.map(function (p) { return '<div class="wait"><div><b>Aguardando ' + esc(p.loja) + '</b><br><span class="muted">Mostre esta tela no balcão. A loja confirma seu carimbo com um clique.</span></div><button class="link" type="button" data-cancel="' + p.id + '">Cancelar</button></div>'; }).join('');
   if (ui.cTeste === undefined) { ui.cTeste = null; crpc('cliente_teste').then(function (v) { ui.cTeste = !!(v && v.teste); if (ui.cTeste) render(); }).catch(function () {}); }
-  if (ui.cTeste) h += '<div class="wait"><div><b>Passaporte de teste</b><br><span class="muted">Este cadastro é de teste e não carimba no Circuito. Use para ver a vitrine de ofertas das lojas de teste.</span></div><a class="btn sm" href="/liquida/" style="text-decoration:none">Abrir vitrine</a></div>';
+  if (ui.cTeste) h += '<div class="wait"><div><b>Passaporte de teste</b><br><span class="muted">Este cadastro é de teste e não carimba no Circuito. Use para ver a vitrine de ofertas das lojas de teste.</span></div><a class="btn sm" href="' + BASE + '/liquida/" style="text-decoration:none">Abrir vitrine</a></div>';
   var premR = premiosResumoDe(data.premios), premF = premiosFrase(premR), premA = premiosAlvo(premR), falta = N - slots.length;
   if (premF && !(fim && !data.cupons.length)) h += '<button class="premio" type="button" id="premVer">' + PREMIO_ICO + premiosTxt(premF) + '<span class="premv">Ver prêmios</span></button>';
   h += '<div id="expFaixa">' + expFaixaHtml() + '</div>';
@@ -2007,7 +2008,8 @@ function rAdm() {
   if (!session) { admNavTira(); return staffLogin('Administração', 'Acesso do organizador'); }
   if (!data) return carregando();
   if (ADM_EXTRAS && ui.admAba !== 'testes') ui.admAba = 'liquida';
-  if (!ADM_EXTRAS && (ui.admAba === 'liquida' || ui.admAba === 'testes')) ui.admAba = 'painel';
+  if (!ADM_EXTRAS) modCarrega();
+  if (!ADM_EXTRAS && (ui.admAba === 'testes' || (ui.admAba === 'liquida' && !modTem('liquida')))) ui.admAba = 'painel';
   if (ADM_EXTRAS && ui.admAba === 'resultados') ui.admAba = 'liquida';
   if (ui.admAba === 'relatorios') return rRelatorios();
   if (ui.admAba === 'alertas') return rAlertas();
@@ -2186,6 +2188,13 @@ var ADM_ABA = { recados: 1, alertas: 1, relatorios: 1, resultados: 1, historico:
 /* A limpeza (zerar a edição, apagar dados fictícios) existe só no ambiente de testes: no site real ela não aparece e o banco recusa (script 63). */
 var AMB_TESTES = cfg.ambiente === 'testes';
 var ADM_CFG = ['datas', 'regras', 'cadastro', 'entidades', 'termos', 'edicoes'].concat(AMB_TESTES ? ['limpeza'] : []).concat(['historico']);
+/* Módulos contratados pela cidade do painel (script 65). Sem o script, a lista vem vazia e nada muda. A plataforma enxerga todos os módulos. */
+var MODS = null, MODS_PED = false;
+function modCarrega() {
+  if (MODS || MODS_PED || !session) return; MODS_PED = true;
+  rpc('adm_modulos').then(function (m) { MODS = m || { modulos: [] }; MODS_PED = false; if (MODE === 'adm' && data) { admNav(); } }, function () { MODS = { modulos: [] }; MODS_PED = false; });
+}
+function modTem(id) { return !!MODS && (MODS.modulos || []).some(function (m) { return m.id === id && (m.valendo || ehPlataforma()); }); }
 function ehPlataforma() { return !data || !data.eu || data.eu.papel === 'adm'; }   /* a entidade organiza a sua cidade; só a plataforma cadastra entidades, mexe nos acessos e zera edições */
 function admCfgItens() { return ehPlataforma() ? ADM_CFG : ['datas', 'regras', 'cadastro', 'termos', 'edicoes', 'historico']; }
 /* Regras da edição no painel do adm (script 56). Plataforma e entidade da cidade alteram, e só antes do primeiro carimbo. */
@@ -2245,7 +2254,7 @@ function modBloco(R) {
 function modLiga() {
   var box = $('modBox'); if (!box) return;
   var salva = function (id, ativo) { var d = box.querySelector('[data-modate="' + id + '"]');
-    rpc('adm_modulo_salvar', { p_modulo: id, p_ativo: ativo, p_desde: null, p_ate: ativo && d && d.value ? d.value : null }).then(function () { ui.entCad = null; ui.plat = null; toast(ativo ? 'Módulo salvo.' : 'Módulo desligado.', 'ok'); entCadLiga(); }).catch(function (x) { toast(x.message, 'bad'); }); };
+    rpc('adm_modulo_salvar', { p_modulo: id, p_ativo: ativo, p_desde: null, p_ate: ativo && d && d.value ? d.value : null }).then(function () { ui.entCad = null; ui.plat = null; MODS = null; modCarrega(); toast(ativo ? 'Módulo salvo.' : 'Módulo desligado.', 'ok'); entCadLiga(); }).catch(function (x) { toast(x.message, 'bad'); }); };
   [].forEach.call(box.querySelectorAll('[data-modon]'), function (b) { b.onclick = function () { salva(b.getAttribute('data-modon'), true); }; });
   [].forEach.call(box.querySelectorAll('[data-modoff]'), function (b) { var arm = false; b.onclick = function () { if (!arm) { arm = true; b.textContent = 'Confirmar: desligar'; return; } salva(b.getAttribute('data-modoff'), false); }; });
 }
@@ -2388,6 +2397,7 @@ function admNav() {
     (ADM_EXTRAS ? it('liquida') + it('testes')
       : (ehPlataforma() && PAGINA === 'adm' ? '<p class="amg">Plataforma</p>' + it('plataforma') : '') + '<p class="amg">Dia a dia</p>' + it('inicio') + it('lojas') + it('recados') + it('alertas') +
         '<p class="amg">Evento</p>' + it('premios') + it('sorteio') + it('experiencias') + it('participantes') + it('resultados') + it('relatorios') +
+        (modTem('liquida') ? '<p class="amg">Módulos</p>' + it('liquida') : '') +
         '<p class="amg">Ajustes</p><button type="button" class="ami" id="admCfg" title="Configuração" aria-expanded="' + !!cfgAberta + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + ADM_ICO.config + '</svg><span>Configuração</span><i class="amch">' + (cfgAberta ? '▾' : '▸') + '</i></button>' +
         (cfgAberta ? '<div class="amsub">' + admCfgItens().map(function (k) { return '<button type="button" class="ami" data-adm="painel" data-ir="' + k + '"' + (onde === k ? ' aria-current="page"' : '') + '><span>' + ADM_TIT[k] + '</span></button>'; }).join('') + '</div>' : '')) +
     '</div><div class="ampe"><span>' + (BASE || (data && data.eu && data.eu.papel !== 'adm') ? 'Organização · ' + esc(CIDX.nome) : 'Organizador') + '</span>' + (ehPlataforma() ? '' : '<button type="button" id="admSenhaEu">Senha</button>') + '<button type="button" id="admSair">Sair</button></div>';
@@ -3058,8 +3068,8 @@ function rLiquida() {
   faixaTeste(AMBIENTE === 'teste' || (!r.fechada && !!r.previa), !r.fechada && r.previa && !r.teste ? 'Vitrine em testes — só a administração vê esta prévia' : null);
   semIndice(!!(r.fechada || r.previa));
   if (r.fechada) {      /* o público, enquanto a vitrine não abre: página neutra, sem nome nem datas de campanha */
-    view.innerHTML = '<div class="liq-hero"><p class="eyebrow">Circuito do Comércio · São Borja</p><h1>Ofertas do comércio de São Borja.</h1><p>A vitrine de ofertas das lojas da cidade está em preparação. Em breve, ofertas reais com o preço anterior informado, a loja no mapa e o WhatsApp a um toque.</p>' +
-      '<p><a class="btn sm" href="/" style="text-decoration:none">Ir para o Circuito do Comércio</a></p></div>';
+    view.innerHTML = '<div class="liq-hero"><p class="eyebrow">Circuito do Comércio · ' + esc(CIDX.nome) + '</p><h1>Ofertas do comércio de ' + esc(CIDX.nome) + '.</h1><p>A vitrine de ofertas das lojas da cidade está em preparação. Em breve, ofertas reais com o preço anterior informado, a loja no mapa e o WhatsApp a um toque.</p>' +
+      '<p><a class="btn sm" href="' + BASE + '/" style="text-decoration:none">Ir para o Circuito do Comércio</a></p></div>';
     return;
   }
   var lista = V.abertas ? V.lista.filter(function (o) { return abertaAgora(o.loja.horario) === true; }) : V.lista;
@@ -3070,7 +3080,7 @@ function rLiquida() {
     (r.previa ? '<div class="wait"><div><b>' + (r.teste ? 'Ambiente de testes.' : 'Prévia da administração.') + '</b><br><span class="muted">' + (r.teste ? 'Você está logado como cliente de teste e vê só as ofertas das lojas de teste. O público não vê esta página.' : 'O público ainda vê "em preparação". Abra a vitrine no painel da administração, aba Liquida.') + '</span></div></div>' : '') +
     (camp
       ? '<section class="liq-hero"><p class="eyebrow">' + esc(r.nome) + ' · ' + dm(r.d1) + ' a ' + dm(r.d2) + '</p><h1>Uma cidade inteira em liquidação.</h1><p class="liq-desc">Preços baixos de verdade, com o preço anterior informado. Encontre a oferta, veja a loja e chame no WhatsApp.</p>'
-      : '<section class="liq-hero calmo"><p class="eyebrow">Circuito do Comércio · São Borja</p><h1>Ofertas do comércio de São Borja.</h1><p class="liq-desc">Ofertas reais das lojas da cidade, com o preço anterior informado. Veja se a loja está aberta, chame no WhatsApp ou trace a rota.</p>' +
+      : '<section class="liq-hero calmo"><p class="eyebrow">Circuito do Comércio · ' + esc(CIDX.nome) + '</p><h1>Ofertas do comércio de ' + esc(CIDX.nome) + '.</h1><p class="liq-desc">Ofertas reais das lojas da cidade, com o preço anterior informado. Veja se a loja está aberta, chame no WhatsApp ou trace a rota.</p>' +
         (r.campanha_futura ? '<p class="liq-prox">Vem aí: <b>' + esc(r.nome) + '</b>, de ' + dm(r.d1) + ' a ' + dm(r.d2) + '.</p>' : '')) +
     '<form class="liq-busca" id="lbf" role="search"><label class="sr" for="lb">Buscar oferta</label><input type="search" id="lb" placeholder="' + esc((r.exemplos || []).length ? 'Buscar: ' + r.exemplos.join(', ') + '…' : 'Buscar produto ou loja') + '" value="' + esc(V.busca) + '"><button class="btn" type="submit">Buscar</button></form>' +
     '<div class="liq-num"><span><b>' + r.total_ofertas + '</b> ofertas</span><span><b>' + r.total_lojas + '</b> lojas</span>' + (r.relampago.length ? '<span><b>' + r.relampago.length + '</b> relâmpago agora</span>' : '') + '</div></section>' +

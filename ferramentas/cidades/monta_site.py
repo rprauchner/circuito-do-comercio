@@ -17,4 +17,13 @@ for slug,nome in CIDADES.items():
             m['name']=m['name'].replace('Circuito do Comércio','Circuito do Comércio de '+nome); m['short_name']=m['short_name'].replace('Circuito','Circuito '+nome); m['description']=m['description'].replace('São Borja',nome)
             json.dump(m,open(os.path.join(d,'manifest.json'),'w',encoding='utf-8'),ensure_ascii=False,indent=1)
         open(os.path.join(d,'index.html'),'w',encoding='utf-8',newline='\n').write(h)
+# a vitrine de ofertas (Liquida) de cada cidade: /<cidade>/liquida/ e o endereço antigo /<cidade>/ofertas/
+for slug,nome in CIDADES.items():
+    for pasta in ('liquida','ofertas'):
+        src=os.path.join(SITE,pasta,'index.html')
+        if not os.path.exists(src): continue
+        h=open(src,encoding='utf-8').read(); assert 'liquida' in h, src
+        h=h.replace('São Borja',nome).replace("'/liquida/","'/%s/liquida/"%slug).replace('"/liquida/','"/%s/liquida/'%slug)
+        d=os.path.join(SITE,slug,pasta); os.makedirs(d,exist_ok=True)
+        open(os.path.join(d,'index.html'),'w',encoding='utf-8',newline='\n').write(h)
 print('pastas:',', '.join(CIDADES))
