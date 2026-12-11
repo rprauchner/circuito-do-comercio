@@ -440,7 +440,7 @@ function rpc0(fn, args) { return sb.rpc(fn, args || {}).then(function (r) { if (
    As leituras da lista ED_LE passam pela função adm_edicao; as de ED_LIVRE seguem normais; qualquer outra chamada (uma alteração) é barrada aqui. */
 var ED_CHAVE = 'cc-ed-vista' + BASE, ED_VISTA = (function () { try { return (MODE === 'adm' || MODE === 'entidade') ? sessionStorage.getItem(ED_CHAVE) : null; } catch (e) { return null; } })();
 var ED_LE = { painel_adm: 'painel', adm_resultados: 'resultados', adm_crm: 'crm', adm_carimbos: 'carimbos' };
-var ED_LIVRE = ['adm_sorteio_ata', 'adm_cidades', 'adm_recados_novas', 'adm_alertas', 'adm_dados_pedidos', 'adm_senha_pedidos', 'adm_contatos_autorizados', 'adm_experiencias', 'adm_recados', 'adm_reservas', 'adm_reservas_arquivo', 'adm_vendas', 'adm_liquida', 'adm_loja_ofertas', 'adm_oferta_historico', 'adm_teste_lista', 'adm_historico', 'adm_entidade', 'adm_plataforma'];
+var ED_LIVRE = ['adm_sorteio_ata', 'adm_cidades', 'adm_recados_novas', 'adm_alertas', 'adm_dados_pedidos', 'adm_senha_pedidos', 'adm_contatos_autorizados', 'adm_experiencias', 'adm_recados', 'adm_reservas', 'adm_reservas_arquivo', 'adm_vendas', 'adm_liquida', 'adm_loja_ofertas', 'adm_oferta_historico', 'adm_teste_lista', 'adm_historico', 'adm_entidade', 'adm_plataforma', 'adm_modulos'];
 function edVistaIr(id) { try { if (id) sessionStorage.setItem(ED_CHAVE, id); else sessionStorage.removeItem(ED_CHAVE); } catch (e) {} location.reload(); }
 function rpc(fn, args) {
   if (ED_VISTA) {
@@ -2231,6 +2231,24 @@ function entAvisos(z) {
   else if (z.mandato_fim && z.mandato_fim <= em60) l.push(['Mandato do representante perto do fim', 'Termina em ' + entData(z.mandato_fim) + '. Depois da troca de diretoria, revise os acessos.']);
   return l.map(function (a) { return '<div class="wait"><div><b>' + a[0] + '</b><br><span class="muted">' + a[1] + '</span></div></div>'; }).join('');
 }
+/* Módulos contratados pela cidade (script 65). Só a plataforma liga e desliga; a entidade apenas vê. */
+function modSit(m) { return !m.contratado ? ['d', 'Não contratado'] : m.valendo ? ['a', 'Contratado' + (m.ate ? ' até ' + entData(m.ate) : '')] : ['p', 'Vencido em ' + entData(m.ate)]; }
+function modBloco(R) {
+  var M = R.mods; if (!M || !M.modulos || !M.modulos.length) return '';
+  return '<div class="stack" id="modBox" style="gap:10px;border-top:1px solid var(--line);padding-top:14px"><h3 style="margin:0">Módulos</h3><p class="muted" style="margin:0">' + (M.pode_editar ? 'Recursos extras, contratados à parte por cidade. Só você liga e desliga.' : 'Recursos extras contratados para esta cidade. Para contratar um módulo, fale com a administração do Circuito.') + '</p>' +
+    M.modulos.map(function (m) { var t = modSit(m);
+      return '<div class="prize" style="flex-wrap:wrap;gap:8px"><div><b>' + esc(m.nome) + '</b> <span class="tag ' + t[0] + '">' + t[1] + '</span><br><span class="muted">' + esc(m.descricao) + (m.contratado && m.desde ? ' Desde ' + entData(m.desde) + '.' : '') + '</span></div>' +
+        (M.pode_editar ? '<div class="btns" style="align-items:flex-end"><label class="f" style="margin:0">Válido até (opcional)<input type="date" data-modate="' + esc(m.id) + '" value="' + esc(m.ate || '') + '"></label>' +
+          '<button class="btn sm" type="button" data-modon="' + esc(m.id) + '">' + (m.contratado ? 'Salvar validade' : 'Marcar como contratado') + '</button>' +
+          (m.contratado ? '<button class="btn sm ghost" type="button" data-modoff="' + esc(m.id) + '">Desligar</button>' : '') + '</div>' : '') + '</div>'; }).join('') + '</div>';
+}
+function modLiga() {
+  var box = $('modBox'); if (!box) return;
+  var salva = function (id, ativo) { var d = box.querySelector('[data-modate="' + id + '"]');
+    rpc('adm_modulo_salvar', { p_modulo: id, p_ativo: ativo, p_desde: null, p_ate: ativo && d && d.value ? d.value : null }).then(function () { ui.entCad = null; ui.plat = null; toast(ativo ? 'Módulo salvo.' : 'Módulo desligado.', 'ok'); entCadLiga(); }).catch(function (x) { toast(x.message, 'bad'); }); };
+  [].forEach.call(box.querySelectorAll('[data-modon]'), function (b) { b.onclick = function () { salva(b.getAttribute('data-modon'), true); }; });
+  [].forEach.call(box.querySelectorAll('[data-modoff]'), function (b) { var arm = false; b.onclick = function () { if (!arm) { arm = true; b.textContent = 'Confirmar: desligar'; return; } salva(b.getAttribute('data-modoff'), false); }; });
+}
 function entCadPinta() {
   var box = $('entCad'), R = ui.entCad; if (!box || !R) return;
   var z = R.entidade || {}, tem = !!R.entidade, pode = R.pode_editar;
@@ -2239,7 +2257,7 @@ function entCadPinta() {
     box.innerHTML = cab + (tem ? entAvisos(z) + '<p class="muted" style="margin:0">Estes são os dados da entidade no Circuito. Para corrigir algum, fale com a administração da plataforma.</p>' +
       (z.logo ? '<img src="' + esc(z.logo) + '" alt="Logotipo da entidade" style="max-width:140px;max-height:90px;align-self:flex-start">' : '') +
       '<div>' + ENT_CAMPOS.map(function (c) { var v = c[2] ? entData(z[c[0]]) : c[0] === 'rep_whatsapp' ? fone(z[c[0]]) : z[c[0]]; return v ? '<div class="prize"><div><span class="muted">' + c[1] + '</span><br><b>' + esc(v) + '</b></div></div>' : ''; }).join('') + '</div>'
-      : '<p class="muted" style="margin:0">A entidade desta cidade ainda não foi cadastrada pela administração da plataforma.</p>');
+      : '<p class="muted" style="margin:0">A entidade desta cidade ainda não foi cadastrada pela administração da plataforma.</p>') + modBloco(R);
     return;
   }
   box.innerHTML = cab + '<p class="muted" style="margin:0">Uma entidade por cidade. Ela organiza o Circuito em ' + esc(CIDX.nome) + ' e faz o sorteio, com o painel completo desta cidade. O representante legal responde também pela operação e pelos dados dos participantes. Se a mesma entidade atua em outra cidade, o cadastro e a licença são feitos de novo lá.</p>' +
@@ -2249,7 +2267,8 @@ function entCadPinta() {
     '<label class="f" for="entLogo">Logotipo (opcional)<input type="file" id="entLogo" accept="image/*"></label>' + (z.logo ? '<img src="' + esc(z.logo) + '" alt="Logotipo atual" style="max-width:140px;max-height:90px;align-self:flex-start">' : '') +
     '<p class="err" id="entErr" role="alert"></p><div class="btns"><button class="btn sm" type="submit">' + (tem ? 'Salvar cadastro' : 'Cadastrar entidade') + '</button>' +
     (tem ? '<button class="btn sm ghost" type="button" id="entSit">' + (z.situacao === 'suspensa' ? 'Reativar a entidade' : 'Suspender a entidade') + '</button>' : '') + '</div></form>' +
-    (tem ? '<p class="muted" style="margin:0">' + R.acessos + (R.acessos === 1 ? ' pessoa com acesso' : ' pessoas com acesso') + ' (em Configuração > Acessos e cidades). Suspender bloqueia todos os acessos da entidade na hora, sem apagar nada; só você pode suspender e reativar.</p>' : '');
+    (tem ? '<p class="muted" style="margin:0">' + R.acessos + (R.acessos === 1 ? ' pessoa com acesso' : ' pessoas com acesso') + ' (em Configuração > Acessos e cidades). Suspender bloqueia todos os acessos da entidade na hora, sem apagar nada; só você pode suspender e reativar.</p>' : '') + modBloco(R);
+  modLiga();
   var logoNovo;
   $('entLogo').onchange = function () {
     var f = this.files && this.files[0]; logoNovo = undefined; if (!f) return;
@@ -2274,7 +2293,7 @@ function entCadLiga() {
   if (!$('entCad')) return;
   if (ui.entCad) return entCadPinta();
   if (ui.entCadPed) return; ui.entCadPed = true;
-  rpc('adm_entidade').then(function (r) { ui.entCadPed = false; ui.entCad = r; entCadPinta(); })
+  rpc('adm_entidade').then(function (r) { return rpc('adm_modulos').then(function (m) { r.mods = m; return r; }, function () { return r; }); }).then(function (r) { ui.entCadPed = false; ui.entCad = r; entCadPinta(); })
     .catch(function (x) { ui.entCadPed = false; if ($('entCad')) $('entCad').innerHTML = '<h2 style="margin-bottom:0">Entidade organizadora</h2><p class="muted" style="margin:0">' + (/adm_entidade|schema cache|function/i.test(x.message) ? 'O cadastro da entidade ainda não está ativo no banco. Rode o script 61-entidade-organizadora.sql.' : esc(x.message)) + '</p>'; });
 }
 /* Visão geral da plataforma (script 62): só para a administração da plataforma, em /adm/. Uma linha por cidade: entidade, licença, mandato e edição em andamento. */
@@ -2324,7 +2343,8 @@ function rPlataforma() {
               '<br>' + n(e.circularam) + ' pessoas circularam · ' + n(e.carimbos) + ' carimbos · ' + n(e.compras) + ' compras · ' + n(e.cupons) + ' cupons' +
               '<br>Sorteio: ' + (e.premios ? e.sorteados + ' de ' + e.premios + (e.premios === 1 ? ' prêmio sorteado' : ' prêmios sorteados') : 'nenhum prêmio montado') + '</span>'
             : tag(platEdicao(null)) + '<br><span class="muted">' + n(c.lojas) + (c.lojas === 1 ? ' loja ativa' : ' lojas ativas') + '</span>') +
-            '<br><span class="muted">' + n(c.participantes) + (c.participantes === 1 ? ' participante cadastrado' : ' participantes cadastrados') + ' · ' + c.encerradas + (c.encerradas === 1 ? ' edição encerrada' : ' edições encerradas') + '</span></div></div></div>';
+            '<br><span class="muted">' + n(c.participantes) + (c.participantes === 1 ? ' participante cadastrado' : ' participantes cadastrados') + ' · ' + c.encerradas + (c.encerradas === 1 ? ' edição encerrada' : ' edições encerradas') + '</span></div></div>' +
+          (c.modulos && c.modulos.length ? '<div><h3 style="margin:0 0 4px">Módulos</h3>' + c.modulos.map(function (m) { var t = modSit(m); return '<b>' + esc(m.nome) + '</b> <span class="tag ' + t[0] + '">' + t[1] + '</span>'; }).join(' &nbsp; ') + '</div>' : '') + '</div>';
       }).join('');
   }
   view.innerHTML = '<div class="stack"><div class="headrow"><h2>Administração do Circuito</h2><span class="pill">Organizador</span><button class="link" type="button" id="out">Sair</button></div>' + admAbas('plataforma') +
