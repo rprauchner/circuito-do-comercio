@@ -763,3 +763,14 @@ body.admnav .lhome > .card{align-self:stretch}
 .appconv .appbt{display:flex;gap:14px;align-items:center}
 @media print{.appconv{display:none}}
 #view>.appconv{margin-bottom:14px}
+
+/* histórico de ações da administração */
+.hist{display:grid;grid-template-columns:150px 1fr;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.hist:last-child{border-bottom:0}
+.hist .hd{overflow-wrap:anywhere}
+.hdet summary{cursor:pointer;color:var(--soft);font-size:13px}
+@media (max-width:600px){.hist{grid-template-columns:1fr;gap:4px}}
+
+/* ambiente de testes (homologação) */
+#ambTeste{position:fixed;top:0;left:0;right:0;z-index:10000;background:#b3261e;color:#fff;text-align:center;font:700 12px/1 Arial,sans-serif;letter-spacing:.5px;padding:6px 8px;pointer-events:none}
+body.amb-teste{padding-top:24px}

@@ -3,6 +3,8 @@
 (function () {
 'use strict';
 var cfg = window.CIRCUITO || {}, MODE = document.body.dataset.mode || 'cliente';
+/* Ambiente de testes (homologação): o config.js do site de testes traz ambiente: 'testes'. A faixa vermelha evita confundir com o site real. */
+if (cfg.ambiente === 'testes') { try { var fxT = document.createElement('div'); fxT.id = 'ambTeste'; fxT.textContent = 'AMBIENTE DE TESTES · nada aqui vale para o Circuito real'; document.body.appendChild(fxT); document.body.classList.add('amb-teste'); document.title = '[TESTES] ' + document.title; } catch (e) {} }
 /* ---------- cidades ----------
    Um site e um banco para várias cidades. A pasta do endereço escolhe a cidade: /itaqui/ é Itaqui; sem pasta é São Borja.
    O site só avisa o banco (cabeçalho x-cidade); quem decide o que cada um vê é o banco.
@@ -435,7 +437,7 @@ function rpc0(fn, args) { return sb.rpc(fn, args || {}).then(function (r) { if (
    As leituras da lista ED_LE passam pela função adm_edicao; as de ED_LIVRE seguem normais; qualquer outra chamada (uma alteração) é barrada aqui. */
 var ED_CHAVE = 'cc-ed-vista' + BASE, ED_VISTA = (function () { try { return MODE === 'adm' ? sessionStorage.getItem(ED_CHAVE) : null; } catch (e) { return null; } })();
 var ED_LE = { painel_adm: 'painel', adm_resultados: 'resultados', adm_crm: 'crm', adm_carimbos: 'carimbos' };
-var ED_LIVRE = ['adm_sorteio_ata', 'adm_cidades', 'adm_recados_novas', 'adm_alertas', 'adm_dados_pedidos', 'adm_senha_pedidos', 'adm_contatos_autorizados', 'adm_experiencias', 'adm_recados', 'adm_reservas', 'adm_reservas_arquivo', 'adm_vendas', 'adm_liquida', 'adm_loja_ofertas', 'adm_oferta_historico', 'adm_teste_lista'];
+var ED_LIVRE = ['adm_sorteio_ata', 'adm_cidades', 'adm_recados_novas', 'adm_alertas', 'adm_dados_pedidos', 'adm_senha_pedidos', 'adm_contatos_autorizados', 'adm_experiencias', 'adm_recados', 'adm_reservas', 'adm_reservas_arquivo', 'adm_vendas', 'adm_liquida', 'adm_loja_ofertas', 'adm_oferta_historico', 'adm_teste_lista', 'adm_historico'];
 function edVistaIr(id) { try { if (id) sessionStorage.setItem(ED_CHAVE, id); else sessionStorage.removeItem(ED_CHAVE); } catch (e) {} location.reload(); }
 function rpc(fn, args) {
   if (ED_VISTA) {
@@ -1981,6 +1983,7 @@ function rAdm() {
   if (ADM_EXTRAS && ui.admAba === 'resultados') ui.admAba = 'liquida';
   if (ui.admAba === 'relatorios') return rRelatorios();
   if (ui.admAba === 'alertas') return rAlertas();
+  if (ui.admAba === 'historico') return rHistorico();
   if (ui.admAba === 'resultados') return rResultados();
   if (ui.admAba === 'recados') return rRecados();
   if (ui.admAba === 'liquida') return rLiqAdm();
@@ -2148,11 +2151,11 @@ var REL_MAX_TELA = 300;
 var ADM_ICO = { inicio: '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', lojas: '<path d="M3 9l1.5-5h15L21 9M4 9v11h16V9M3 9h18M9 20v-6h6v6"/>', recados: '<path d="M4 5h16v11H9l-5 4z"/>', alertas: '<path d="M12 3l10 17H2zM12 10v5M12 17.5v.5"/>',
   premios: '<path d="M4 9h16v11H4zM2 6h20v3H2zM12 6v14M12 6c-2-4-7-3-5 0M12 6c2-4 7-3 5 0"/>', experiencias: '<path d="M12 3l2.6 5.6 6 .8-4.4 4.2 1.1 6L12 16.8 6.7 19.6l1.1-6L3.4 9.4l6-.8z"/>', participantes: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6M16 5a3.500 3.500 0 0 1 0 7M18 14c2 .6 3.300 2.500 3.600 6"/>',
   relatorios: '<path d="M5 3h10l4 4v14H5zM9 13h6M9 17h6M9 9h3"/>', resultados: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', config: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>', liquida: '<path d="M3 12l9-9h8v8l-9 9zM16 8v.01"/>', testes: '<path d="M9 3h6M10 3v6l-5 10a1.500 1.500 0 0 0 1.400 2h11.200a1.500 1.500 0 0 0 1.400-2L14 9V3"/>' };
-var ADM_TIT = { inicio: 'Início', lojas: 'Lojas', recados: 'Recados', alertas: 'Alertas', premios: 'Prêmios e sorteio', experiencias: 'Experiências', participantes: 'Participantes', relatorios: 'Relatórios', resultados: 'Resultados', datas: 'Datas e horários', regras: 'Regras da edição', entidades: 'Entidades', termos: 'Termos de uso', edicoes: 'Edições', limpeza: 'Limpeza', liquida: 'Liquida', testes: 'Testes' };
-var ADM_ABA = { recados: 1, alertas: 1, relatorios: 1, resultados: 1, liquida: 1, testes: 1 };   /* o resto são seções da tela "painel" */
-var ADM_CFG = ['datas', 'regras', 'entidades', 'termos', 'edicoes', 'limpeza'];
+var ADM_TIT = { inicio: 'Início', lojas: 'Lojas', recados: 'Recados', alertas: 'Alertas', premios: 'Prêmios e sorteio', experiencias: 'Experiências', participantes: 'Participantes', relatorios: 'Relatórios', resultados: 'Resultados', datas: 'Datas e horários', regras: 'Regras da edição', entidades: 'Entidades', termos: 'Termos de uso', edicoes: 'Edições', limpeza: 'Limpeza', historico: 'Histórico', liquida: 'Liquida', testes: 'Testes' };
+var ADM_ABA = { recados: 1, alertas: 1, relatorios: 1, resultados: 1, historico: 1, liquida: 1, testes: 1 };   /* o resto são seções da tela "painel" */
+var ADM_CFG = ['datas', 'regras', 'entidades', 'termos', 'edicoes', 'limpeza', 'historico'];
 function ehPlataforma() { return !data || !data.eu || data.eu.papel === 'adm'; }   /* o organizador de uma cidade não cria edição, não zera nem mexe nos acessos */
-function admCfgItens() { return ehPlataforma() ? ADM_CFG : ['datas', 'regras', 'termos']; }
+function admCfgItens() { return ehPlataforma() ? ADM_CFG : ['datas', 'regras', 'termos', 'historico']; }
 /* Regras da edição no painel do adm (script 56). Só a plataforma altera, e só antes do primeiro carimbo; o organizador da cidade apenas vê. */
 function regrasCardHtml(e, t) {
   var cab = '<div class="card stack" data-sec="regras"><h2 style="font-size:20px;margin-bottom:0">Regras da edição' + (e.nome ? ': ' + esc(e.nome) : '') + '</h2>';
@@ -2237,6 +2240,7 @@ function admIr(k) {
     ui.admAba = k;
     if (k === 'relatorios' && !ui.rep) ui.rep = { k: 'crm', f: {}, rows: null };
     if (k === 'alertas') ui.alertas = null;
+    if (k === 'historico') ui.hist = null;
     if (k === 'resultados') ui.res = null;
     if (k === 'recados') ui.recA = null;
     if (k === 'liquida') ui.liqA = null;
@@ -2558,6 +2562,57 @@ function rAlertas() {
   $('out').onclick = sair;
   ligaAdmAbas();
   $('alRef').onclick = function () { ui.alertas = null; render(); };
+}
+
+/* Histórico de ações da administração (script 60): quem alterou o quê e quando. Só leitura. */
+var ADMH_TAB = { edicoes: 'Edição', lojas: 'Loja', premios: 'Item de prêmio', sorteios: 'Prêmio do sorteio', sorteio_atas: 'Ata do sorteio', equipe: 'Acesso', cidades: 'Cidade', recados: 'Recado', loja_alteracoes: 'Pedido de alteração de dados', carimbos: 'Carimbos', cupons: 'Cupons', clientes: 'Participantes' };
+var ADMH_CAMPO = { situacao: 'situação', d1: 'primeiro dia', d2: 'último dia', hora_abre: 'abre às', hora_fecha: 'fecha às', carimbos_por_cupom: 'carimbos por cupom', visita_vale: 'visita vale carimbo', limite_por_dia: 'limite por dia',
+  atual: 'edição atual', encerrada_em: 'encerrada em', sorteado_em: 'sorteado em', entregue_em: 'entregue em', experiencia: 'experiência', experiencia_es: 'experiência em espanhol', experiencia_ok: 'experiência aceita', arquivado_em: 'arquivado em',
+  novo_nome: 'novo nome', novo_valor: 'novo valor', alteracao_em: 'pedido de alteração', oferecido_por: 'oferecido por', importante: 'importante', titulo: 'título', texto: 'texto', responsavel: 'responsável', endereco: 'endereço', horario: 'horário', contato: 'contato', ativa: 'ativa', entidades: 'entidades' };
+var ADMH_OP = { criou: 'Criou', alterou: 'Alterou', apagou: 'Apagou' };
+function admhVal(v) {
+  if (v === null || v === undefined || v === '') return '—';
+  if (v === true) return 'sim'; if (v === false) return 'não';
+  if (typeof v === 'object') v = JSON.stringify(v);
+  v = String(v); if (/^\d{4}-\d{2}-\d{2}T/.test(v)) { try { v = quando(v); } catch (e) {} }
+  else if (/^\d{4}-\d{2}-\d{2}$/.test(v)) v = v.slice(8, 10) + '/' + v.slice(5, 7) + '/' + v.slice(0, 4);
+  return v.length > 90 ? v.slice(0, 88) + '…' : v;
+}
+function admhCampo(k) { return ADMH_CAMPO[k] || String(k).replace(/_/g, ' '); }
+function admhLinha(h) {
+  var d = h.dados || {}, tab = ADMH_TAB[h.tabela] || h.tabela, op = ADMH_OP[h.operacao] || h.operacao, det = '';
+  if (d.quantidade != null && Object.keys(d).length === 1) {
+    det = '<b>' + op + ' ' + Number(d.quantidade).toLocaleString('pt-BR') + ' ' + esc(tab.toLowerCase()) + '</b>';
+  } else {
+    det = '<b>' + op + ' · ' + esc(tab) + '</b>' + (h.registro ? ' ' + esc(admhVal(h.registro)) : '');
+    var ks = Object.keys(d).filter(function (k) { return ['id', 'criado_em', 'cidade', 'demo', 'teste'].indexOf(k) < 0; });
+    if (h.operacao === 'alterou') det += '<br><span class="muted">' + ks.map(function (k) { var x = d[k] || []; return esc(admhCampo(k)) + ': ' + esc(admhVal(x[0])) + ' → ' + esc(admhVal(x[1])); }).join(' · ') + '</span>';
+    else if (ks.length) det += '<details class="hdet"><summary>ver dados</summary><span class="muted">' + ks.map(function (k) { return esc(admhCampo(k)) + ': ' + esc(admhVal(d[k])); }).join(' · ') + '</span></details>';
+  }
+  return '<div class="hist"><div class="hq"><b>' + esc(quando(h.em)) + '</b><br><span class="muted">' + esc(h.email || 'sistema') + (h.papel && h.papel !== 'adm' ? ' · ' + esc(h.papel) : '') + '</span></div><div class="hd">' + det + '</div></div>';
+}
+function rHistorico() {
+  if (!ui.hist) {
+    ui.hist = { itens: [], fim: false, erro: '', carregando: true };
+    rpc('adm_historico', { p_antes: null, p_limite: 100 }).then(function (r) { ui.hist.itens = (r && r.itens) || []; ui.hist.fim = ui.hist.itens.length < 100; ui.hist.carregando = false; if (ui.admAba === 'historico') rHistorico(); })
+      .catch(function (x) { ui.hist.carregando = false; ui.hist.erro = /adm_historico|function|schema cache/i.test(x.message) ? 'O histórico ainda não está ativo no banco. Rode o script 60-historico-do-adm.sql.' : x.message; if (ui.admAba === 'historico') rHistorico(); });
+  }
+  var H = ui.hist;
+  view.innerHTML = '<div class="stack"><div class="headrow"><h2>Administração do Circuito</h2><span class="pill">Organizador</span><button class="link" type="button" id="out">Sair</button></div>' + admAbas('historico') +
+    '<div class="card stack"><div class="headrow"><h2 style="margin-bottom:0">Histórico de ações</h2><button class="btn sm ghost" type="button" id="hRef">Atualizar</button></div>' +
+    '<p class="muted" style="margin:0">Tudo o que a administração alterou nesta cidade: quem, quando e o que mudou. Não pode ser alterado nem apagado. Senhas e imagens não aparecem aqui.</p>' +
+    (H.erro ? '<div class="wait"><div>' + esc(H.erro) + '</div></div>' :
+      H.carregando && !H.itens.length ? '<p class="muted" style="margin:0">Carregando…</p>' :
+      H.itens.length ? '<div>' + H.itens.map(admhLinha).join('') + '</div>' + (H.fim ? '' : '<button class="btn sm ghost" type="button" id="hMais" style="align-self:flex-start">Carregar mais</button>')
+        : '<p class="muted" style="margin:0">Nenhuma ação registrada ainda. O registro começa a partir da instalação do histórico.</p>') + '</div></div>';
+  $('out').onclick = sair;
+  ligaAdmAbas();
+  $('hRef').onclick = function () { ui.hist = null; rHistorico(); };
+  if ($('hMais')) $('hMais').onclick = function () {
+    var b = $('hMais'); b.disabled = true; b.textContent = 'Carregando…';
+    rpc('adm_historico', { p_antes: H.itens[H.itens.length - 1].id, p_limite: 100 }).then(function (r) { var l = (r && r.itens) || []; H.itens = H.itens.concat(l); H.fim = l.length < 100; rHistorico(); })
+      .catch(function (x) { toast(x.message, 'bad'); rHistorico(); });
+  };
 }
 
 /* ====================== LIQUIDA SÃO BORJA: vitrine de ofertas ====================== */
