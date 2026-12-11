@@ -2070,8 +2070,8 @@ function rAdm() {
     '<div class="card" data-sec="termos"><h2>Termos de uso</h2><p class="muted">Versão ' + TERMO_V + '.</p>' +
     '<div class="prize"><div><b>Cliente</b><br><span class="muted">' + data.aceites.clientes + ' aceites registrados</span></div><button class="btn sm ghost" type="button" data-term="cliente">Ver termo</button></div>' +
     '<div class="prize"><div><b>Lojista</b><br><span class="muted">' + data.aceites.lojas + ' aceites registrados</span></div><button class="btn sm ghost" type="button" data-term="loja">Ver termo</button></div></div></div>' +
-    '<div class="card stack" data-sec="limpeza"><h2 style="margin-bottom:0">Limpeza antes do evento</h2><p class="muted" style="margin:0">Use depois da apresentação e dos ensaios, para o Circuito começar com tudo zerado. Estas ações não podem ser desfeitas. O ambiente de testes da Liquida não é afetado.</p><div class="btns">' +
-    '<button class="btn sm ghost" type="button" id="delDemo"' + (t.demo ? '' : ' disabled') + '>Apagar dados fictícios (' + t.demo + ')</button><button class="btn sm ghost" type="button" id="zerar">Zerar carimbos, cupons e sorteios desta edição</button></div></div></div>';
+    (AMB_TESTES ? '<div class="card stack" data-sec="limpeza"><h2 style="margin-bottom:0">Limpeza (só no ambiente de testes)</h2><p class="muted" style="margin:0">Esta tela não existe no site real. Use para recomeçar os testes do zero. Estas ações não podem ser desfeitas.</p><div class="btns">' +
+    '<button class="btn sm ghost" type="button" id="delDemo"' + (t.demo ? '' : ' disabled') + '>Apagar dados fictícios (' + t.demo + ')</button><button class="btn sm ghost" type="button" id="zerar">Zerar carimbos, cupons e sorteios desta edição</button></div></div>' : '') + '</div>';
   $('out').onclick = sair; admSecAplica(); admDados(); admSenhas(); partLiga(); lembretesLiga(); regrasLiga(); edVistaLiga();
   var each = function (sel, fn) { Array.prototype.forEach.call(view.querySelectorAll(sel), fn); };
   each('[data-mode]', function (b) { b.onclick = function () { act(function () { return rpc('adm_modo', { p_modo: b.dataset.mode }); }, b.dataset.mode === 'fechado' ? 'Carimbos bloqueados.' : b.dataset.mode === 'aberto' ? 'Carimbos liberados.' : 'Carimbos automáticos nas datas.'); }; });
@@ -2160,12 +2160,12 @@ function rAdm() {
   each('[data-dele]', function (b) { b.onclick = function () { act(function () { return rpc('adm_equipe_del', { p_usuario: b.dataset.dele }); }, 'Acesso removido.'); }; });
   each('[data-term]', function (b) { b.onclick = function () { showTerm(b.dataset.term); }; });
   var duas = function (btn, texto, fn, ok) { var on = false; btn.onclick = function () { if (!on) { on = true; btn.textContent = texto; return; } act(fn, ok); }; };
-  duas($('delDemo'), 'Confirmar: apagar lojas, clientes e prêmios fictícios', function () { return rpc('adm_apagar_demo'); }, 'Dados fictícios apagados.');
+  if ($('delDemo')) duas($('delDemo'), 'Confirmar: apagar lojas, clientes e prêmios fictícios', function () { return rpc('adm_apagar_demo'); }, 'Dados fictícios apagados.');
   if (!ui.expPendEm || Date.now() - ui.expPendEm > 60000) { ui.expPendEm = Date.now();
     rpc('adm_experiencias').then(function (l) { ui.expL = l; var n = l.filter(function (x) { return !x.ok; }).length; if (n !== (ui.expPend || 0)) { ui.expPend = n; admNav(); } if ((ui.admSec || 'inicio') === 'experiencias') abrirExperiencias(true); }).catch(function () {}); }
   if ((ui.admSec || 'inicio') === 'experiencias') abrirExperiencias(true);
   limitarLinhas(12);
-  duas($('zerar'), 'Confirmar: apagar todos os carimbos desta edição', function () { return rpc('adm_zerar_edicao'); }, 'Edição zerada.');
+  if ($('zerar')) duas($('zerar'), 'Confirmar: apagar todos os carimbos desta edição', function () { return rpc('adm_zerar_edicao'); }, 'Edição zerada.');
   ligaAdmAbas();
 }
 
@@ -2183,7 +2183,9 @@ var ADM_ICO = { plataforma: '<rect x="3" y="3" width="7" height="7" rx="1.500"/>
   relatorios: '<path d="M5 3h10l4 4v14H5zM9 13h6M9 17h6M9 9h3"/>', resultados: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', config: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>', liquida: '<path d="M3 12l9-9h8v8l-9 9zM16 8v.01"/>', testes: '<path d="M9 3h6M10 3v6l-5 10a1.500 1.500 0 0 0 1.400 2h11.200a1.500 1.500 0 0 0 1.400-2L14 9V3"/>' };
 var ADM_TIT = { plataforma: 'Visão geral', inicio: 'Início', lojas: 'Lojas', recados: 'Recados', alertas: 'Alertas', premios: 'Prêmios', sorteio: 'Sorteio', experiencias: 'Experiências', participantes: 'Participantes', relatorios: 'Relatórios', resultados: 'Resultados', datas: 'Datas e horários', regras: 'Regras da edição', entidades: 'Acessos e cidades', termos: 'Termos de uso', edicoes: 'Edições', cadastro: 'Cadastro da entidade', limpeza: 'Limpeza', historico: 'Histórico', liquida: 'Liquida', testes: 'Testes' };
 var ADM_ABA = { recados: 1, alertas: 1, relatorios: 1, resultados: 1, historico: 1, sorteio: 1, plataforma: 1, liquida: 1, testes: 1 };   /* o resto são seções da tela "painel" */
-var ADM_CFG = ['datas', 'regras', 'cadastro', 'entidades', 'termos', 'edicoes', 'limpeza', 'historico'];
+/* A limpeza (zerar a edição, apagar dados fictícios) existe só no ambiente de testes: no site real ela não aparece e o banco recusa (script 63). */
+var AMB_TESTES = cfg.ambiente === 'testes';
+var ADM_CFG = ['datas', 'regras', 'cadastro', 'entidades', 'termos', 'edicoes'].concat(AMB_TESTES ? ['limpeza'] : []).concat(['historico']);
 function ehPlataforma() { return !data || !data.eu || data.eu.papel === 'adm'; }   /* a entidade organiza a sua cidade; só a plataforma cadastra entidades, mexe nos acessos e zera edições */
 function admCfgItens() { return ehPlataforma() ? ADM_CFG : ['datas', 'regras', 'cadastro', 'termos', 'edicoes', 'historico']; }
 /* Regras da edição no painel do adm (script 56). Plataforma e entidade da cidade alteram, e só antes do primeiro carimbo. */
