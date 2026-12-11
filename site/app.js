@@ -3,6 +3,9 @@
 (function () {
 'use strict';
 var cfg = window.CIRCUITO || {}, MODE = document.body.dataset.mode || 'cliente';
+/* PAGINA é o endereço aberto e não muda. Em /entidade/, quem tem o painel completo da cidade passa a usar as telas do painel (MODE vira 'adm');
+   o acesso antigo, só de sorteio, continua na tela simples. O endereço /adm/ fica só para a administração da plataforma. */
+var PAGINA = MODE;
 /* Ambiente de testes (homologação): o config.js do site de testes traz ambiente: 'testes'. A faixa vermelha evita confundir com o site real. */
 if (cfg.ambiente === 'testes') { try { var fxT = document.createElement('div'); fxT.id = 'ambTeste'; fxT.textContent = 'AMBIENTE DE TESTES · nada aqui vale para o Circuito real'; document.body.appendChild(fxT); document.body.classList.add('amb-teste'); document.title = '[TESTES] ' + document.title; } catch (e) {} }
 /* ---------- cidades ----------
@@ -435,7 +438,7 @@ function human(m) {
 function rpc0(fn, args) { return sb.rpc(fn, args || {}).then(function (r) { if (r.error) throw new Error(human(r.error.message)); return r.data; }); }
 /* Consulta de edição encerrada no painel do adm (script 58 do banco): somente leitura. A escolha vale para esta aba do navegador.
    As leituras da lista ED_LE passam pela função adm_edicao; as de ED_LIVRE seguem normais; qualquer outra chamada (uma alteração) é barrada aqui. */
-var ED_CHAVE = 'cc-ed-vista' + BASE, ED_VISTA = (function () { try { return MODE === 'adm' ? sessionStorage.getItem(ED_CHAVE) : null; } catch (e) { return null; } })();
+var ED_CHAVE = 'cc-ed-vista' + BASE, ED_VISTA = (function () { try { return (MODE === 'adm' || MODE === 'entidade') ? sessionStorage.getItem(ED_CHAVE) : null; } catch (e) { return null; } })();
 var ED_LE = { painel_adm: 'painel', adm_resultados: 'resultados', adm_crm: 'crm', adm_carimbos: 'carimbos' };
 var ED_LIVRE = ['adm_sorteio_ata', 'adm_cidades', 'adm_recados_novas', 'adm_alertas', 'adm_dados_pedidos', 'adm_senha_pedidos', 'adm_contatos_autorizados', 'adm_experiencias', 'adm_recados', 'adm_reservas', 'adm_reservas_arquivo', 'adm_vendas', 'adm_liquida', 'adm_loja_ofertas', 'adm_oferta_historico', 'adm_teste_lista', 'adm_historico', 'adm_entidade'];
 function edVistaIr(id) { try { if (id) sessionStorage.setItem(ED_CHAVE, id); else sessionStorage.removeItem(ED_CHAVE); } catch (e) {} location.reload(); }
@@ -551,11 +554,12 @@ function signUp(email, password) {
 }
 function sair() {
   fecharLojas(); ui = { fresh: 0, tab: 'entrar' }; data = null; lastJson = '';
+  if (PAGINA === 'entidade') { MODE = 'entidade'; admNavTira(); }
   if (TOK) { var t = token; setToken(null); render(); return rpc(MODE === 'loja' ? 'sair_loja' : 'sair_cliente', { p_token: t }).catch(function () {}); }
   return sb.auth.signOut().then(function () { session = null; render(); });
 }
 
-var LOAD = { cliente: 'passaporte', loja: 'painel_loja', entidade: 'painel_entidade', adm: 'painel_adm' }[MODE];
+function LOAD() { return { cliente: 'passaporte', loja: 'painel_loja', entidade: 'painel_entidade', adm: 'painel_adm' }[MODE]; }
 function refresh(force) {
   if (MODE === 'liquida') return carregarVitrine().then(function () {
     if (ui.deepLink) return;                        /* só na primeira carga */
@@ -564,9 +568,16 @@ function refresh(force) {
     if (m) abrirOferta(+m[1], true);
   });
   if (!session) { data = null; lastJson = ''; render(); return Promise.resolve(); }
-  return (TOK ? crpc(LOAD) : rpc(LOAD)).then(function (d) {
+  if (PAGINA === 'entidade' && !ui.entTipo) {      /* primeira carga em /entidade/: descobre se a conta tem o painel completo ou só o sorteio */
+    return rpc0('painel_adm').then(function () { ui.entTipo = 'painel'; MODE = 'adm'; return refresh(force); }, function (e) {
+      if (/Acesso restrito à administração/.test(e.message)) { ui.entTipo = 'sorteio'; ED_VISTA = null; return refresh(force); }
+      if (!data) { ui.err = e.message; render(); }
+    });
+  }
+  return (TOK ? crpc(LOAD()) : rpc(LOAD())).then(function (d) {
+    if (PAGINA === 'adm' && d && d.eu && d.eu.papel !== 'adm') { location.replace(basede(d.eu.cidade) + '/entidade/'); return; }   /* a entidade usa o endereço /entidade/ */
     var dc = d && (MODE === 'adm' ? (d.eu && d.eu.papel !== 'adm' ? d.eu.cidade : null) : (MODE === 'loja' || MODE === 'entidade') ? d.cidade : null);
-    if (dc && dc !== CID && CIDADES[dc]) { location.replace(basede(dc) + '/' + MODE + '/' + location.search); return; }   /* loja, entidade ou organizador que entrou pelo endereço de outra cidade */
+    if (dc && dc !== CID && CIDADES[dc]) { location.replace(basede(dc) + '/' + PAGINA + '/' + location.search); return; }   /* loja, entidade ou organizador que entrou pelo endereço de outra cidade */
     var j = JSON.stringify(d);
     if (!force && j === lastJson) return;
     if (MODE === 'cliente' && data && data.carimbos && d.carimbos) ui.fresh = Math.max(0, carimbosQueValem(d.carimbos, regra(d.edicao)).length - carimbosQueValem(data.carimbos, regra(data.edicao)).length);
@@ -1905,18 +1916,35 @@ function abrirSenhaStaff() {
     }).catch(function (x) { bt.disabled = false; $('ssErr').textContent = human(x.message); });
   };
 }
-function rEnt() {
-  if (!session) return staffLogin('Painel da entidade', 'Realize o sorteio do Circuito');
-  if (!data) return carregando();
-  var ss = data.sorteios, feitos = ss.filter(function (s) { return s.ganhador; }).length;
-  view.innerHTML = '<div class="stack"><div class="headrow"><h2>' + esc(data.entidade) + '</h2><span class="pill">' + esc(data.edicao.nome) + '</span><button class="link" type="button" id="entSenha">Trocar senha</button><button class="link" type="button" id="out">Sair</button></div>' +
-    '<div class="tiles"><div class="tile"><b>' + data.cupons_total + '</b><span>cupons concorrendo</span></div><div class="tile"><b>' + ss.length + '</b><span>' + (ss.length === 1 ? 'prêmio' : 'prêmios') + '</span></div><div class="tile"><b>' + feitos + '</b><span>já sorteados</span></div></div>' +
+function rEnt(d, topo) {
+  if (!d) {
+    if (!session) return staffLogin('Painel da entidade', 'Acesso da entidade organizadora');
+    if (!data) return carregando();
+    d = data;
+  }
+  var ss = d.sorteios, feitos = ss.filter(function (s) { return s.ganhador; }).length;
+  view.innerHTML = '<div class="stack">' + (topo || '<div class="headrow"><h2>' + esc(d.entidade) + '</h2><span class="pill">' + esc(d.edicao.nome) + '</span><button class="link" type="button" id="entSenha">Trocar senha</button><button class="link" type="button" id="out">Sair</button></div>') +
+    '<div class="tiles"><div class="tile"><b>' + d.cupons_total + '</b><span>cupons concorrendo</span></div><div class="tile"><b>' + ss.length + '</b><span>' + (ss.length === 1 ? 'prêmio' : 'prêmios') + '</span></div><div class="tile"><b>' + feitos + '</b><span>já sorteados</span></div></div>' +
     '<div class="card"><h2>Sorteio</h2><p class="muted">Cada passaporte completo vale um cupom. Quem já ganhou um prêmio sai dos sorteios seguintes.</p>' +
-    (ss.length ? ss.map(function (s, i) { var w = s.ganhador; return '<div class="prize"><div><b>' + ord(s.ordem) + '</b> · ' + s.qtd + (s.qtd === 1 ? ' item' : ' itens') + '<br><span class="muted">' + s.vales.map(function (v) { return oferta(v) + ' (' + esc(v.loja || '') + ')'; }).join(' · ') + '</span>' + (w ? '<br><span class="win">Cupom nº ' + pad(w.numero) + ' · ' + esc(w.nome) + '</span>' : '') + '</div>' + (w ? '<button class="btn sm ghost" type="button" data-doc="' + i + '">Comprovante</button>' : '<button class="btn sm hot" type="button" data-p="' + s.id + '"' + (s.qtd ? '' : ' disabled') + '>Sortear</button>') + '</div>'; }).join('') : '<p class="muted" style="margin:0">Nenhum prêmio montado ainda. A administração do Circuito monta os prêmios.</p>') + '</div></div>';
+    (ss.length ? ss.map(function (s, i) { var w = s.ganhador; return '<div class="prize"><div><b>' + ord(s.ordem) + '</b> · ' + s.qtd + (s.qtd === 1 ? ' item' : ' itens') + '<br><span class="muted">' + s.vales.map(function (v) { return oferta(v) + ' (' + esc(v.loja || '') + ')'; }).join(' · ') + '</span>' + (w ? '<br><span class="win">Cupom nº ' + pad(w.numero) + ' · ' + esc(w.nome) + '</span>' : '') + '</div>' + (w ? '<button class="btn sm ghost" type="button" data-doc="' + i + '">Comprovante</button>' : '<button class="btn sm hot" type="button" data-p="' + s.id + '"' + (s.qtd ? '' : ' disabled') + '>Sortear</button>') + '</div>'; }).join('') : '<p class="muted" style="margin:0">Nenhum prêmio montado ainda. ' + (topo ? 'Monte os prêmios no menu Prêmios.' : 'A organização do Circuito monta os prêmios.') + '</p>') + '</div></div>';
   $('out').onclick = sair; if ($('entSenha')) $('entSenha').onclick = abrirSenhaStaff;
-  Array.prototype.forEach.call(view.querySelectorAll('[data-doc]'), function (b) { b.onclick = function () { var s = ss[+b.dataset.doc]; abrirDoc({ edicao: data.edicao.nome, nome: s.ganhador.nome, numero: s.ganhador.numero, ordem: s.ordem, sorteado_em: s.sorteado_em, vales: s.vales, semEntrega: true, assina: ui.ents && ui.ents.length ? ui.ents : [data.entidade || 'Entidade', null] }); }; });
+  Array.prototype.forEach.call(view.querySelectorAll('[data-doc]'), function (b) { b.onclick = function () { var s = ss[+b.dataset.doc]; abrirDoc({ edicao: d.edicao.nome, nome: s.ganhador.nome, numero: s.ganhador.numero, ordem: s.ordem, sorteado_em: s.sorteado_em, vales: s.vales, semEntrega: true, assina: ui.ents && ui.ents.length ? ui.ents : [d.entidade || 'Entidade', null] }); }; });
   if (!ui.ents && !ui.entsPedido) { ui.entsPedido = true; rpc('entidades_do_sorteio').then(function (l) { ui.ents = l || []; }).catch(function () {}); }   /* nomes para as linhas de assinatura */
   Array.prototype.forEach.call(view.querySelectorAll('[data-p]'), function (b) { b.onclick = function () { var s = ss.filter(function (x) { return x.id === +b.dataset.p; })[0]; if (s) sorteioAoVivo(s); }; });
+  if (topo) ligaAdmAbas();
+}
+/* O sorteio dentro do painel (menu Sorteio): a mesma tela, com os dados do sorteio buscados à parte e renovados quando o painel muda. */
+function rSorteio() {
+  var S = ui.sor || (ui.sor = {});
+  if (S.j !== lastJson && !S.ped) {
+    S.ped = true; var j = lastJson;
+    rpc('painel_entidade').then(function (r) { S.ped = false; S.d = r; S.j = j; S.erro = ''; if (ui.admAba === 'sorteio') rSorteio(); })
+      .catch(function (x) { S.ped = false; S.d = null; S.j = j; S.erro = x.message; if (ui.admAba === 'sorteio') rSorteio(); });
+  }
+  var topo = '<div class="headrow"><h2>Administração do Circuito</h2><span class="pill">Organizador</span><button class="link" type="button" id="out">Sair</button></div>' + admAbas('sorteio');
+  if (S.d) return rEnt(S.d, topo);
+  view.innerHTML = '<div class="stack">' + topo + '<div class="card"><h2>Sorteio</h2><p class="muted" style="margin:0">' + (S.erro ? esc(S.erro) : 'Carregando…') + '</p></div></div>';
+  $('out').onclick = sair; ligaAdmAbas();
 }
 
 /* ====================== ADM ====================== */
@@ -1984,6 +2012,7 @@ function rAdm() {
   if (ui.admAba === 'relatorios') return rRelatorios();
   if (ui.admAba === 'alertas') return rAlertas();
   if (ui.admAba === 'historico') return rHistorico();
+  if (ui.admAba === 'sorteio') return rSorteio();
   if (ui.admAba === 'resultados') return rResultados();
   if (ui.admAba === 'recados') return rRecados();
   if (ui.admAba === 'liquida') return rLiqAdm();
@@ -2023,14 +2052,14 @@ function rAdm() {
         as.map(function (p) { return '<div class="prize"><div><b>' + oferta(p) + ' → ' + oferta({ nome: p.novo_nome, valor: p.novo_valor }) + '</b><br><span class="muted">' + esc(p.oferecido_por || '') + (p.sorteio_ordem ? ' · está no ' + ord(p.sorteio_ordem) : '') + '</span></div><button class="btn sm ghost" type="button" data-altok="' + p.id + '">Aceitar alteração</button><button class="link" type="button" data-altno="' + p.id + '">Recusar</button></div>'; }).join('') + '</div>'; })() +
     (data.sem_premio ? '<div class="wait"><div><b>' + data.sem_premio + (data.sem_premio === 1 ? ' item aceito ainda fora dos prêmios.' : ' itens aceitos ainda fora dos prêmios.') + '</b><br><span class="muted">Monte um novo prêmio com eles ou inclua em um prêmio existente.</span></div></div>' : '') +
     (data.sorteios.length ? '<div>' + data.sorteios.map(function (s, i) { var w = s.ganhador; return '<div class="prize"><div><b>' + ord(s.ordem) + '</b> · ' + s.qtd + (s.qtd === 1 ? ' item' : ' itens') + '<br><span class="muted">' + s.vales.map(function (v) { return oferta(v) + ' (' + esc(v.loja || '') + ')'; }).join(' · ') + '</span>' + (w ? '<br><span class="win">Cupom nº ' + pad(w.numero) + ' · ' + esc(w.nome) + '</span>' : '') + '</div>' + (w ? (w.whatsapp ? '<a class="btn sm" style="background:var(--pine);text-decoration:none" target="_blank" rel="noopener" data-avisar="' + i + '" href="' + esc(avisoGanhador(s, e)) + '">Avisar no WhatsApp</a>' : '') + '<button class="btn sm ghost" type="button" data-doc="' + i + '">Comprovante</button><button class="link" type="button" data-ata="' + s.id + '">Ata do sorteio</button>' : '<button class="btn sm ghost" type="button" data-edits="' + s.id + '">Escolher itens</button><button class="link" type="button" data-dels="' + s.id + '">Remover</button>') + '</div>'; }).join('') + '</div>' : '<p class="muted" style="margin:0">Nenhum prêmio montado. Aceite os itens das lojas e depois monte os prêmios aqui.</p>') +
-    '<button class="btn sm" type="button" id="montar" style="align-self:flex-start">Montar ' + ord(data.sorteios.length + 1) + '</button><p class="muted" style="margin:0">O sorteio é feito no painel do sorteio, pela entidade. Prêmio já sorteado não muda mais. <a href="' + BASE + '/entidade/">Abrir o painel do sorteio</a></p></div>' +
+    '<button class="btn sm" type="button" id="montar" style="align-self:flex-start">Montar ' + ord(data.sorteios.length + 1) + '</button><p class="muted" style="margin:0">Prêmio já sorteado não muda mais.</p><button class="btn sm hot" type="button" data-ir="sorteio" style="align-self:flex-start">Ir para o sorteio</button></div>' +
     '<div class="card stack" data-sec="entidades"><h2 style="margin-bottom:0">Acessos de entidade</h2>' +
     '<div>' + data.equipe.map(function (q) { return '<div class="prize"><div><b>' + esc(q.papel === 'adm' ? 'Administrador' : q.entidade) + (q.papel === 'entidade' ? ' <span class="tag">só sorteio (modelo antigo)</span>' : '') + '</b><br><span class="muted">' + esc(q.email) + '</span></div>' + (q.eu ? '<button class="link" type="button" id="admMinhaSenha">Trocar minha senha</button><span class="tag">você</span>' : '<button class="link" type="button" data-esen="' + q.usuario + '" data-nome="' + esc(q.entidade || q.email) + '">Trocar senha</button><button class="link" type="button" data-dele="' + q.usuario + '">Remover</button>') + '</div>'; }).join('') + '</div>' +
     '<form class="stack" id="ef" style="gap:10px"><h3 style="margin:6px 0 0">Novo acesso</h3><p class="muted" style="margin:0">Cada pessoa da entidade tem o seu próprio e-mail e senha, para o histórico mostrar quem fez o quê. O acesso vale para o painel completo de ' + esc(CIDX.nome) + ' e para o sorteio.</p>' +
       '<label class="f" for="ee">E-mail de quem vai entrar<input type="email" id="ee" autocomplete="off"></label>' +
       '<label class="f" for="es">Senha (8 ou mais letras ou números)<input type="text" id="es" maxlength="72" autocomplete="off" autocapitalize="off" spellcheck="false"></label>' +
       '<p class="err" id="efErr" role="alert"></p><button class="btn sm" type="submit" style="align-self:flex-start">Criar acesso da entidade</button></form>' +
-      '<p class="muted" style="margin:0">O nome da entidade vem do cadastro e sai impresso no comprovante do sorteio. Anote a senha e entregue à pessoa; ela entra em <b>' + BASE + '/adm/</b> com o e-mail e a senha. Se o e-mail já tiver usuário, a senha digitada aqui não é usada: depois de liberar, use "Trocar senha" na lista acima.</p></div></div>' +
+      '<p class="muted" style="margin:0">O nome da entidade vem do cadastro e sai impresso no comprovante do sorteio. Anote a senha e entregue à pessoa; ela entra em <b>' + BASE + '/entidade/</b> com o e-mail e a senha. Se o e-mail já tiver usuário, a senha digitada aqui não é usada: depois de liberar, use "Trocar senha" na lista acima.</p></div></div>' +
     '<div class="card stack" data-sec="cadastro" id="entCad"><p class="muted" style="margin:0">Carregando…</p></div>' +
     '<div class="card stack" data-sec="entidades" id="cidCard" hidden><h2 style="margin-bottom:0">Cidades</h2><div id="cidL"></div><p class="muted" style="margin:0">Cada cidade tem o seu endereço, as suas lojas, a sua edição e os seus participantes. Os acessos acima são os da cidade deste painel.</p></div>' +
     '<div class="card" data-sec="participantes"><h2>Participantes</h2><div class="tw rol"><table><thead><tr id="partCab">' + partCabHtml() + '</tr></thead><tbody id="partCorpo">' + partLinhasHtml() + '</tbody></table></div><p class="rolinfo"></p>' +
@@ -2116,7 +2145,7 @@ function rAdm() {
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return erro('Informe um e-mail válido.');
     if (senha && senha.length < 8) return erro('A senha precisa ter 8 ou mais letras ou números.');
     var org = true;   /* todo acesso novo é da entidade organizadora: painel completo da cidade */
-    var liberar = function (msg) { return act(function () { return org ? rpc('adm_organizador_add', { p_email: email, p_cidade: CID, p_entidade: ent }) : rpc('adm_equipe_add', { p_email: email, p_entidade: ent }); }, msg + ' A pessoa entra em ' + BASE + '/adm/.'); };
+    var liberar = function (msg) { return act(function () { return org ? rpc('adm_organizador_add', { p_email: email, p_cidade: CID, p_entidade: ent }) : rpc('adm_equipe_add', { p_email: email, p_entidade: ent }); }, msg + ' A pessoa entra em ' + BASE + '/entidade/.'); };
     if (!senha) return liberar('Acesso liberado.');
     b.disabled = true;
     criarUsuario(email, senha).then(function (r) {
@@ -2149,10 +2178,10 @@ var REL_MAX_TELA = 300;
 
 /* ---------- menu lateral da administração ---------- */
 var ADM_ICO = { inicio: '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', lojas: '<path d="M3 9l1.5-5h15L21 9M4 9v11h16V9M3 9h18M9 20v-6h6v6"/>', recados: '<path d="M4 5h16v11H9l-5 4z"/>', alertas: '<path d="M12 3l10 17H2zM12 10v5M12 17.5v.5"/>',
-  premios: '<path d="M4 9h16v11H4zM2 6h20v3H2zM12 6v14M12 6c-2-4-7-3-5 0M12 6c2-4 7-3 5 0"/>', experiencias: '<path d="M12 3l2.6 5.6 6 .8-4.4 4.2 1.1 6L12 16.8 6.7 19.6l1.1-6L3.4 9.4l6-.8z"/>', participantes: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6M16 5a3.500 3.500 0 0 1 0 7M18 14c2 .6 3.300 2.500 3.600 6"/>',
+  premios: '<path d="M4 9h16v11H4zM2 6h20v3H2zM12 6v14M12 6c-2-4-7-3-5 0M12 6c2-4 7-3 5 0"/>', sorteio: '<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M5.600 5.600l12.800 12.800M18.400 5.600L5.600 18.400"/>', experiencias: '<path d="M12 3l2.6 5.6 6 .8-4.4 4.2 1.1 6L12 16.8 6.7 19.6l1.1-6L3.4 9.4l6-.8z"/>', participantes: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6M16 5a3.500 3.500 0 0 1 0 7M18 14c2 .6 3.300 2.500 3.600 6"/>',
   relatorios: '<path d="M5 3h10l4 4v14H5zM9 13h6M9 17h6M9 9h3"/>', resultados: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', config: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>', liquida: '<path d="M3 12l9-9h8v8l-9 9zM16 8v.01"/>', testes: '<path d="M9 3h6M10 3v6l-5 10a1.500 1.500 0 0 0 1.400 2h11.200a1.500 1.500 0 0 0 1.400-2L14 9V3"/>' };
-var ADM_TIT = { inicio: 'Início', lojas: 'Lojas', recados: 'Recados', alertas: 'Alertas', premios: 'Prêmios e sorteio', experiencias: 'Experiências', participantes: 'Participantes', relatorios: 'Relatórios', resultados: 'Resultados', datas: 'Datas e horários', regras: 'Regras da edição', entidades: 'Acessos e cidades', termos: 'Termos de uso', edicoes: 'Edições', cadastro: 'Cadastro da entidade', limpeza: 'Limpeza', historico: 'Histórico', liquida: 'Liquida', testes: 'Testes' };
-var ADM_ABA = { recados: 1, alertas: 1, relatorios: 1, resultados: 1, historico: 1, liquida: 1, testes: 1 };   /* o resto são seções da tela "painel" */
+var ADM_TIT = { inicio: 'Início', lojas: 'Lojas', recados: 'Recados', alertas: 'Alertas', premios: 'Prêmios', sorteio: 'Sorteio', experiencias: 'Experiências', participantes: 'Participantes', relatorios: 'Relatórios', resultados: 'Resultados', datas: 'Datas e horários', regras: 'Regras da edição', entidades: 'Acessos e cidades', termos: 'Termos de uso', edicoes: 'Edições', cadastro: 'Cadastro da entidade', limpeza: 'Limpeza', historico: 'Histórico', liquida: 'Liquida', testes: 'Testes' };
+var ADM_ABA = { recados: 1, alertas: 1, relatorios: 1, resultados: 1, historico: 1, sorteio: 1, liquida: 1, testes: 1 };   /* o resto são seções da tela "painel" */
 var ADM_CFG = ['datas', 'regras', 'cadastro', 'entidades', 'termos', 'edicoes', 'limpeza', 'historico'];
 function ehPlataforma() { return !data || !data.eu || data.eu.papel === 'adm'; }   /* a entidade organiza a sua cidade; só a plataforma cadastra entidades, mexe nos acessos e zera edições */
 function admCfgItens() { return ehPlataforma() ? ADM_CFG : ['datas', 'regras', 'cadastro', 'termos', 'edicoes', 'historico']; }
@@ -2277,17 +2306,17 @@ function admNav() {
   }
   document.body.classList.add('admnav'); document.body.classList.toggle('admnav-mini', admMini());
   var it = function (k) { return '<button type="button" class="ami" data-adm="' + (ADM_ABA[k] ? k : 'painel') + '" data-ir="' + k + '" title="' + ADM_TIT[k] + '"' + (onde === k ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true">' + ADM_ICO[k] + '</svg><span>' + ADM_TIT[k] + '</span>' + (P[k] ? '<i class="amn">' + P[k] + '</i>' : '') + '</button>'; };
-  nav.innerHTML = '<div class="amtopo"><b>Circuito do Comércio<small>Administração' + (ADM_EXTRAS ? ' da Liquida' : '') + '</small></b><button type="button" id="admRec" aria-label="' + (admMini() ? 'Abrir o menu' : 'Recolher o menu') + '" title="' + (admMini() ? 'Abrir o menu' : 'Recolher o menu') + '">' + (admMini() ? '»' : '«') + '</button></div><div class="amrol">' +
+  nav.innerHTML = '<div class="amtopo"><b>Circuito do Comércio<small>' + (ehPlataforma() ? 'Administração' + (ADM_EXTRAS ? ' da Liquida' : '') : 'Painel da entidade') + '</small></b><button type="button" id="admRec" aria-label="' + (admMini() ? 'Abrir o menu' : 'Recolher o menu') + '" title="' + (admMini() ? 'Abrir o menu' : 'Recolher o menu') + '">' + (admMini() ? '»' : '«') + '</button></div><div class="amrol">' +
     (ADM_EXTRAS ? it('liquida') + it('testes')
       : '<p class="amg">Dia a dia</p>' + it('inicio') + it('lojas') + it('recados') + it('alertas') +
-        '<p class="amg">Evento</p>' + it('premios') + it('experiencias') + it('participantes') + it('resultados') + it('relatorios') +
+        '<p class="amg">Evento</p>' + it('premios') + it('sorteio') + it('experiencias') + it('participantes') + it('resultados') + it('relatorios') +
         '<p class="amg">Ajustes</p><button type="button" class="ami" id="admCfg" title="Configuração" aria-expanded="' + !!cfgAberta + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + ADM_ICO.config + '</svg><span>Configuração</span><i class="amch">' + (cfgAberta ? '▾' : '▸') + '</i></button>' +
         (cfgAberta ? '<div class="amsub">' + admCfgItens().map(function (k) { return '<button type="button" class="ami" data-adm="painel" data-ir="' + k + '"' + (onde === k ? ' aria-current="page"' : '') + '><span>' + ADM_TIT[k] + '</span></button>'; }).join('') + '</div>' : '')) +
-    '</div><div class="ampe"><span>' + (BASE || (data && data.eu && data.eu.papel !== 'adm') ? 'Organização · ' + esc(CIDX.nome) : 'Organizador') + '</span><button type="button" id="admSair">Sair</button></div>';
+    '</div><div class="ampe"><span>' + (BASE || (data && data.eu && data.eu.papel !== 'adm') ? 'Organização · ' + esc(CIDX.nome) : 'Organizador') + '</span>' + (ehPlataforma() ? '' : '<button type="button" id="admSenhaEu">Senha</button>') + '<button type="button" id="admSair">Sair</button></div>';
   Array.prototype.forEach.call(nav.querySelectorAll('[data-ir]'), function (b) { b.onclick = function () { admIr(b.dataset.ir); }; });
   $('admRec').onclick = function () { if (document.body.classList.contains('admnav-open')) { document.body.classList.remove('admnav-open'); return; } try { localStorage.setItem('cc-adm-mini', admMini() ? '0' : '1'); } catch (e) {} admNav(); };
   if ($('admCfg')) $('admCfg').onclick = function () { if (admMini() && !document.body.classList.contains('admnav-open')) { try { localStorage.setItem('cc-adm-mini', '0'); } catch (e) {} ui.admCfg = true; } else ui.admCfg = !cfgAberta; admNav(); };
-  $('admSair').onclick = sair;
+  $('admSair').onclick = sair; if ($('admSenhaEu')) $('admSenhaEu').onclick = abrirSenhaStaff;
   if ($('admMenu')) $('admMenu').classList.toggle('tem', Object.keys(P).some(function (k) { return P[k] > 0; }));
   if ($('admAt')) $('admAt').innerHTML = admAtencao();
 }
@@ -2302,6 +2331,7 @@ function admIr(k) {
     if (k === 'relatorios' && !ui.rep) ui.rep = { k: 'crm', f: {}, rows: null };
     if (k === 'alertas') ui.alertas = null;
     if (k === 'historico') ui.hist = null;
+    if (k === 'sorteio') ui.sor = null;
     if (k === 'resultados') ui.res = null;
     if (k === 'recados') ui.recA = null;
     if (k === 'liquida') ui.liqA = null;
