@@ -9,10 +9,7 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0}
-body{background-color:var(--cream);color:var(--navy);font-family:var(--body);font-size:16px;line-height:1.45;
-  /* neve discreta: pontos brancos sobre o creme */
-  background-image:radial-gradient(#fff 1.6px,transparent 2.2px),radial-gradient(#fff 1.1px,transparent 1.7px);
-  background-size:96px 96px,64px 64px;background-position:0 0,32px 48px}
+body{background-color:var(--cream);color:var(--navy);font-family:var(--body);font-size:16px;line-height:1.45}
 /* cordão de luzes sob o cabeçalho */
 .lights{height:14px;background-color:var(--paper);
   background-image:radial-gradient(circle at 12px 8px,var(--orange) 3.5px,transparent 4px),radial-gradient(circle at 36px 8px,var(--yellow) 3.5px,transparent 4px),radial-gradient(circle at 60px 8px,var(--pine) 3.5px,transparent 4px),linear-gradient(var(--navy),var(--navy));
@@ -26,7 +23,7 @@ h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance;line-height:1.1}
 header.top{background:var(--paper);border-bottom:1px solid var(--line)}
 .top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;padding-top:12px;padding-bottom:12px}
 .brand{display:flex;align-items:center;gap:12px;margin-right:auto}
-.brand svg{width:84px;height:47px;flex:none;margin-top:-6px}
+.brand svg{width:84px;height:40px;flex:none}
 .brand b{font-family:var(--display);font-weight:900;font-size:18px;letter-spacing:.01em;display:block;line-height:1}
 .brand b i{font-style:normal;color:var(--orange)}
 .brand span{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
@@ -774,3 +771,7 @@ body.admnav .lhome > .card{align-self:stretch}
 /* ambiente de testes (homologação) */
 #ambTeste{position:fixed;top:0;left:0;right:0;z-index:10000;background:#b3261e;color:#fff;text-align:center;font:700 12px/1 Arial,sans-serif;letter-spacing:.5px;padding:6px 8px;pointer-events:none}
 body.amb-teste{padding-top:24px}
+
+/* visão geral da plataforma */
+.plat h3{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft)}
+.plat .tag{margin-left:4px}

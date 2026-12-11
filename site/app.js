@@ -184,7 +184,7 @@ var ES = {
   'Não foi possível abrir': 'No se pudo abrir', 'Tentar de novo': 'Intentar de nuevo', 'Sair desta conta': 'Salir de esta cuenta',
   'Não foi possível carregar o site': 'No se pudo cargar el sitio', 'Verifique sua conexão com a internet e recarregue a página.': 'Revisá tu conexión a internet y recargá la página.',
   'Antes do cadastro': 'Antes de registrarte', 'Concordar e continuar': 'Aceptar y continuar', 'Marque a caixa para concordar com o termo.': 'Marcá la casilla para aceptar los términos.',
-  'Passaporte digital': 'Pasaporte digital', 'Sua rota de Natal começa aqui': 'Tu ruta de Navidad empieza acá',
+  'Passaporte digital': 'Pasaporte digital', 'Sua rota de Natal começa aqui': 'Tu ruta de Navidad empieza acá', 'Sua rota começa aqui': 'Tu ruta empieza acá',
   'Você leu o QR de uma loja. Crie seu passaporte para pedir o carimbo.': 'Leíste el QR de un comercio. Creá tu pasaporte para pedir el sello.',
   'Você leu o QR de uma loja. Entre para pedir o carimbo.': 'Leíste el QR de un comercio. Entrá para pedir el sello.',
   'Criar passaporte': 'Crear pasaporte', 'Já tenho': 'Ya tengo', 'Nome completo': 'Nombre completo', 'País': 'País',
@@ -307,8 +307,8 @@ var BANDEIRA = {
 var TITLES = { cliente: 'Passaporte do cliente', loja: 'Painel da loja', entidade: 'Painel da entidade', adm: 'Administração', liquida: 'Vitrine de ofertas' };
 $('app').innerHTML =
   '<header class="top"><div class="wrap"><div class="brand">' +
-  '<svg viewBox="0 -16 126 70" aria-hidden="true" fill="none" stroke-width="5" stroke-linecap="round"><path d="M40 16A18 18 0 1 0 42 34" stroke="#1d2a44"/><path d="M52 34A18 18 0 1 0 50 18" stroke="#f0532d"/><path d="M82 40h10l6-6h14" stroke="#f7a823"/><path d="M96 4a9 9 0 0 0-9 9c0 7 9 15 9 15s9-8 9-15a9 9 0 0 0-9-9z" fill="#f0532d" stroke="none"/><circle cx="96" cy="13" r="3.5" fill="#fff" stroke="none"/><g fill="#fff" stroke-width="3.5"><circle cx="32" cy="9" r="4.5" stroke="#f0532d"/><circle cx="14" cy="42" r="4.5" stroke="#1d2a44"/><circle cx="50" cy="26" r="4.5" stroke="#f7a823"/><circle cx="80" cy="40" r="4.5" stroke="#f0532d"/><circle cx="114" cy="34" r="4.5" stroke="#f7a823"/></g><g transform="rotate(-20 22 8)" stroke-linejoin="round"><path d="M9 8C10 -8 22 -15 37 -9C31 -7 34 1 35 8Z" fill="#d92b2b" stroke="#1d2a44" stroke-width="1.5"/><rect x="5.5" y="5" width="33" height="8" rx="4" fill="#fff" stroke="#1d2a44" stroke-width="1.5"/><circle cx="39" cy="-9" r="4.5" fill="#fff" stroke="#1d2a44" stroke-width="1.5"/></g></svg>' +
-  '<div><b>CIRCUITO <i>DO COMÉRCIO</i><sup class="tm">™</sup></b><span>São Borja · ' + (MODE === 'liquida' ? 'Ofertas do comércio' : 'Edição de Natal') + '</span></div></div><span class="pill pine">' + TITLES[MODE] + '</span>' + (MODE === 'cliente' ? '<button class="lang" type="button" id="lang" lang="' + (LANG === 'es' ? 'pt-BR' : 'es') + '">' + (LANG === 'es' ? BANDEIRA.br + '<span>Português</span>' : BANDEIRA.ar + '<span>Español</span>') + '</button>' : '') + '</div></header>' +
+  '<svg viewBox="0 -4 126 60" aria-hidden="true" fill="none" stroke-width="5" stroke-linecap="round"><path d="M40 16A18 18 0 1 0 42 34" stroke="#1d2a44"/><path d="M52 34A18 18 0 1 0 50 18" stroke="#f0532d"/><path d="M82 40h10l6-6h14" stroke="#f7a823"/><path d="M96 4a9 9 0 0 0-9 9c0 7 9 15 9 15s9-8 9-15a9 9 0 0 0-9-9z" fill="#f0532d" stroke="none"/><circle cx="96" cy="13" r="3.5" fill="#fff" stroke="none"/><g fill="#fff" stroke-width="3.5"><circle cx="32" cy="9" r="4.5" stroke="#f0532d"/><circle cx="14" cy="42" r="4.5" stroke="#1d2a44"/><circle cx="50" cy="26" r="4.5" stroke="#f7a823"/><circle cx="80" cy="40" r="4.5" stroke="#f0532d"/><circle cx="114" cy="34" r="4.5" stroke="#f7a823"/></g></svg>' +
+  '<div><b>CIRCUITO <i>DO COMÉRCIO</i><sup class="tm">™</sup></b><span>' + (MODE === 'liquida' ? 'São Borja · Ofertas do comércio' : esc(CIDX.nome)) + '</span></div></div><span class="pill pine">' + TITLES[MODE] + '</span>' + (MODE === 'cliente' ? '<button class="lang" type="button" id="lang" lang="' + (LANG === 'es' ? 'pt-BR' : 'es') + '">' + (LANG === 'es' ? BANDEIRA.br + '<span>Português</span>' : BANDEIRA.ar + '<span>Español</span>') + '</button>' : '') + '</div></header>' +
   '<main class="wrap">' + (MODE === 'cliente' ? '<div class="seg abas" id="abas"><button type="button" data-aba="pass" aria-pressed="true">Meu passaporte</button><button type="button" data-aba="lojas" aria-pressed="false">Lojas participantes</button></div>' : '') + '<div id="view"><p class="spin">Carregando…</p></div></main>' +
   '<div class="sheet-bg" id="sheetBg"><div class="sheet" role="dialog" aria-modal="true" id="sheet"></div></div><div class="toast" id="toast" role="status"></div>';
 var view = $('view');
@@ -440,7 +440,7 @@ function rpc0(fn, args) { return sb.rpc(fn, args || {}).then(function (r) { if (
    As leituras da lista ED_LE passam pela função adm_edicao; as de ED_LIVRE seguem normais; qualquer outra chamada (uma alteração) é barrada aqui. */
 var ED_CHAVE = 'cc-ed-vista' + BASE, ED_VISTA = (function () { try { return (MODE === 'adm' || MODE === 'entidade') ? sessionStorage.getItem(ED_CHAVE) : null; } catch (e) { return null; } })();
 var ED_LE = { painel_adm: 'painel', adm_resultados: 'resultados', adm_crm: 'crm', adm_carimbos: 'carimbos' };
-var ED_LIVRE = ['adm_sorteio_ata', 'adm_cidades', 'adm_recados_novas', 'adm_alertas', 'adm_dados_pedidos', 'adm_senha_pedidos', 'adm_contatos_autorizados', 'adm_experiencias', 'adm_recados', 'adm_reservas', 'adm_reservas_arquivo', 'adm_vendas', 'adm_liquida', 'adm_loja_ofertas', 'adm_oferta_historico', 'adm_teste_lista', 'adm_historico', 'adm_entidade'];
+var ED_LIVRE = ['adm_sorteio_ata', 'adm_cidades', 'adm_recados_novas', 'adm_alertas', 'adm_dados_pedidos', 'adm_senha_pedidos', 'adm_contatos_autorizados', 'adm_experiencias', 'adm_recados', 'adm_reservas', 'adm_reservas_arquivo', 'adm_vendas', 'adm_liquida', 'adm_loja_ofertas', 'adm_oferta_historico', 'adm_teste_lista', 'adm_historico', 'adm_entidade', 'adm_plataforma'];
 function edVistaIr(id) { try { if (id) sessionStorage.setItem(ED_CHAVE, id); else sessionStorage.removeItem(ED_CHAVE); } catch (e) {} location.reload(); }
 function rpc(fn, args) {
   if (ED_VISTA) {
@@ -980,7 +980,7 @@ function cAuthCorpo() {
   var ar = (ui.pais || (LANG === 'es' ? 'AR' : 'BR')) === 'AR';
   if (novo && !ui.term) return termStep('cliente', tabs, onTab, function () { ui.term = true; render(); });
   if (!novo && ui.esqueci) return cEsqueci(ar);
-  view.innerHTML = '<form class="card stack auth" id="f" novalidate><div><p class="eyebrow">Passaporte digital</p><h2 style="font-size:26px;font-weight:900">Sua rota de Natal começa aqui</h2>' +
+  view.innerHTML = '<form class="card stack auth" id="f" novalidate><div><p class="eyebrow">Passaporte digital</p><h2 style="font-size:26px;font-weight:900">Sua rota começa aqui</h2>' +
     (temCodigo() ? '<p class="muted" style="margin:8px 0 0">Você leu o QR de uma loja. ' + (novo ? 'Crie seu passaporte' : 'Entre') + ' para pedir o carimbo.</p>' : '') + '</div>' + tabs +
     (novo ? '<label class="f" for="nome">Nome completo<input type="text" id="nome" autocomplete="name"></label>' : '') +
     '<div class="f" style="font-weight:600;font-size:14px">País<div class="seg paises" role="group" aria-label="País" style="margin-top:6px"><button type="button" data-pais="BR" aria-pressed="' + (ar ? 'false' : 'true') + '">' + BANDEIRA.br + ' Brasil</button><button type="button" data-pais="AR" aria-pressed="' + (ar ? 'true' : 'false') + '">' + BANDEIRA.ar + ' Argentina</button></div></div>' +
@@ -2013,6 +2013,7 @@ function rAdm() {
   if (ui.admAba === 'alertas') return rAlertas();
   if (ui.admAba === 'historico') return rHistorico();
   if (ui.admAba === 'sorteio') return rSorteio();
+  if (ui.admAba === 'plataforma') return rPlataforma();
   if (ui.admAba === 'resultados') return rResultados();
   if (ui.admAba === 'recados') return rRecados();
   if (ui.admAba === 'liquida') return rLiqAdm();
@@ -2177,11 +2178,11 @@ var REL_IDS = { rBusca: 'busca', rSeg: 'seg', rMin: 'min', rLoja: 'loja', rTipo:
 var REL_MAX_TELA = 300;
 
 /* ---------- menu lateral da administração ---------- */
-var ADM_ICO = { inicio: '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', lojas: '<path d="M3 9l1.5-5h15L21 9M4 9v11h16V9M3 9h18M9 20v-6h6v6"/>', recados: '<path d="M4 5h16v11H9l-5 4z"/>', alertas: '<path d="M12 3l10 17H2zM12 10v5M12 17.5v.5"/>',
+var ADM_ICO = { plataforma: '<rect x="3" y="3" width="7" height="7" rx="1.500"/><rect x="14" y="3" width="7" height="7" rx="1.500"/><rect x="3" y="14" width="7" height="7" rx="1.500"/><rect x="14" y="14" width="7" height="7" rx="1.500"/>', inicio: '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', lojas: '<path d="M3 9l1.5-5h15L21 9M4 9v11h16V9M3 9h18M9 20v-6h6v6"/>', recados: '<path d="M4 5h16v11H9l-5 4z"/>', alertas: '<path d="M12 3l10 17H2zM12 10v5M12 17.5v.5"/>',
   premios: '<path d="M4 9h16v11H4zM2 6h20v3H2zM12 6v14M12 6c-2-4-7-3-5 0M12 6c2-4 7-3 5 0"/>', sorteio: '<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M5.600 5.600l12.800 12.800M18.400 5.600L5.600 18.400"/>', experiencias: '<path d="M12 3l2.6 5.6 6 .8-4.4 4.2 1.1 6L12 16.8 6.7 19.6l1.1-6L3.4 9.4l6-.8z"/>', participantes: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6M16 5a3.500 3.500 0 0 1 0 7M18 14c2 .6 3.300 2.500 3.600 6"/>',
   relatorios: '<path d="M5 3h10l4 4v14H5zM9 13h6M9 17h6M9 9h3"/>', resultados: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', config: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>', liquida: '<path d="M3 12l9-9h8v8l-9 9zM16 8v.01"/>', testes: '<path d="M9 3h6M10 3v6l-5 10a1.500 1.500 0 0 0 1.400 2h11.200a1.500 1.500 0 0 0 1.400-2L14 9V3"/>' };
-var ADM_TIT = { inicio: 'Início', lojas: 'Lojas', recados: 'Recados', alertas: 'Alertas', premios: 'Prêmios', sorteio: 'Sorteio', experiencias: 'Experiências', participantes: 'Participantes', relatorios: 'Relatórios', resultados: 'Resultados', datas: 'Datas e horários', regras: 'Regras da edição', entidades: 'Acessos e cidades', termos: 'Termos de uso', edicoes: 'Edições', cadastro: 'Cadastro da entidade', limpeza: 'Limpeza', historico: 'Histórico', liquida: 'Liquida', testes: 'Testes' };
-var ADM_ABA = { recados: 1, alertas: 1, relatorios: 1, resultados: 1, historico: 1, sorteio: 1, liquida: 1, testes: 1 };   /* o resto são seções da tela "painel" */
+var ADM_TIT = { plataforma: 'Visão geral', inicio: 'Início', lojas: 'Lojas', recados: 'Recados', alertas: 'Alertas', premios: 'Prêmios', sorteio: 'Sorteio', experiencias: 'Experiências', participantes: 'Participantes', relatorios: 'Relatórios', resultados: 'Resultados', datas: 'Datas e horários', regras: 'Regras da edição', entidades: 'Acessos e cidades', termos: 'Termos de uso', edicoes: 'Edições', cadastro: 'Cadastro da entidade', limpeza: 'Limpeza', historico: 'Histórico', liquida: 'Liquida', testes: 'Testes' };
+var ADM_ABA = { recados: 1, alertas: 1, relatorios: 1, resultados: 1, historico: 1, sorteio: 1, plataforma: 1, liquida: 1, testes: 1 };   /* o resto são seções da tela "painel" */
 var ADM_CFG = ['datas', 'regras', 'cadastro', 'entidades', 'termos', 'edicoes', 'limpeza', 'historico'];
 function ehPlataforma() { return !data || !data.eu || data.eu.papel === 'adm'; }   /* a entidade organiza a sua cidade; só a plataforma cadastra entidades, mexe nos acessos e zera edições */
 function admCfgItens() { return ehPlataforma() ? ADM_CFG : ['datas', 'regras', 'cadastro', 'termos', 'edicoes', 'historico']; }
@@ -2274,6 +2275,61 @@ function entCadLiga() {
   rpc('adm_entidade').then(function (r) { ui.entCadPed = false; ui.entCad = r; entCadPinta(); })
     .catch(function (x) { ui.entCadPed = false; if ($('entCad')) $('entCad').innerHTML = '<h2 style="margin-bottom:0">Entidade organizadora</h2><p class="muted" style="margin:0">' + (/adm_entidade|schema cache|function/i.test(x.message) ? 'O cadastro da entidade ainda não está ativo no banco. Rode o script 61-entidade-organizadora.sql.' : esc(x.message)) + '</p>'; });
 }
+/* Visão geral da plataforma (script 62): só para a administração da plataforma, em /adm/. Uma linha por cidade: entidade, licença, mandato e edição em andamento. */
+function platEdicao(e) {
+  if (!e) return ['d', 'Sem edição'];
+  var hoje = new Date(Date.now() - 3 * 36e5).toISOString().slice(0, 10);
+  if (e.aberta) return ['a', 'Carimbos liberados'];
+  if (hoje < e.d1) return ['p', 'Programada'];
+  if (hoje > e.d2) return ['d', 'Datas encerradas'];
+  return ['p', 'Nas datas, carimbos bloqueados'];
+}
+function platAvisos(z) {
+  var hoje = new Date().toISOString().slice(0, 10), em60 = new Date(Date.now() + 60 * 864e5).toISOString().slice(0, 10), l = [];
+  if (!z) return [['d', 'Sem entidade cadastrada']];
+  if (z.situacao === 'suspensa') l.push(['d', 'Suspensa']);
+  if (!z.licenca_aceite_em) l.push(['p', 'Licença não registrada']);
+  else if (z.licenca_ate && z.licenca_ate < hoje) l.push(['d', 'Licença vencida em ' + entData(z.licenca_ate)]);
+  else if (z.licenca_ate && z.licenca_ate <= em60) l.push(['p', 'Licença vence em ' + entData(z.licenca_ate)]);
+  if (z.mandato_fim && z.mandato_fim < hoje) l.push(['d', 'Mandato encerrado em ' + entData(z.mandato_fim)]);
+  else if (z.mandato_fim && z.mandato_fim <= em60) l.push(['p', 'Mandato termina em ' + entData(z.mandato_fim)]);
+  return l;
+}
+function rPlataforma() {
+  if (!ui.plat) {
+    ui.plat = { l: null, erro: '' };
+    rpc('adm_plataforma').then(function (r) { ui.plat.l = (r && r.cidades) || []; if (ui.admAba === 'plataforma') rPlataforma(); })
+      .catch(function (x) { ui.plat.l = []; ui.plat.erro = /adm_plataforma|schema cache|function/i.test(x.message) ? 'A visão geral ainda não está ativa no banco. Rode o script 62-visao-geral-da-plataforma.sql.' : x.message; if (ui.admAba === 'plataforma') rPlataforma(); });
+  }
+  var L = ui.plat.l, n = function (v) { return Number(v || 0).toLocaleString('pt-BR'); }, tag = function (t) { return '<span class="tag ' + t[0] + '">' + esc(t[1]) + '</span>'; };
+  var corpo = '';
+  if (ui.plat.erro) corpo = '<div class="card"><div class="wait"><div>' + esc(ui.plat.erro) + '</div></div></div>';
+  else if (!L) corpo = '<div class="card"><p class="muted" style="margin:0">Carregando…</p></div>';
+  else {
+    var ents = L.filter(function (c) { return c.entidade; }), abertas = L.filter(function (c) { return c.edicao && c.edicao.aberta; }).length;
+    var pend = L.reduce(function (t, c) { return t + (c.entidade ? platAvisos(c.entidade).length : 0); }, 0);
+    corpo = '<div class="tiles"><div class="tile"><b>' + L.length + '</b><span>' + (L.length === 1 ? 'cidade' : 'cidades') + '</span></div><div class="tile"><b>' + ents.filter(function (c) { return c.entidade.situacao === 'ativa'; }).length + '</b><span>entidades ativas</span></div>' +
+      '<div class="tile"><b>' + abertas + '</b><span>' + (abertas === 1 ? 'edição com carimbos liberados' : 'edições com carimbos liberados') + '</span></div><div class="tile"><b>' + pend + '</b><span>' + (pend === 1 ? 'aviso de entidade' : 'avisos de entidades') + '</span></div></div>' +
+      L.map(function (c) {
+        var z = c.entidade, e = c.edicao, link = c.id === CID ? '<button class="btn sm ghost" type="button" data-ir="inicio">Abrir painel</button>' : (CIDADES[c.id] || c.id === 'sao-borja') ? '<a class="btn sm ghost" style="text-decoration:none" href="' + basede(c.id) + '/adm/">Abrir painel</a>' : '<span class="muted">sem endereço no site</span>';
+        return '<div class="card stack plat"><div class="headrow"><h2 style="margin-bottom:0;font-size:20px">' + esc(c.nome) + '/' + esc(c.uf) + '</h2>' + (c.ativa ? '' : '<span class="tag p">em preparação</span>') + link + '</div>' +
+          '<div class="grid2"><div><h3 style="margin:0 0 4px">Entidade</h3>' + (z ? '<b>' + esc(z.nome) + '</b> ' + (z.situacao === 'ativa' ? '<span class="tag a">Ativa</span>' : '') + platAvisos(z).map(tag).join(' ') +
+              '<br><span class="muted">' + esc(z.razao_social) + '<br>' + esc(z.rep_nome) + ', ' + esc(z.rep_cargo) + ' · ' + esc(fone(z.rep_whatsapp)) +
+              '<br>Licença ' + (z.licenca_aceite_em ? esc(z.licenca_versao || '') + (z.licenca_ate ? ', até ' + entData(z.licenca_ate) : ', sem data de término') : 'não registrada') + ' · mandato ' + (z.mandato_fim ? 'até ' + entData(z.mandato_fim) : 'sem data') +
+              '<br>' + c.acessos + (c.acessos === 1 ? ' pessoa com acesso' : ' pessoas com acesso') + '</span>'
+            : platAvisos(null).map(tag).join(' ') + '<br><span class="muted">Abra o painel da cidade e vá em Configuração > Cadastro da entidade.</span>') + '</div>' +
+          '<div><h3 style="margin:0 0 4px">Edição em andamento</h3>' + (e ? '<b>' + esc(e.nome) + '</b> ' + tag(platEdicao(e)) + '<br><span class="muted">' + dm(e.d1) + ' a ' + dm(e.d2) + ' · ' + n(c.lojas) + (c.lojas === 1 ? ' loja ativa' : ' lojas ativas') + (c.lojas_pendentes ? ' (' + c.lojas_pendentes + ' aguardando aprovação)' : '') +
+              '<br>' + n(e.circularam) + ' pessoas circularam · ' + n(e.carimbos) + ' carimbos · ' + n(e.compras) + ' compras · ' + n(e.cupons) + ' cupons' +
+              '<br>Sorteio: ' + (e.premios ? e.sorteados + ' de ' + e.premios + (e.premios === 1 ? ' prêmio sorteado' : ' prêmios sorteados') : 'nenhum prêmio montado') + '</span>'
+            : tag(platEdicao(null)) + '<br><span class="muted">' + n(c.lojas) + (c.lojas === 1 ? ' loja ativa' : ' lojas ativas') + '</span>') +
+            '<br><span class="muted">' + n(c.participantes) + (c.participantes === 1 ? ' participante cadastrado' : ' participantes cadastrados') + ' · ' + c.encerradas + (c.encerradas === 1 ? ' edição encerrada' : ' edições encerradas') + '</span></div></div></div>';
+      }).join('');
+  }
+  view.innerHTML = '<div class="stack"><div class="headrow"><h2>Administração do Circuito</h2><span class="pill">Organizador</span><button class="link" type="button" id="out">Sair</button></div>' + admAbas('plataforma') +
+    '<div class="headrow"><p class="muted" style="margin:0">Todas as cidades da plataforma. Só você vê esta tela.</p><button class="btn sm ghost" type="button" id="platRef">Atualizar</button></div>' + corpo + '</div>';
+  $('out').onclick = sair; ligaAdmAbas();
+  $('platRef').onclick = function () { ui.plat = null; rPlataforma(); };
+}
 /* Lista das cidades (só a plataforma vê). Se o banco ainda não tiver o script 55, o cartão fica escondido. */
 function cidadesLiga() {
   var c = $('cidCard'); if (!c || !ehPlataforma()) return;
@@ -2308,7 +2364,7 @@ function admNav() {
   var it = function (k) { return '<button type="button" class="ami" data-adm="' + (ADM_ABA[k] ? k : 'painel') + '" data-ir="' + k + '" title="' + ADM_TIT[k] + '"' + (onde === k ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true">' + ADM_ICO[k] + '</svg><span>' + ADM_TIT[k] + '</span>' + (P[k] ? '<i class="amn">' + P[k] + '</i>' : '') + '</button>'; };
   nav.innerHTML = '<div class="amtopo"><b>Circuito do Comércio<small>' + (ehPlataforma() ? 'Administração' + (ADM_EXTRAS ? ' da Liquida' : '') : 'Painel da entidade') + '</small></b><button type="button" id="admRec" aria-label="' + (admMini() ? 'Abrir o menu' : 'Recolher o menu') + '" title="' + (admMini() ? 'Abrir o menu' : 'Recolher o menu') + '">' + (admMini() ? '»' : '«') + '</button></div><div class="amrol">' +
     (ADM_EXTRAS ? it('liquida') + it('testes')
-      : '<p class="amg">Dia a dia</p>' + it('inicio') + it('lojas') + it('recados') + it('alertas') +
+      : (ehPlataforma() && PAGINA === 'adm' ? '<p class="amg">Plataforma</p>' + it('plataforma') : '') + '<p class="amg">Dia a dia</p>' + it('inicio') + it('lojas') + it('recados') + it('alertas') +
         '<p class="amg">Evento</p>' + it('premios') + it('sorteio') + it('experiencias') + it('participantes') + it('resultados') + it('relatorios') +
         '<p class="amg">Ajustes</p><button type="button" class="ami" id="admCfg" title="Configuração" aria-expanded="' + !!cfgAberta + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + ADM_ICO.config + '</svg><span>Configuração</span><i class="amch">' + (cfgAberta ? '▾' : '▸') + '</i></button>' +
         (cfgAberta ? '<div class="amsub">' + admCfgItens().map(function (k) { return '<button type="button" class="ami" data-adm="painel" data-ir="' + k + '"' + (onde === k ? ' aria-current="page"' : '') + '><span>' + ADM_TIT[k] + '</span></button>'; }).join('') + '</div>' : '')) +
@@ -2332,6 +2388,7 @@ function admIr(k) {
     if (k === 'alertas') ui.alertas = null;
     if (k === 'historico') ui.hist = null;
     if (k === 'sorteio') ui.sor = null;
+    if (k === 'plataforma') ui.plat = null;
     if (k === 'resultados') ui.res = null;
     if (k === 'recados') ui.recA = null;
     if (k === 'liquida') ui.liqA = null;
