@@ -2039,6 +2039,7 @@ function rAdm() {
     '<label class="f" for="nn">Nome da edição<input type="text" id="nn" placeholder="Ex.: Dia das Mães 2027"></label><div class="frow"><label class="f" for="n1">Primeiro dia<input type="date" id="n1"></label><label class="f" for="n2">Último dia<input type="date" id="n2"></label></div>' +
     '<div class="err" id="nErr" role="alert"></div><button class="btn hot" type="button" id="nGo">Encerrar a atual e criar nova edição</button></div></div>' +
     regrasCardHtml(e, t) +
+    '<div class="stack" data-sec="inicio" id="modOferta" hidden></div>' +
     '<div class="tiles" data-sec="inicio"><div class="tile"><b>' + t.clientes + '</b><span>clientes cadastrados</span></div><div class="tile"><b>' + t.lojas_ativas + '</b><span>lojas ativas</span></div>' + (regra(e).visita ? '<div class="tile"><b>' + t.carimbos + '</b><span>carimbos</span></div><div class="tile"><b>' + t.compras + '</b><span>compras</span></div>' : '<div class="tile"><b>' + (t.carimbos - t.compras) + '</b><span>visitas registradas</span></div><div class="tile"><b>' + t.compras + '</b><span>carimbos de compra</span></div>') + '<div class="tile"><b>' + t.cupons + '</b><span>cupons</span></div><div class="tile"><b>' + t.leituras + '</b><span>leituras aguardando</span></div></div>' +
     '<div class="card stack" data-sec="experiencias"><h2 style="margin-bottom:0">Experiências das lojas</h2>' +
       '<div class="stack" id="expBox" style="gap:12px"><p class="spin">Carregando…</p></div></div>' +
@@ -2158,7 +2159,7 @@ function rAdm() {
       return liberar(r.confirmar ? 'Acesso criado, mas o Supabase está exigindo confirmação por e-mail: a pessoa precisa clicar no link que recebeu antes de entrar.' : 'Acesso criado. Entregue o e-mail e a senha à entidade.');
     });
   });
-  cidadesLiga(); entCadLiga();
+  cidadesLiga(); entCadLiga(); modOfertaPinta();
   each('[data-dele]', function (b) { b.onclick = function () { act(function () { return rpc('adm_equipe_del', { p_usuario: b.dataset.dele }); }, 'Acesso removido.'); }; });
   each('[data-term]', function (b) { b.onclick = function () { showTerm(b.dataset.term); }; });
   var duas = function (btn, texto, fn, ok) { var on = false; btn.onclick = function () { if (!on) { on = true; btn.textContent = texto; return; } act(fn, ok); }; };
@@ -2192,9 +2193,35 @@ var ADM_CFG = ['datas', 'regras', 'cadastro', 'entidades', 'termos', 'edicoes'].
 var MODS = null, MODS_PED = false;
 function modCarrega() {
   if (MODS || MODS_PED || !session) return; MODS_PED = true;
-  rpc('adm_modulos').then(function (m) { MODS = m || { modulos: [] }; MODS_PED = false; if (MODE === 'adm' && data) { admNav(); } }, function () { MODS = { modulos: [] }; MODS_PED = false; });
+  rpc('adm_modulos').then(function (m) { MODS = m || { modulos: [] }; MODS_PED = false; if (MODE === 'adm' && data) { admNav(); modOfertaPinta(); } }, function () { MODS = { modulos: [] }; MODS_PED = false; });
 }
 function modTem(id) { return !!MODS && (MODS.modulos || []).some(function (m) { return m.id === id && (m.valendo || ehPlataforma()); }); }
+/* Oferta de módulos na tela inicial da entidade (script 67): aparece para a cidade que ainda não contratou, ou cujo módulo venceu.
+   Só a entidade vê; a plataforma não. "Agora não" esconde até o fim da visita. */
+function modOfertaPinta() {
+  var box = $('modOferta'); if (!box) return;
+  var some = function () { box.hidden = true; box.innerHTML = ''; };
+  if (ehPlataforma() || !MODS || ED_VISTA) return some();
+  var fora = {}; try { fora = JSON.parse(sessionStorage.getItem('cc-mod-depois' + BASE) || '{}'); } catch (e) {}
+  var L = (MODS.modulos || []).filter(function (m) { return !m.valendo && m.chamada && !fora[m.id]; });
+  if (!L.length) return some();
+  box.innerHTML = L.map(function (m) {
+    var venc = m.contratado && m.ate, msg = 'Olá! Sou da entidade organizadora do Circuito do Comércio em ' + CIDX.nome + ' e quero ' + (venc ? 'renovar' : 'saber mais sobre') + ' o módulo ' + m.nome + '.';
+    return '<div class="card stack modof"><p class="eyebrow" style="margin:0">' + (venc ? 'Módulo vencido' : 'Novo para a sua cidade') + '</p><h2 style="margin:0">' + esc(m.nome) + ': ' + esc(m.chamada) + '</h2>' +
+      (venc ? '<p class="muted" style="margin:0">O módulo de ' + esc(CIDX.nome) + ' venceu em ' + entData(m.ate) + '. Renove para reabrir a vitrine e o painel, com tudo o que já estava cadastrado.</p>' : '') +
+      '<ul class="modben">' + (m.beneficios || []).map(function (b) { return '<li>' + esc(b) + '</li>'; }).join('') + '</ul>' +
+      (m.interesse_em ? '<p class="muted" style="margin:0">Você pediu informações em ' + entData(String(m.interesse_em).slice(0, 10)) + '. A administração do Circuito vai falar com você.</p>' : '') +
+      '<div class="btns"><a class="btn sm hot" style="text-decoration:none" target="_blank" rel="noopener" data-modquero="' + esc(m.id) + '" href="https://wa.me/' + FAQ_ZAP + '?text=' + encodeURIComponent(msg) + '">' + (venc ? 'Quero renovar' : m.interesse_em ? 'Falar no WhatsApp' : 'Quero saber mais') + '</a>' +
+      '<button class="btn sm ghost" type="button" data-moddepois="' + esc(m.id) + '">Agora não</button></div></div>';
+  }).join('');
+  box.hidden = false;
+  [].forEach.call(box.querySelectorAll('[data-modquero]'), function (a) { a.addEventListener('click', function () {      /* o link abre o WhatsApp; aqui só fica o registro do interesse */
+    var id = a.getAttribute('data-modquero'); rpc('adm_modulo_interesse', { p_modulo: id }).then(function () { MODS = null; modCarrega(); }, function () {});
+  }); });
+  [].forEach.call(box.querySelectorAll('[data-moddepois]'), function (b) { b.onclick = function () {
+    fora[b.getAttribute('data-moddepois')] = 1; try { sessionStorage.setItem('cc-mod-depois' + BASE, JSON.stringify(fora)); } catch (e) {} modOfertaPinta();
+  }; });
+}
 function ehPlataforma() { return !data || !data.eu || data.eu.papel === 'adm'; }   /* a entidade organiza a sua cidade; só a plataforma cadastra entidades, mexe nos acessos e zera edições */
 function admCfgItens() { return ehPlataforma() ? ADM_CFG : ['datas', 'regras', 'cadastro', 'termos', 'edicoes', 'historico']; }
 /* Regras da edição no painel do adm (script 56). Plataforma e entidade da cidade alteram, e só antes do primeiro carimbo. */
@@ -2353,7 +2380,7 @@ function rPlataforma() {
               '<br>Sorteio: ' + (e.premios ? e.sorteados + ' de ' + e.premios + (e.premios === 1 ? ' prêmio sorteado' : ' prêmios sorteados') : 'nenhum prêmio montado') + '</span>'
             : tag(platEdicao(null)) + '<br><span class="muted">' + n(c.lojas) + (c.lojas === 1 ? ' loja ativa' : ' lojas ativas') + '</span>') +
             '<br><span class="muted">' + n(c.participantes) + (c.participantes === 1 ? ' participante cadastrado' : ' participantes cadastrados') + ' · ' + c.encerradas + (c.encerradas === 1 ? ' edição encerrada' : ' edições encerradas') + '</span></div></div>' +
-          (c.modulos && c.modulos.length ? '<div><h3 style="margin:0 0 4px">Módulos</h3>' + c.modulos.map(function (m) { var t = modSit(m); return '<b>' + esc(m.nome) + '</b> <span class="tag ' + t[0] + '">' + t[1] + '</span>'; }).join(' &nbsp; ') + '</div>' : '') + '</div>';
+          (c.modulos && c.modulos.length ? '<div><h3 style="margin:0 0 4px">Módulos</h3>' + c.modulos.map(function (m) { var t = modSit(m); return '<b>' + esc(m.nome) + '</b> <span class="tag ' + t[0] + '">' + t[1] + '</span>' + (m.interesse_em && !m.valendo ? ' <span class="tag p">Pediu informações em ' + entData(String(m.interesse_em).slice(0, 10)) + '</span>' : ''); }).join(' &nbsp; ') + '</div>' : '') + '</div>';
       }).join('');
   }
   view.innerHTML = '<div class="stack"><div class="headrow"><h2>Administração do Circuito</h2><span class="pill">Organizador</span><button class="link" type="button" id="out">Sair</button></div>' + admAbas('plataforma') +
