@@ -775,3 +775,8 @@ body.amb-teste{padding-top:24px}
 /* visão geral da plataforma */
 .plat h3{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft)}
 .plat .tag{margin-left:4px}
+
+/* consulta de edição encerrada: o aviso fixo não cobre documentos abertos nem sai na impressão */
+body:has(.sheet-bg.on) #edVista{display:none!important}
+body:has(#edVista){padding-bottom:96px}
+@media print{#edVista{display:none!important}}
