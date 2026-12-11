@@ -1,0 +1,94 @@
+Termo de uso do cliente
+
+Passaporte digital e proteção de dados
+
+1. Quem cuida do seu passaporte
+
+Renato César Prauchner é o responsável pelo site do Circuito do Comércio de São Borja e o contato para dúvidas sobre o passaporte e o uso dos seus dados. Você pode falar com ele pelo WhatsApp (55) 99601-9064.
+
+A ACISB e o Sindilojas São Borja apoiam a edição e participam da apuração do sorteio. Consulte no regulamento da edição a identificação e o CNPJ da pessoa jurídica promotora, o número do certificado de autorização, as datas, os prêmios e as regras para recebê-los.
+
+2. Como participar
+
+A participação é gratuita e voluntária, para pessoas com 18 anos ou mais. Faça um único cadastro em seu nome. Na loja, leia o QR Code do Circuito com o celular. A equipe da loja confirma se foi uma visita ou uma visita com compra. Você pode receber o carimbo de visita sem comprar. Cada loja pode conceder a você até um carimbo de visita e um de compra por edição.
+
+Cada passaporte completo gera um cupom e dá início a outro passaporte no mesmo cadastro. O limite por loja continua valendo. Carimbos obtidos sem a visita ou a compra correspondente podem ser cancelados após conferência. Se encontrar um erro, peça a revisão pelo WhatsApp do responsável.
+
+3. Dados que usamos e por quê
+
+Pedimos nome completo, WhatsApp, CPF e senha de acesso. O nome identifica o seu passaporte. O WhatsApp permite atender você e avisar se ganhar. A senha protege o acesso à conta. Para evitar cadastros duplicados, o cadastro do passaporte guarda apenas um código gerado a partir do CPF. O número completo não é exibido às lojas nem ao público.
+
+O passaporte registra a loja, a data e a hora de cada carimbo, o tipo de registro (visita ou compra) e os cupons gerados. Usamos esse histórico para validar carimbos, conferir os cupons e realizar o sorteio. As estatísticas da edição usam apenas totais que não permitem identificar você.
+
+4. Quem pode ver suas informações
+
+A loja vê apenas o seu nome: quando você pede o carimbo, na lista dos últimos carimbos daquela loja e, se você for sorteado com um prêmio oferecido por ela, junto com o número do cupom, para registrar a entrega. A loja não vê seu CPF nem seu WhatsApp. Para a conferência do sorteio, a ACISB e o Sindilojas São Borja recebem os números dos cupons. Somente o nome de quem for sorteado é informado às entidades nessa etapa. A lista usada para a apuração não inclui nomes dos demais participantes, CPF ou WhatsApp.
+
+Renato usa o WhatsApp cadastrado para avisar o ganhador. O nome da pessoa contemplada pode ser divulgado nos canais do Circuito, conforme o regulamento. O CPF e o telefone ficam fora da divulgação.
+
+5. Finalidades e limites de uso
+
+Tratamos os dados necessários para executar a participação que você solicitou, nos termos do art. 7º, V, da LGPD. Não vendemos seus dados nem os usamos para enviar publicidade, montar listas de clientes para as lojas ou inscrever você em campanhas futuras.
+
+A equipe do site e os prestadores de hospedagem ou suporte só podem acessar os dados necessários para manter o passaporte em funcionamento e atender solicitações, sob dever de sigilo.
+
+Quando a legislação da promoção exigir identificação de participantes ou comprovantes de entrega, a promotora poderá tratar e encaminhar à autoridade competente apenas os dados exigidos. O regulamento da edição deve informar esses dados e seus destinatários antes da inscrição. Esse fluxo tem acesso restrito.
+
+6. Por quanto tempo guardamos
+
+Os dados do cadastro, dos carimbos e dos cupons são mantidos por até 90 dias após a entrega dos prêmios da edição. Depois, são apagados ou anonimizados. Se uma obrigação legal, a prestação de contas exigida ou o exercício de direitos exigir guarda por mais tempo, conservaremos apenas os registros necessários, com acesso restrito e pelo prazo aplicável.
+
+7. Seus direitos e como sair
+
+Você pode pedir gratuitamente a confirmação do uso dos seus dados, acesso, correção e informações sobre compartilhamento pelo WhatsApp (55) 99601-9064. Pode pedir também o bloqueio, a anonimização ou a exclusão de dados desnecessários, excessivos ou usados de forma irregular e exercer os demais direitos previstos na LGPD. Se o pedido não for resolvido, você pode recorrer à ANPD.
+
+Pedir informações ou corrigir seus dados preserva sua participação. Se quiser desistir, solicite o encerramento pelo mesmo canal. Antes de confirmar, você será informado sobre os efeitos nos seus cupons. Confirmada a desistência, o passaporte é encerrado e os cupons que ainda não concorreram são cancelados conforme o regulamento. Prêmios já apurados seguem as regras da edição.
+
+
+Termo de uso do lojista
+
+Adesão da loja e proteção de dados
+
+1. Adesão da loja
+
+Ao aderir ao Circuito do Comércio de São Borja, a empresa participa da edição conforme este termo e o respectivo regulamento. Renato César Prauchner é o responsável pelo site e atende pelo WhatsApp (55) 99601-9064.
+
+A ACISB e o Sindilojas São Borja apoiam a edição e participam da apuração do sorteio. A pessoa jurídica promotora, seu CNPJ, o número do certificado de autorização e as regras de premiação devem constar do regulamento da edição.
+
+2. Dados para operar o painel
+
+O cadastro reúne nome da loja, CNPJ, nome do responsável, e-mail, senha de acesso, logotipo, endereço, horário de funcionamento, telefone e a experiência oferecida aos visitantes. Também registramos os carimbos da loja e os prêmios que ela se compromete a entregar.
+
+Usamos esses dados para habilitar o painel, identificar a loja no passaporte, validar carimbos, prestar suporte e tratar da premiação. Os dados pessoais do representante servem para identificar quem pode agir pela empresa e tratar com essa pessoa sobre a edição. Esse uso se apoia no interesse legítimo de administrar o acesso da loja, limitado ao necessário.
+
+A equipe do site e os prestadores de hospedagem ou suporte só podem usar os dados necessários para operar o painel, sob dever de sigilo. As entidades recebem as informações da loja necessárias à conferência e à entrega dos prêmios.
+
+3. O que aparece no mapa e nos materiais
+
+O mapa público apresenta o nome, o logotipo, o endereço, o horário de funcionamento, o telefone de contato e a experiência cadastrada pela loja. Informe um telefone comercial destinado ao público. O nome do responsável, o e-mail de acesso e a senha ficam fora do mapa.
+
+A empresa declara que tem direito de usar o nome e o logotipo enviados. Autoriza o Circuito a reproduzi-los no passaporte, no mapa, nos cartazes, na lista de participantes e nos materiais de divulgação desta edição.
+
+4. Carimbos e compromissos da loja
+
+Mantenha o cartaz com o QR Code do Circuito visível na loja e o painel aberto durante o atendimento, sob supervisão da equipe autorizada. Confirme carimbos somente para clientes presentes. Use a opção de visita com compra apenas quando houver compra. Cada loja concede, por pessoa e por edição, até um carimbo de visita e um de compra.
+
+Oriente a equipe a manter a senha em sigilo, não compartilhar o painel com terceiros nem enviar fotos do QR Code para uso à distância. A loja deve cumprir a experiência anunciada e entregar os prêmios que ofereceu conforme o regulamento.
+
+5. Privacidade de quem visita a loja
+
+A única informação pessoal do cliente que aparece para a loja é o nome: na confirmação do carimbo, na lista dos últimos carimbos da própria loja e, para a entrega de prêmio oferecido pela loja, junto com o número do cupom sorteado. A consulta se limita ao atendimento e à entrega de prêmios naquele estabelecimento. É proibido copiar, fotografar ou guardar esse nome, montar listas, procurar o cliente para enviar ofertas ou repassar seus dados a terceiros.
+
+Se a equipe visualizar dados de outra loja, receber uma lista indevida ou perceber que terceiros acessaram o painel, deve interromper o uso dessas informações e avisar Renato pelo WhatsApp (55) 99601-9064.
+
+6. Conferência de irregularidades
+
+A administração pode verificar registros, cancelar carimbos comprovadamente irregulares e desativar a participação da loja quando houver descumprimento. A loja pode pedir o motivo da medida e apresentar esclarecimentos pelo WhatsApp do responsável. A conferência de cupons e a entrega dos prêmios seguem o regulamento da edição.
+
+7. Prazo de guarda e direitos
+
+O cadastro é mantido enquanto a loja participar do Circuito e por até 12 meses após o encerramento da última edição de que participou, para concluir atendimentos, conferir carimbos e resolver pendências de premiação. Depois, os dados são eliminados ou anonimizados. Só ficam por mais tempo os registros indispensáveis a uma obrigação legal, à prestação de contas exigida ou ao exercício de direitos, pelo prazo aplicável.
+
+Pelo WhatsApp (55) 99601-9064, a empresa pode corrigir o perfil público ou solicitar a retirada da edição. O representante pode pedir gratuitamente a confirmação do uso de seus dados pessoais, acesso, correção e informações sobre compartilhamento. Pode também pedir bloqueio, anonimização ou exclusão nas hipóteses da LGPD e recorrer à ANPD se o pedido não for resolvido. Os contatos do cadastro não serão vendidos nem utilizados para publicidade.
+
+Versão 2.1

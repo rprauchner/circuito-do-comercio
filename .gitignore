@@ -1,0 +1,10 @@
+# dados de conexão de cada ambiente: ficam fora do repositório
+site/config.js
+config.js
+# pacotes gerados e mídias
+*.zip
+*.mp4
+pack/
+# arquivos do sistema
+.DS_Store
+Thumbs.db

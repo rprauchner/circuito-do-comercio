@@ -1,0 +1,31 @@
+{
+ "name": "Circuito do Comércio · Loja",
+ "short_name": "Circuito Loja",
+ "description": "Painel da loja no Circuito do Comércio de São Borja.",
+ "id": "/loja/",
+ "start_url": "/loja/",
+ "scope": "/loja/",
+ "display": "standalone",
+ "orientation": "portrait",
+ "lang": "pt-BR",
+ "background_color": "#1d2a44",
+ "theme_color": "#1d2a44",
+ "icons": [
+  {
+   "src": "/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "/icon-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
