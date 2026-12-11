@@ -774,3 +774,8 @@ body.admnav .lhome > .card{align-self:stretch}
 /* ambiente de testes (homologação) */
 #ambTeste{position:fixed;top:0;left:0;right:0;z-index:10000;background:#b3261e;color:#fff;text-align:center;font:700 12px/1 Arial,sans-serif;letter-spacing:.5px;padding:6px 8px;pointer-events:none}
 body.amb-teste{padding-top:24px}
+
+/* consulta de edição encerrada: o aviso fixo não cobre documentos abertos nem sai na impressão */
+body:has(.sheet-bg.on) #edVista{display:none!important}
+body:has(#edVista){padding-bottom:96px}
+@media print{#edVista{display:none!important}}
