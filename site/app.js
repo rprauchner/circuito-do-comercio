@@ -3424,6 +3424,148 @@ function abrirOferta(id, semHistorico) {
   }).catch(function (e) { $('sheet').innerHTML = '<button class="close" type="button" id="shX">Fechar</button><p class="err">' + esc(e.message) + '</p>'; $('shX').onclick = closeSheet; });
 }
 
+/* ---------- Instagram: a administração da plataforma publica uma oferta no perfil do Circuito (script 69 do banco) ----------
+   A arte é montada aqui, no navegador; a imagem vai para a pasta pública "instagram" do Storage e o banco fala com a Meta.
+   A chave do Instagram nunca chega ao site. Em banco sem o script 69, nada disto aparece. */
+function igCarrega(forcar) {
+  var pinta = function () {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-lig]'), function (b) { b.hidden = !ui.ig; });
+    var box = $('igBox'); if (!box || !ui.ig) return;
+    var g = ui.ig, ate = g.token_ate ? dataBr(String(g.token_ate).slice(0, 10)) : '';
+    box.innerHTML = '<div class="card"><div class="headrow" style="margin-bottom:8px"><h2 style="margin-bottom:0">Instagram</h2><span class="tag ' + (g.conectado ? 'a">Conectado' + (g.usuario ? ' como @' + esc(g.usuario) : '') : 'p">Ainda não conectado') + '</span></div>' +
+      '<p class="muted">' + (g.conectado ? 'Use o botão "Instagram" em uma oferta da lista "Na vitrine". Cada post é publicado na hora, no perfil do Circuito.' + (ate ? ' A chave de reserva vale até ' + ate + '.' : '') : 'Falta conectar o Instagram a este banco. É feito uma vez, pelo SQL Editor.') + '</p>' +
+      (g.posts.length ? g.posts.map(function (p) {
+        return '<div class="pend"><div class="who"><b>' + esc(p.produto) + '</b><span class="muted">' + esc(p.loja || '') + (p.colaborador ? ' · convite para @' + esc(p.colaborador) : '') + ' · ' + dia(p.em) + ' ' + hhmm(p.em) + '</span>' +
+          (p.situacao === 'erro' ? '<span class="err" style="margin:0">' + esc(p.erro || 'Não foi publicado.') + '</span>' : '') + '</div>' +
+          '<span class="tag ' + (p.situacao === 'publicado' ? 'a">Publicado' : p.situacao === 'erro' ? 'd">Não publicado' : 'p">Em andamento') + '</span>' +
+          (p.permalink ? '<a class="link" href="' + esc(p.permalink) + '" target="_blank" rel="noopener">Ver post</a>' : '') + '</div>'; }).join('') : '<p class="muted" style="margin:0">Nenhuma publicação ainda.</p>') + '</div>';
+  };
+  if (ui.ig && !forcar) return pinta();
+  if (ui.igEm && !forcar && Date.now() - ui.igEm < 60000) return;
+  ui.igEm = Date.now();
+  rpc('adm_instagram').then(function (g) { ui.ig = g; pinta(); }).catch(function () {});   /* banco sem o script 69: fica tudo escondido */
+}
+function igLinhas(ctx, txt, larg, max) {
+  var pal = String(txt || '').split(/\s+/), out = [], cur = '';
+  for (var i = 0; i < pal.length; i++) {
+    var t = cur ? cur + ' ' + pal[i] : pal[i];
+    if (ctx.measureText(t).width <= larg || !cur) cur = t; else { out.push(cur); cur = pal[i]; }
+  }
+  if (cur) out.push(cur);
+  if (out.length > max) { out = out.slice(0, max); var u = out[max - 1]; while (u.length > 1 && ctx.measureText(u + '…').width > larg) u = u.slice(0, -1); out[max - 1] = u.replace(/[\s,.;:-]+$/, '') + '…'; }
+  return out;
+}
+/* Arte 1080 x 1350 (4:5): foto em cima, faixa azul com produto, preço e loja embaixo. */
+function igArte(d) {
+  var W = 1080, H = 1350, FOTO = 1040, c = document.createElement('canvas'); c.width = W; c.height = H;
+  var x = c.getContext('2d'), T = '"Montserrat","Arial Black",system-ui,sans-serif', B = '"Figtree",system-ui,sans-serif';
+  var fontes = document.fonts && document.fonts.load ? Promise.all([document.fonts.load('800 60px Montserrat'), document.fonts.load('600 34px Figtree')]).catch(function () {}) : Promise.resolve();
+  var foto = new Promise(function (ok) { if (!d.foto) return ok(null); var im = new Image(); im.onload = function () { ok(im); }; im.onerror = function () { ok(null); }; im.src = d.foto; });
+  return Promise.all([foto, fontes]).then(function (r) {
+    var im = r[0], servico = d.tipo === 'servico', temAntes = !servico && d.preco_antes && d.preco && +d.preco_antes > +d.preco;
+    var pct = temAntes ? Math.round((1 - d.preco / d.preco_antes) * 100) : 0;
+    x.fillStyle = '#f8f2e6'; x.fillRect(0, 0, W, H);
+    if (im) {                                    /* foto cobrindo o quadro, cortada pelo centro */
+      var e = Math.max(W / im.width, FOTO / im.height), w = im.width * e, h = im.height * e;
+      x.save(); x.beginPath(); x.rect(0, 0, W, FOTO); x.clip(); x.drawImage(im, (W - w) / 2, (FOTO - h) / 2, w, h); x.restore();
+    } else {
+      x.fillStyle = '#1d2a44'; x.font = '800 84px ' + T; x.textAlign = 'center'; x.textBaseline = 'middle';
+      var ls = igLinhas(x, d.produto, W - 160, 4); ls.forEach(function (l, i) { x.fillText(l, W / 2, FOTO / 2 + (i - (ls.length - 1) / 2) * 100); });
+    }
+    if (pct > 0) {                               /* selo de desconto */
+      x.fillStyle = '#f0532d'; x.beginPath(); x.arc(150, 150, 104, 0, Math.PI * 2); x.fill();
+      x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 68px ' + T; x.fillText('-' + pct + '%', 150, 154);
+    }
+    x.fillStyle = '#1d2a44'; x.fillRect(0, FOTO, W, H - FOTO);
+    x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.fillStyle = '#fff'; x.font = '800 44px ' + T;
+    var nome = igLinhas(x, d.produto, W - 112, 2); nome.forEach(function (l, i) { x.fillText(l, 56, FOTO + 64 + i * 52); });
+    var preco = d.preco ? brl(d.preco) : (servico ? 'Consulte' : '');
+    if (temAntes) {                              /* "de R$ X" riscado, logo acima do preço */
+      var de = 'de ' + brl(d.preco_antes); x.fillStyle = '#c9d0de'; x.font = '600 32px ' + B; x.fillText(de, 56, H - 144);
+      var ld = x.measureText(de).width, lde = x.measureText('de ').width;
+      x.strokeStyle = '#c9d0de'; x.lineWidth = 3; x.beginPath(); x.moveTo(56 + lde, H - 155); x.lineTo(56 + ld, H - 155); x.stroke();
+    }
+    x.fillStyle = '#f7a823'; x.font = '900 82px ' + T; x.fillText(preco, 56, H - 52);
+    var lp = x.measureText(preco).width;
+    x.textAlign = 'right'; x.fillStyle = '#fff'; x.font = '700 32px ' + B;
+    var loja = igLinhas(x, d.loja.nome, Math.max(160, W - 56 - (56 + lp + 48)), 1)[0] || ''; x.fillText(loja, W - 56, H - 92);
+    x.fillStyle = '#c9d0de'; x.font = '600 26px ' + B; x.fillText('Circuito do Comércio', W - 56, H - 52);
+    return c;
+  });
+}
+function igLegenda(d) {
+  var servico = d.tipo === 'servico', temAntes = !servico && d.preco_antes && d.preco && +d.preco_antes > +d.preco;
+  var cid = String(d.loja.cidade || '').replace(/[^a-z0-9]/g, '');
+  return d.produto + '\n' + (temAntes ? 'De ' + brl(d.preco_antes) + ' por ' + brl(d.preco) + ' (-' + Math.round((1 - d.preco / d.preco_antes) * 100) + '%)' : d.preco ? brl(d.preco) : 'Consulte a loja') +
+    '\nNa ' + d.loja.nome + '.\n\nReserve ou fale com a loja pelo link na bio.\n\n#circuitodocomercio' + (cid ? ' #' + cid : '') + ' #ofertas';
+}
+function abrirInstagram(id) {
+  $('sheet').innerHTML = '<button class="close" type="button" id="shX">Fechar</button><h2>Publicar no Instagram</h2><p class="spin">Montando a arte…</p>';
+  $('shX').onclick = closeSheet; $('sheetBg').classList.add('on');
+  var falhou = function (e) { $('sheet').innerHTML = '<button class="close" type="button" id="shX">Fechar</button><h2>Publicar no Instagram</h2><p class="err">' + esc(e.message) + '</p>'; $('shX').onclick = closeSheet; };
+  rpc('adm_instagram_oferta', { p_oferta: id }).then(function (d) {
+    if (!d.conectado) throw new Error('O Instagram ainda não está conectado a este banco. A conexão é feita uma vez, pelo SQL Editor.');
+    return igArte(d).then(function (cv) {
+      var previa = cv.toDataURL('image/jpeg', 0.9), ocupado = false, armado = false;
+      $('sheet').innerHTML = '<button class="close" type="button" id="shX">Fechar</button><h2>Publicar no Instagram</h2>' +
+        '<p class="muted" style="margin:0">O post sai agora no perfil ' + (d.usuario ? '@' + esc(d.usuario) : 'do Circuito') + ', com esta imagem e esta legenda.</p>' +
+        (d.ja ? '<p class="ofseguro" style="margin:0"><span><b>Esta oferta já foi publicada</b> em ' + dia(d.ja.em) + '.' + (d.ja.permalink ? ' <a href="' + esc(d.ja.permalink) + '" target="_blank" rel="noopener">Ver o post</a>' : '') + '</span></p>' : '') +
+        '<img class="igprev" id="igImg" src="' + previa + '" alt="Arte do post: ' + esc(d.produto) + '">' +
+        (d.foto ? '' : '<p class="muted" style="margin:0">Esta oferta não tem foto: a arte sai só com o nome do produto. Com foto, o post rende mais.</p>') +
+        '<label class="f" for="igLeg">Legenda<textarea id="igLeg" rows="7" maxlength="2200">' + esc(igLegenda(d)) + '</textarea></label>' +
+        '<label class="f" for="igCol">@ da loja no Instagram<input type="text" id="igCol" autocapitalize="none" autocomplete="off" placeholder="lojaexemplo" value="' + esc(d.loja.instagram || '') + '"></label>' +
+        '<label class="chk" for="igConv"><input type="checkbox" id="igConv" checked><span><b>Convidar a loja como colaboradora</b> · se ela aceitar, o post aparece também no perfil dela</span></label>' +
+        '<div class="err" id="igErr" role="alert"></div><p class="muted" id="igSt" role="status" style="margin:0"></p>' +
+        '<button class="btn hot" type="button" id="igOk">Publicar no Instagram</button>';
+      $('shX').onclick = function () { if (!ocupado) closeSheet(); };
+      var st = function (t) { if ($('igSt')) $('igSt').textContent = t; };
+      var espera = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+      var acompanha = function (post, n, comLink) {          /* o Instagram leva alguns segundos para processar a imagem */
+        return rpc('adm_instagram_publicar', { p_post: post }).then(function (r) {
+          if (r.situacao === 'erro') throw new Error(r.erro || 'O Instagram não publicou o post.');
+          if (r.situacao === 'publicado' && (r.permalink || comLink >= 3)) return r;
+          if (n >= 20) { if (r.situacao === 'publicado') return r; throw new Error('O Instagram está demorando para processar. Confira daqui a pouco na lista de publicações.'); }
+          if (r.situacao === 'publicado') st('Publicado. Buscando o link do post…'); else st('O Instagram está processando a imagem…');
+          return espera(r.situacao === 'publicado' ? 1200 : 2500).then(function () { return acompanha(post, n + 1, comLink + (r.situacao === 'publicado' ? 1 : 0)); });
+        });
+      };
+      $('igOk').onclick = function () {
+        if (ocupado) return;
+        var leg = $('igLeg').value.trim(), col = $('igCol').value.trim(), conv = $('igConv').checked && !!col;
+        $('igErr').textContent = '';
+        if (leg.length < 3) { $('igErr').textContent = 'Escreva a legenda do post.'; return; }
+        if ($('igConv').checked && !col) { $('igErr').textContent = 'Informe o @ da loja ou desmarque o convite.'; return; }
+        if (!armado) { armado = true; $('igOk').textContent = 'Confirmar: publicar agora'; st('O post é público e sai na hora. Toque de novo para confirmar.'); return; }
+        ocupado = true; $('igOk').disabled = true; st('Guardando a imagem…');
+        new Promise(function (ok, no) { cv.toBlob(function (b) { if (b) ok(b); else no(new Error('Não consegui gerar a imagem.')); }, 'image/jpeg', 0.9); }).then(function (blob) {
+          if (!sb.storage) throw new Error('Este site não consegue guardar a imagem.');
+          var agora = new Date(), caminho = agora.getFullYear() + '/' + ('0' + (agora.getMonth() + 1)).slice(-2) + '/oferta-' + id + '-' + agora.getTime() + '.jpg';
+          return sb.storage.from('instagram').upload(caminho, blob, { contentType: 'image/jpeg', cacheControl: '31536000' }).then(function (r) {
+            if (r.error) throw new Error('Não consegui guardar a imagem: ' + (r.error.message || 'erro desconhecido') + '.');
+            var u = sb.storage.from('instagram').getPublicUrl(caminho);
+            return u && u.data && u.data.publicUrl;
+          });
+        }).then(function (url) {
+          if (!url) throw new Error('Não consegui o endereço da imagem.');
+          st('Enviando ao Instagram…');
+          return rpc('adm_instagram_preparar', { p_oferta: id, p_imagem_url: url, p_legenda: leg, p_colaborador: col || null, p_convidar: conv });
+        }).then(function (r) { return acompanha(r.post, 0, 0); }).then(function (r) {
+          ocupado = false; ui.ig = null; ui.igEm = 0;
+          $('sheet').innerHTML = '<button class="close" type="button" id="shX">Fechar</button><h2>Publicado no Instagram</h2>' +
+            '<p style="margin:0">O post de <b>' + esc(d.produto) + '</b> está no ar.' + (conv ? ' A loja @' + esc(col.replace(/^@/, '')) + ' recebeu o convite de colaboração e precisa aceitar no Instagram dela.' : '') + '</p>' +
+            (r.permalink ? '<a class="btn" style="text-align:center;text-decoration:none" href="' + esc(r.permalink) + '" target="_blank" rel="noopener" id="igVer">Ver o post</a>' : '<p class="muted" style="margin:0">O link do post aparece na lista de publicações em instantes.</p>');
+          $('shX').onclick = function () { closeSheet(); igCarrega(true); };
+          igCarrega(true);
+        }).catch(function (e) {
+          ocupado = false; armado = false; ui.ig = null; ui.igEm = 0; igCarrega(true);
+          if ($('igOk')) { $('igOk').disabled = false; $('igOk').textContent = 'Publicar no Instagram'; }
+          st(''); if ($('igErr')) $('igErr').textContent = e.message;
+        });
+      };
+    });
+  }).catch(falhou);
+}
+
 /* ---------- painel do lojista: ofertas ---------- */
 var LIQ_SIT = { pendente: ['p', 'Em conferência'], aprovada: ['a', 'Na vitrine'], recusada: ['d', 'Recusada'], retirada: ['d', 'Retirada pela organização'] };
 function liqLoja(forcar) {
@@ -3967,7 +4109,8 @@ function rLiqAdm() {
     '<div class="card"><div class="headrow" style="margin-bottom:8px"><h2 style="margin-bottom:0">Lojas</h2><button class="btn sm ghost" type="button" id="lqCsv">Baixar CSV</button></div><p class="muted">Libere para teste as lojas que vão cadastrar antes da abertura geral.</p><div class="tw"><table><thead><tr><th>Loja</th><th class="n">Na vitrine</th><th class="n">Em conferência</th><th class="n">Visualizações</th><th class="n">WhatsApp</th><th class="n">Como chegar</th><th>Teste</th></tr></thead><tbody>' +
     A.lojas.map(function (l) { return '<tr><td>' + esc(l.nome) + (l.compromisso ? '' : ' <span class="tag d" title="A loja ainda não aceitou o compromisso da vitrine">sem compromisso</span>') + '</td><td class="n">' + l.aprovadas + '</td><td class="n">' + l.pendentes + '</td><td class="n">' + l.ver + '</td><td class="n">' + l.whatsapp + '</td><td class="n">' + l.rota + '</td><td><button class="btn sm ' + (l.teste ? 'ghost' : '') + '" type="button" data-lteste="' + l.id + '" data-on="' + (l.teste ? 0 : 1) + '">' + (l.teste ? 'Tirar liberação' : 'Liberar teste') + '</button> <button class="btn sm ghost" type="button" data-lqcad="' + l.id + '" data-nome="' + esc(l.nome) + '" data-ok="' + (l.compromisso ? 1 : 0) + '">Cadastrar oferta</button> <button class="link" type="button" data-lhistl="' + l.id + '" data-nome="' + esc(l.nome) + '">Histórico</button></td></tr>'; }).join('') + '</tbody></table></div><p class="muted" style="margin:8px 0 0">Cadastrar oferta: para a loja que mandou fotos e preços pelo WhatsApp. A oferta entra no nome da loja, e só depois que a loja aceitar o compromisso da vitrine no painel dela. Histórico: tudo o que a loja criou, alterou e removeu, com data e hora.</p></div>' +
     '<div class="card"><h2>Na vitrine</h2>' + (A.aprovadas.length ? A.aprovadas.map(function (o) {
-      return '<div class="pend liq-item">' + ofFoto(o, 'ofmini') + '<div class="who"><b>' + esc(o.produto) + '</b><span class="muted">' + esc(o.loja.nome) + ' · ' + precoTexto(o) + (o.vencida ? ' · vencida' : '') + ' · ' + o.ver + (o.ver === 1 ? ' visualização · ' : ' visualizações · ') + o.whatsapp + ' WhatsApp</span></div><button class="btn sm ghost" type="button" data-lret="' + o.id + '">Retirar</button></div>'; }).join('') : '<p class="muted" style="margin:0">Nenhuma oferta aprovada ainda.</p>') + '</div>' +
+      return '<div class="pend liq-item">' + ofFoto(o, 'ofmini') + '<div class="who"><b>' + esc(o.produto) + '</b><span class="muted">' + esc(o.loja.nome) + ' · ' + precoTexto(o) + (o.vencida ? ' · vencida' : '') + ' · ' + o.ver + (o.ver === 1 ? ' visualização · ' : ' visualizações · ') + o.whatsapp + ' WhatsApp</span></div>' + (ehPlataforma() ? '<button class="btn sm" type="button" data-lig="' + o.id + '"' + (ui.ig ? '' : ' hidden') + '>Instagram</button>' : '') + '<button class="btn sm ghost" type="button" data-lret="' + o.id + '">Retirar</button></div>'; }).join('') : '<p class="muted" style="margin:0">Nenhuma oferta aprovada ainda.</p>') + '</div>' +
+    (ehPlataforma() ? '<div id="igBox"></div>' : '') +
     (AMB_TESTES ? '<div class="card stack"><h2 style="margin-bottom:0">Limpeza (só no ambiente de testes)</h2><p class="muted" style="margin:0">Apaga todas as ofertas, fotos, avisos e contagens da Liquida. Não mexe no Circuito. Não pode ser desfeito.</p><button class="btn sm ghost" type="button" id="lqZ" style="align-self:flex-start">Apagar todas as ofertas</button></div>' : '') + '</div>';
   $('out').onclick = sair; ligaAdmAbas();
   var each = function (sel, fn) { Array.prototype.forEach.call(view.querySelectorAll(sel), fn); };
@@ -3984,6 +4127,8 @@ function rLiqAdm() {
   };
   each('[data-lrec]', function (b) { b.onclick = function () { motivo(+b.dataset.lrec, 'recusada', 'Recusar oferta'); }; });
   each('[data-lret]', function (b) { b.onclick = function () { motivo(+b.dataset.lret, 'retirada', 'Retirar da vitrine'); }; });
+  each('[data-lig]', function (b) { b.onclick = function () { abrirInstagram(+b.dataset.lig); }; });
+  if (ehPlataforma()) igCarrega();
   each('[data-lavr]', function (b) { b.onclick = function () { b.disabled = true; rpc('adm_aviso_resolver', { p_id: +b.dataset.lavr }).then(recarrega('Aviso arquivado.')).catch(falha); }; });
   rpc('adm_reservas').then(function (R) {
     var el = $('admRes'); if (!el) return;
