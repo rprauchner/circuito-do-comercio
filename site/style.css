@@ -784,3 +784,23 @@ body:has(#edVista){padding-bottom:96px}
 /* oferta de módulos na tela inicial da entidade */
 .modof{border:2px solid var(--orange);background:linear-gradient(180deg,#fff7f3,#fff)}
 .modben{margin:0;padding-left:20px;display:grid;gap:4px}
+
+/* Oferta aberta: foto de ponta a ponta no alto e barra de ação (WhatsApp) sempre à vista no pé da folha */
+.sheet:has(> .ofgalw){position:relative;padding-top:0}
+.sheet:has(> .ofgalw) > .close{position:absolute;top:10px;right:10px;z-index:3;background:rgba(255,255,255,.95);color:var(--navy);border-radius:999px;padding:6px 12px;box-shadow:0 2px 8px rgba(0,0,0,.22)}
+.sheet > .ofgalw{margin:0 -20px}
+.sheet > .ofgalw .ofgal{margin:0;border-radius:0;gap:0}
+.sheet > .ofgalw .ofgal img{height:clamp(260px,46vh,440px);border-radius:0}
+.sheet > .ofthumbs{margin-top:-6px}
+.ofacao{position:sticky;bottom:-20px;z-index:2;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin:0 -20px -20px;padding:12px 20px calc(14px + env(safe-area-inset-bottom));background:var(--paper);box-shadow:0 -6px 14px rgba(29,42,68,.10);flex:none}
+.ofacao.so{grid-template-columns:1fr}
+.ofacao .btn{display:flex;align-items:center;justify-content:center;gap:8px;text-align:center;text-decoration:none;padding:15px 16px;white-space:nowrap}
+.ofacao .btn svg{flex:none}
+.btn.zap{background:var(--pine);font-size:16px}
+.ofacao .btn.zap{padding-left:10px;padding-right:10px}
+.ofdl dt{white-space:nowrap}
+.oflinks{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:4px}
+.oflinks .link{padding:4px 0}
+.oflinks.meio{justify-content:center;gap:2px 22px;margin-top:0}
+.ofseguro{font-size:13px}
+@media print{.ofacao{position:static}}

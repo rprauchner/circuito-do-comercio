@@ -3355,6 +3355,7 @@ function ofCard(o) {
     '<span class="ofloja">' + esc(o.loja.nome) + (o.valida_ate && !o.relampago_agora ? ' · até ' + dm(o.valida_ate) : '') + '</span></span></button>' +
     '<button type="button" class="offav" data-fav="' + o.id + '" aria-pressed="' + fav + '" aria-label="' + (fav ? 'Tirar ' : 'Guardar ') + esc(o.produto) + (fav ? ' das favoritas' : ' nas favoritas') + '">' + CORACAO + '</button></div>';
 }
+var ZAP_ICO = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20l1.2-5.1A8.5 8.5 0 1 1 21 11.5z"/></svg>';
 function linkOferta(id) { return location.origin + location.pathname + '?o=' + id; }
 function cnpjTxt(c) { c = String(c || '').replace(/[^0-9A-Za-z]/g, ''); return c.length === 14 ? c.slice(0, 2) + '.' + c.slice(2, 5) + '.' + c.slice(5, 8) + '/' + c.slice(8, 12) + '-' + c.slice(12) : ''; }
 function abrirOferta(id, semHistorico) {
@@ -3372,6 +3373,11 @@ function abrirOferta(id, semHistorico) {
     var validade = o.relampago_agora
       ? (o.valida_ate ? 'Depois do relâmpago, o preço normal da oferta vale até ' + dataBr(o.valida_ate) + '.' : '')
       : o.valida_ate ? 'Até ' + dataBr(o.valida_ate) + ' ou enquanto durar' : V.campanha_ativa ? 'De ' + dm(V.d1) + ' a ' + dm(V.d2) + ' ou até acabar' : 'Enquanto durar';
+    /* Quadro de detalhes: entra só a linha que informa algo. "Enquanto durar" e a entrega (que já é selo) ficam de fora. */
+    var dl = (o.pagamento ? '<div><dt>Pagamento</dt><dd>' + esc(o.pagamento) + '</dd></div>' : '') +
+      (o.pix_desconto ? '<div><dt>No Pix</dt><dd>' + o.pix_desconto + '% de desconto a mais' + (o.preco ? ' (' + brl(o.preco * (1 - o.pix_desconto / 100)) + ')' : '') + '</dd></div>' : '') +
+      (o.tipo !== 'servico' && o.quantidade ? '<div><dt>Disponível</dt><dd>' + o.quantidade + (o.quantidade === 1 ? ' unidade' : ' unidades') + '</dd></div>' : '') +
+      (validade && validade !== 'Enquanto durar' ? '<div><dt>Válida</dt><dd>' + validade + '</dd></div>' : '');
     $('sheet').innerHTML = '<button class="close" type="button" id="shX">Fechar</button>' +
       (fotos.length ? ofGaleriaHtml(fotos, o.produto) : '') +
       '<div><span class="ofseg">' + esc(o.segmento) + '</span><h2 style="margin-top:4px">' + esc(o.produto) + '</h2>' +
@@ -3379,19 +3385,18 @@ function abrirOferta(id, semHistorico) {
       (o.relampago_agora ? ofRelogio(o, true) + '<p class="ofate">' + brl(o.preco) + ' ' + ateQuando(o.relampago_fim) + '</p>' : '') +
       (ofUltimas(o) ? '<p style="margin:8px 0 0">' + ofUltimas(o) + '</p>' : '') +
       '<div class="sels" style="margin-top:8px">' + selos(o) + '</div></div>' +
-      '<div id="ofGrade"></div><dl class="ofdl">' + (o.pagamento ? '<div><dt>Pagamento</dt><dd>' + esc(o.pagamento) + '</dd></div>' : '') +
-      (o.pix_desconto ? '<div><dt>No Pix</dt><dd>' + o.pix_desconto + '% de desconto a mais' + (o.preco ? ' (' + brl(o.preco * (1 - o.pix_desconto / 100)) + ')' : '') + '</dd></div>' : '') +
-      (o.tipo !== 'servico' ? '<div><dt>Disponível</dt><dd>' + (o.quantidade ? o.quantidade + (o.quantidade === 1 ? ' unidade' : ' unidades') : 'Enquanto durar o estoque') + '</dd></div>' : '') +
-      (validade ? '<div><dt>Válida</dt><dd>' + validade + '</dd></div>' : '') + (s.entrega ? '<div><dt>Entrega</dt><dd>A loja faz entrega. Combine pelo WhatsApp.</dd></div>' : '') + '</dl>' +
+      '<div id="ofGrade"></div>' +
+      (dl ? '<dl class="ofdl">' + dl + '</dl>' : '') +
       '<div class="ofloja-box">' + sigEl(s) + '<div><b>' + esc(s.nome) + '</b>' + (s.endereco ? '<br><span class="muted">' + esc(s.endereco) + '</span>' : '') + (s.horario ? '<br><span class="muted">' + esc(s.horario) + '</span>' : '') + (cnpjTxt(s.cnpj) ? '<br><span class="muted">CNPJ ' + cnpjTxt(s.cnpj) + '</span>' : '') +
-      (o.outras ? '<br><button class="link" type="button" id="ofOutras" style="padding-left:0">Ver mais ' + o.outras + (o.outras === 1 ? ' oferta' : ' ofertas') + ' desta loja</button>' : '') + '</div></div>' +
-      '<button class="btn hot" type="button" id="ofRes">Reservar para retirar na loja</button>' +
-      '<div class="frow">' + (wa ? '<a class="btn" style="background:var(--pine);text-align:center;text-decoration:none" href="' + esc(wa) + '" target="_blank" rel="noopener" id="ofWa">' + (/^tel:/.test(wa) ? 'Ligar' : 'WhatsApp') + '</a>' : '') +
-      (s.endereco || s.lat != null ? '<a class="btn" style="text-align:center;text-decoration:none" href="' + esc(rota(s)) + '" target="_blank" rel="noopener" id="ofRota">Como chegar</a>' : '') + '</div>' +
-      '<div class="frow"><button class="btn ghost" type="button" id="ofFav" aria-pressed="' + fav + '">' + (fav ? 'Tirar das favoritas' : 'Guardar nas favoritas') + '</button>' +
-      '<button class="btn ghost" type="button" id="ofShare">Compartilhar</button></div>' +
-      '<div class="ofseguro"><b>Compre com segurança</b><span>A compra é feita na loja, com o preço deste anúncio. O Circuito do Comércio não vende e não recebe pagamentos. Não pague adiantado por Pix ou transferência.</span></div>' +
-      '<button class="link" type="button" id="ofAv" style="align-self:center">Preço diferente na loja? Avise aqui</button><div id="ofAvBox"></div>';
+      '<span class="oflinks">' + (s.endereco || s.lat != null ? '<a class="link" href="' + esc(rota(s)) + '" target="_blank" rel="noopener" id="ofRota">Como chegar</a>' : '') +
+      (o.outras ? '<button class="link" type="button" id="ofOutras">Ver mais ' + o.outras + (o.outras === 1 ? ' oferta' : ' ofertas') + ' desta loja</button>' : '') + '</span></div></div>' +
+      '<div class="oflinks meio"><button class="link" type="button" id="ofFav" aria-pressed="' + fav + '">' + (fav ? 'Tirar das favoritas' : 'Guardar nas favoritas') + '</button>' +
+      '<button class="link" type="button" id="ofShare">Compartilhar</button></div>' +
+      '<div class="ofseguro"><span><b>Compre com segurança.</b> Pague só na loja. O Circuito do Comércio não recebe pagamentos nem pede Pix adiantado.</span></div>' +
+      '<button class="link" type="button" id="ofAv" style="align-self:center">Preço diferente na loja? Avise aqui</button><div id="ofAvBox"></div>' +
+      /* Barra de ação: fica sempre à vista no pé da folha. Com contato, o WhatsApp é o botão principal e a reserva fica ao lado. */
+      '<div class="ofacao' + (wa ? '' : ' so') + '">' + (wa ? '<a class="btn zap" href="' + esc(wa) + '" target="_blank" rel="noopener" id="ofWa">' + (/^tel:/.test(wa) ? 'Ligar para a loja' : ZAP_ICO + 'Chamar no WhatsApp') + '</a>' : '') +
+      '<button class="btn ' + (wa ? 'ghost' : 'hot') + '" type="button" id="ofRes">' + (wa ? 'Reservar' : 'Reservar para retirar na loja') + '</button></div>';
     $('shX').onclick = closeSheet; ofRelogiosLiga(); ofGaleriaLiga();
     $('ofRes').onclick = function () { abrirReserva(o); };
     rpc('ofertas_grade', { p_ids: [o.id] }).then(function (m) { o.grade = (m && m[o.id]) || null; if ($('ofGrade') && o.grade) $('ofGrade').innerHTML = gradeHtml(o.grade); }).catch(function () {});
