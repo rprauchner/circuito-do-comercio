@@ -807,3 +807,6 @@ body:has(#edVista){padding-bottom:96px}
 
 /* prévia da arte do Instagram no painel */
 .igprev{display:block;width:100%;max-width:300px;align-self:center;border-radius:12px;border:1px solid var(--line)}
+
+/* botão de pedir post: ícone ao lado do texto */
+.btn.btnig{display:inline-flex;align-items:center;gap:6px}

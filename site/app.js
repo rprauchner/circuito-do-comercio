@@ -3471,6 +3471,7 @@ function liqIgCarrega(forcar) {
   ui.liqIgEm = Date.now();
   crpc('loja_instagram').then(function (g) { ui.liqIg = g; liqLojaDesenha(); }).catch(function () { ui.liqIg = null; });
 }
+var CAM_ICO = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.6-2.4h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.2" r="3.4"/></svg>';
 function liqIgLinha(o, i, ativa) {          /* devolve [situação na linha da oferta, botão] */
   var g = ui.liqIg; if (!g || !g.disponivel) return ['', ''];
   var p = g.pedidos[o.id], semFoto = g.sem_foto.indexOf(o.id) >= 0;
@@ -3479,7 +3480,7 @@ function liqIgLinha(o, i, ativa) {          /* devolve [situação na linha da o
   if (!ativa) return ['', ''];
   var rec = p && p.situacao === 'recusado' ? '<br><span class="muted">Post no Instagram não publicado' + (p.motivo ? ': ' + esc(p.motivo) : '.') + '</span>' : '';
   if (semFoto) return [rec, ''];
-  return [rec, '<button class="btn sm ghost" type="button" data-liig="' + i + '">' + (rec ? 'Pedir post de novo' : 'Pedir post') + '</button>'];
+  return [rec, '<button class="btn sm ghost btnig" type="button" data-liig="' + i + '">' + CAM_ICO + (rec ? 'Pedir de novo no Instagram' : 'Post no Instagram') + '</button>'];
 }
 function abrirPedidoIg(o) {
   var g = ui.liqIg || {};
@@ -3751,7 +3752,7 @@ function liqLojaDesenha() {
         (vo ? ' <span class="liq-vend">' + vo.unidades + (vo.unidades === 1 ? ' vendida' : ' vendidas') + ' · ' + brl(vo.valor) + '</span>' : '') +
         (esg && !o.vencida ? '<br><span class="muted">Informe a nova quantidade para a oferta voltar à vitrine.</span>' : '') + (o.motivo ? '<br><span class="muted">Motivo: ' + esc(o.motivo) + '</span>' : '') + ig[0] + '</span></div>' +
         (V && o.situacao === 'aprovada' && o.preco != null && !esg ? '<button class="btn sm" type="button" data-livend="' + i + '">Vendi</button>' : '') + ig[1] +
-        (o.situacao !== 'retirada' ? '<button class="btn sm ghost" type="button" data-lied="' + i + '">' + (o.vencida ? 'Renovar' : esg ? 'Repor' : 'Editar') + '</button><button class="btn sm ghost" type="button" data-lidup="' + i + '">Duplicar</button>' : '') + '<button class="link" type="button" data-lidel="' + o.id + '">Remover</button></div>'; }).join('')
+        (o.situacao !== 'retirada' ? '<button class="btn sm ghost" type="button" data-lied="' + i + '">' + (o.vencida ? 'Renovar' : esg ? 'Repor' : 'Editar') + '</button>' : '<button class="link" type="button" data-lidel="' + o.id + '">Remover</button>') + '</div>'; }).join('')
       : '<p class="muted" style="margin:0">Nenhuma oferta ainda. Cadastre pelo menos ' + (min || 1) + ', com fotos e o preço anterior real.</p>') +
     '<div id="resArq"></div>' +
     '<p class="muted" style="margin:10px 0 0">A oferta entra na vitrine assim que você publica. Desconto acima de 80% passa antes pela organização, para evitar erro de digitação. Texto com telefone, link ou pedido de pagamento adiantado também passa pela organização. Se clientes avisarem que algo está errado, a oferta sai do ar até a organização conferir. Ofertas vencidas saem sozinhas. Toda alteração fica registrada.' + (L.compromisso_em ? ' Compromisso da vitrine aceito em ' + dataBr(String(L.compromisso_em).slice(0, 10)) + '.' : '') + '</p></div>';
@@ -3957,6 +3958,7 @@ function abrirOfertaForm(o, opts) {
     '<div class="err" id="lfErr" role="alert"></div>' +
     (novo ? '<div class="frow"><button class="btn hot" type="submit" data-depois="fechar">Publicar</button><button class="btn" type="submit" data-depois="outra">Publicar e cadastrar outra</button></div>'
           : '<button class="btn hot" type="submit" data-depois="fechar">Salvar</button>') +
+    (!novo && !adm ? '<div class="oflinks meio" style="margin-top:4px"><button class="link" type="button" id="lfDup">Duplicar esta oferta</button><button class="link" type="button" id="lfDel">Remover oferta</button></div>' : '') +
     '</form>';
   $('shX').onclick = closeSheet; $('sheetBg').classList.add('on');
   /* grade: duas listas de etiquetas (tamanhos e cores) */
@@ -4002,6 +4004,11 @@ function abrirOfertaForm(o, opts) {
   $('lfr').onchange = function () { $('lfrb').hidden = !$('lfr').checked; };
   var depois = 'fechar';
   Array.prototype.forEach.call($('lof').querySelectorAll('[data-depois]'), function (b) { b.onclick = function () { depois = b.dataset.depois; }; });
+  if ($('lfDup')) $('lfDup').onclick = function () { abrirOfertaForm(o, { dup: true }); };
+  if ($('lfDel')) { var delArmado = false; $('lfDel').onclick = function () {
+    if (!delArmado) { delArmado = true; $('lfDel').textContent = 'Confirmar: remover esta oferta'; return; }
+    $('lfDel').disabled = true;
+    crpc('loja_oferta_del', { p_id: o.id }).then(function () { closeSheet(); toast('Oferta removida.', 'ok'); liqLoja(true); }).catch(function (x) { $('lfDel').disabled = false; $('lfErr').textContent = x.message; }); }; }
   if (novo) { try { $('lfp').focus({ preventScroll: true }); } catch (e) {} }   /* na hora: com atraso, o foco voltava para o nome enquanto a pessoa já digitava o preço */
   $('lof').addEventListener('submit', function (ev) {
     ev.preventDefault();
