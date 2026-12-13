@@ -3429,21 +3429,71 @@ function abrirOferta(id, semHistorico) {
    A chave do Instagram nunca chega ao site. Em banco sem o script 69, nada disto aparece. */
 function igCarrega(forcar) {
   var pinta = function () {
-    Array.prototype.forEach.call(document.querySelectorAll('[data-lig]'), function (b) { b.hidden = !ui.ig; });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-lig]'), function (b) { b.hidden = !ui.ig || !!ui.ig.pedidos; });   /* com a fila de pedidos (script 70), publica-se só a partir dos pedidos */
     var box = $('igBox'); if (!box || !ui.ig) return;
     var g = ui.ig, ate = g.token_ate ? dataBr(String(g.token_ate).slice(0, 10)) : '';
     box.innerHTML = '<div class="card"><div class="headrow" style="margin-bottom:8px"><h2 style="margin-bottom:0">Instagram</h2><span class="tag ' + (g.conectado ? 'a">Conectado' + (g.usuario ? ' como @' + esc(g.usuario) : '') : 'p">Ainda não conectado') + '</span></div>' +
-      '<p class="muted">' + (g.conectado ? 'Use o botão "Instagram" em uma oferta da lista "Na vitrine". Cada post é publicado na hora, no perfil do Circuito.' + (ate ? ' A chave de reserva vale até ' + ate + '.' : '') : 'Falta conectar o Instagram a este banco. É feito uma vez, pelo SQL Editor.') + '</p>' +
+      '<p class="muted">' + (g.conectado ? (g.pedidos ? 'Quando uma loja pede o post de uma oferta, o pedido aparece aqui. Você confere a arte e publica, ou recusa com um motivo.' : 'Use o botão "Instagram" em uma oferta da lista "Na vitrine". Cada post é publicado na hora, no perfil do Circuito.') + (ate ? ' A chave de reserva vale até ' + ate + '.' : '') : 'Falta conectar o Instagram a este banco. É feito uma vez, pelo SQL Editor.') + '</p>' +
+      (g.pedidos ? '<h3 style="font-size:16px;margin:4px 0 8px">Pedidos das lojas' + (g.pedidos.length ? ' <span class="pill o">' + g.pedidos.length + '</span>' : '') + '</h3>' +
+        (g.pedidos.length ? g.pedidos.map(function (q) {
+          return '<div class="pend liq-item">' + (q.miniatura && fotoOk(q.miniatura) ? '<img class="ofmini" src="' + q.miniatura + '" alt="">' : '<span class="ofmini vazia"></span>') +
+            '<div class="who"><b>' + esc(q.produto) + '</b><span class="muted">' + esc(q.loja) + (q.instagram ? ' · @' + esc(q.instagram) : '') + ' · ' + (q.preco_antes && q.preco ? brl(q.preco_antes) + ' → ' + brl(q.preco) + ' · ' : '') + 'pedido em ' + dia(q.em) + ' ' + hhmm(q.em) + '</span>' +
+            (q.na_vitrine ? '' : '<span class="muted">Esta oferta saiu da vitrine.</span>') + '</div>' +
+            (g.conectado && q.na_vitrine ? '<button class="btn sm" type="button" data-igpub="' + q.oferta + '">Publicar</button>' : '') +
+            '<button class="btn sm ghost" type="button" data-igrec="' + q.id + '" data-nome="' + esc(q.produto) + '">Recusar</button></div>'; }).join('')
+          : '<p class="muted" style="margin:0 0 12px">Nenhum pedido aguardando.</p>') + '<h3 style="font-size:16px;margin:14px 0 8px">Últimas publicações</h3>' : '') +
       (g.posts.length ? g.posts.map(function (p) {
         return '<div class="pend"><div class="who"><b>' + esc(p.produto) + '</b><span class="muted">' + esc(p.loja || '') + (p.colaborador ? ' · convite para @' + esc(p.colaborador) : '') + ' · ' + dia(p.em) + ' ' + hhmm(p.em) + '</span>' +
           (p.situacao === 'erro' ? '<span class="err" style="margin:0">' + esc(p.erro || 'Não foi publicado.') + '</span>' : '') + '</div>' +
           '<span class="tag ' + (p.situacao === 'publicado' ? 'a">Publicado' : p.situacao === 'erro' ? 'd">Não publicado' : 'p">Em andamento') + '</span>' +
           (p.permalink ? '<a class="link" href="' + esc(p.permalink) + '" target="_blank" rel="noopener">Ver post</a>' : '') + '</div>'; }).join('') : '<p class="muted" style="margin:0">Nenhuma publicação ainda.</p>') + '</div>';
+    Array.prototype.forEach.call(box.querySelectorAll('[data-igpub]'), function (b) { b.onclick = function () { abrirInstagram(+b.dataset.igpub); }; });
+    Array.prototype.forEach.call(box.querySelectorAll('[data-igrec]'), function (b) { b.onclick = function () { igRecusar(+b.dataset.igrec, b.dataset.nome); }; });
   };
   if (ui.ig && !forcar) return pinta();
   if (ui.igEm && !forcar && Date.now() - ui.igEm < 60000) return;
   ui.igEm = Date.now();
   rpc('adm_instagram').then(function (g) { ui.ig = g; pinta(); }).catch(function () {});   /* banco sem o script 69: fica tudo escondido */
+}
+function igRecusar(id, nome) {
+  $('sheet').innerHTML = '<button class="close" type="button" id="shX">Fechar</button><h2>Recusar o pedido</h2><p class="muted" style="margin:0">' + esc(nome || '') + '</p>' +
+    '<form class="stack" id="igRf" style="gap:12px" novalidate><label class="f" for="igRm">Motivo (a loja vai ler)<textarea id="igRm" rows="3" maxlength="300" placeholder="Ex.: a foto está escura. Troque a foto e peça de novo."></textarea></label>' +
+    '<div class="err" id="igRe" role="alert"></div><button class="btn" type="submit">Recusar o pedido</button></form>';
+  $('shX').onclick = closeSheet; $('sheetBg').classList.add('on');
+  $('igRf').addEventListener('submit', function (e) { e.preventDefault();
+    rpc('adm_instagram_recusar', { p_pedido: id, p_motivo: $('igRm').value.trim() }).then(function () { closeSheet(); toast('Pedido recusado. A loja vê o motivo no painel dela.', 'ok'); igCarrega(true); })
+      .catch(function (x) { $('igRe').textContent = x.message; }); });
+}
+/* Painel da loja: pedir que uma oferta seja publicada no Instagram do Circuito (script 70). Em banco sem o script, nada aparece. */
+function liqIgCarrega(forcar) {
+  if (ui.liqIg !== undefined && !forcar) return;
+  if (ui.liqIgEm && !forcar && Date.now() - ui.liqIgEm < 60000) return;
+  ui.liqIgEm = Date.now();
+  crpc('loja_instagram').then(function (g) { ui.liqIg = g; liqLojaDesenha(); }).catch(function () { ui.liqIg = null; });
+}
+function liqIgLinha(o, i, ativa) {          /* devolve [situação na linha da oferta, botão] */
+  var g = ui.liqIg; if (!g || !g.disponivel) return ['', ''];
+  var p = g.pedidos[o.id], semFoto = g.sem_foto.indexOf(o.id) >= 0;
+  if (p && p.situacao === 'publicado') return ['<br><span class="tag a">No Instagram</span>' + (p.permalink ? ' <a class="link" href="' + esc(p.permalink) + '" target="_blank" rel="noopener">Ver o post</a>' : ''), ''];
+  if (p && p.situacao === 'pedido') return ['<br><span class="tag p">Post no Instagram pedido</span> <span class="muted">A organização vai conferir.</span>', ''];
+  if (!ativa) return ['', ''];
+  var rec = p && p.situacao === 'recusado' ? '<br><span class="muted">Post no Instagram não publicado' + (p.motivo ? ': ' + esc(p.motivo) : '.') + '</span>' : '';
+  if (semFoto) return [rec, ''];
+  return [rec, '<button class="btn sm ghost" type="button" data-liig="' + i + '">' + (rec ? 'Pedir post de novo' : 'Pedir post') + '</button>'];
+}
+function abrirPedidoIg(o) {
+  var g = ui.liqIg || {};
+  $('sheet').innerHTML = '<button class="close" type="button" id="shX">Fechar</button><h2>Pedir post no Instagram</h2>' +
+    '<p style="margin:0"><b>' + esc(o.produto) + '</b></p>' +
+    '<p class="muted" style="margin:0">A organização confere e publica a oferta no perfil ' + (g.perfil ? '@' + esc(g.perfil) : 'do Circuito') + '. A sua loja é convidada como colaboradora: aceite o convite no seu Instagram e o post aparece também no seu perfil.</p>' +
+    '<form class="stack" id="igPf" style="gap:12px" novalidate><label class="f" for="igPa">@ da sua loja no Instagram<input type="text" id="igPa" autocapitalize="none" autocomplete="off" placeholder="lojaexemplo" value="' + esc(g.instagram || '') + '"></label>' +
+    '<p class="hint" style="margin:0">O perfil da loja precisa ser público para receber o convite.</p>' +
+    '<div class="err" id="igPe" role="alert"></div><button class="btn hot" type="submit">Pedir o post</button></form>';
+  $('shX').onclick = closeSheet; $('sheetBg').classList.add('on');
+  $('igPf').addEventListener('submit', function (e) { e.preventDefault();
+    var a = $('igPa').value.trim(); if (!a) { $('igPe').textContent = 'Informe o @ da sua loja no Instagram.'; return; }
+    crpc('loja_instagram_pedir', { p_oferta: o.id, p_instagram: a }).then(function () { closeSheet(); toast('Pedido enviado. A organização vai conferir e publicar.', 'ok'); liqIgCarrega(true); })
+      .catch(function (x) { $('igPe').textContent = x.message; }); });
 }
 function igLinhas(ctx, txt, larg, max) {
   var pal = String(txt || '').split(/\s+/), out = [], cur = '';
@@ -3570,6 +3620,7 @@ function abrirInstagram(id) {
 var LIQ_SIT = { pendente: ['p', 'Em conferência'], aprovada: ['a', 'Na vitrine'], recusada: ['d', 'Recusada'], retirada: ['d', 'Retirada pela organização'] };
 function liqLoja(forcar) {
   if (!$('liqBox')) return;
+  if (forcar) { ui.liqIg = undefined; ui.liqIgEm = 0; }      /* a situação dos pedidos de post acompanha a lista de ofertas */
   if (ui.liqL && !forcar) return liqLojaDesenha();
   /* O painel pergunta ao banco se esta loja tem a vitrine liberada: uma chamada leve por visita (e, se falhar, no máximo uma por minuto).
      A maioria das lojas não tem; para elas o painel segue igual e nada mais é chamado. */
@@ -3694,12 +3745,12 @@ function liqLojaDesenha() {
     (min ? '<div class="meter" aria-label="' + ap + ' ofertas na vitrine, mínimo ' + min + '"><span style="width:' + Math.min(100, Math.round(ap / min * 100)) + '%"></span></div><p class="muted" style="margin:6px 0 4px">' + (ap >= min ? '<b>' + ap + ' ofertas na vitrine.</b> O mínimo de ' + min + ' já está cumprido.' : '<b>' + ap + ' de ' + min + '</b> ofertas mínimas na vitrine.') + ' Inclua uma oferta de destaque com preço excepcional.</p>' : '') +
     (V && V.total.registros ? '<p style="margin:6px 0 10px"><span class="liq-vend">Vendas registradas: ' + V.total.unidades + (V.total.unidades === 1 ? ' unidade' : ' unidades') + ' · ' + brl(V.total.valor) + '</span> <button class="link" type="button" id="liqVendVer">Ver registros</button></p>' : '') +
     (venc.length ? '<div class="wait" style="margin-bottom:10px"><div><b>' + venc.length + (venc.length === 1 ? ' oferta vencida' : ' ofertas vencidas') + '</b><br><span class="muted">Renove todas de uma vez com uma nova validade.</span></div><div class="frow" style="align-items:flex-end"><label class="f" for="liqRenAte" style="margin:0">Nova validade<input type="date" id="liqRenAte" value="' + esc(L.d2 && L.d2 >= hojeISO() ? L.d2 : maisDias(30)) + '"></label><button class="btn sm" type="button" id="liqRen">Renovar todas</button></div></div>' : '') +
-    (os.length ? os.map(function (o, i) { var esg = esgotada(o), st = o.vencida ? ['d', 'Vencida'] : esg ? ['d', 'Esgotada'] : LIQ_SIT[o.situacao], vo = V && V.ofertas ? V.ofertas[o.id] : null;
+    (os.length ? os.map(function (o, i) { var esg = esgotada(o), st = o.vencida ? ['d', 'Vencida'] : esg ? ['d', 'Esgotada'] : LIQ_SIT[o.situacao], vo = V && V.ofertas ? V.ofertas[o.id] : null, ig = liqIgLinha(o, i, o.situacao === 'aprovada' && !o.vencida && !esg);
       return '<div class="pend liq-item">' + ofFoto(o, 'ofmini') + '<div class="who"><b>' + esc(o.produto) + (o.destaque ? ' <span class="tag p">Destaque</span>' : '') + (o.tipo === 'servico' ? ' <span class="tag">Serviço</span>' : '') + '</b><span class="muted">' + precoTexto(o) + (o.pix_desconto ? ' · -' + o.pix_desconto + '% no Pix' : '') + (o.valida_ate ? ' · até ' + dataBr(o.valida_ate) : '') + (o.tipo !== 'servico' && o.quantidade ? ' · ' + o.quantidade + ' unid.' : '') + (o.relampago_inicio ? ' · relâmpago ' + dia(o.relampago_inicio) + ' ' + hhmm(o.relampago_inicio) + '–' + hhmm(o.relampago_fim) : '') + '</span>' +
         '<span><span class="tag ' + st[0] + '">' + st[1] + '</span>' + (o.situacao === 'aprovada' && L.publica ? ' <span class="muted">' + o.ver + (o.ver === 1 ? ' visualização · ' : ' visualizações · ') + o.whatsapp + ' WhatsApp</span>' : '') +
         (vo ? ' <span class="liq-vend">' + vo.unidades + (vo.unidades === 1 ? ' vendida' : ' vendidas') + ' · ' + brl(vo.valor) + '</span>' : '') +
-        (esg && !o.vencida ? '<br><span class="muted">Informe a nova quantidade para a oferta voltar à vitrine.</span>' : '') + (o.motivo ? '<br><span class="muted">Motivo: ' + esc(o.motivo) + '</span>' : '') + '</span></div>' +
-        (V && o.situacao === 'aprovada' && o.preco != null && !esg ? '<button class="btn sm" type="button" data-livend="' + i + '">Vendi</button>' : '') +
+        (esg && !o.vencida ? '<br><span class="muted">Informe a nova quantidade para a oferta voltar à vitrine.</span>' : '') + (o.motivo ? '<br><span class="muted">Motivo: ' + esc(o.motivo) + '</span>' : '') + ig[0] + '</span></div>' +
+        (V && o.situacao === 'aprovada' && o.preco != null && !esg ? '<button class="btn sm" type="button" data-livend="' + i + '">Vendi</button>' : '') + ig[1] +
         (o.situacao !== 'retirada' ? '<button class="btn sm ghost" type="button" data-lied="' + i + '">' + (o.vencida ? 'Renovar' : esg ? 'Repor' : 'Editar') + '</button><button class="btn sm ghost" type="button" data-lidup="' + i + '">Duplicar</button>' : '') + '<button class="link" type="button" data-lidel="' + o.id + '">Remover</button></div>'; }).join('')
       : '<p class="muted" style="margin:0">Nenhuma oferta ainda. Cadastre pelo menos ' + (min || 1) + ', com fotos e o preço anterior real.</p>') +
     '<div id="resArq"></div>' +
@@ -3709,6 +3760,8 @@ function liqLojaDesenha() {
   $('liqPlan').onclick = function () { comCompromisso(function () { abrirPlanilha(); }); };
   Array.prototype.forEach.call(box.querySelectorAll('[data-lidup]'), function (b) { b.onclick = function () { comCompromisso(function () { abrirOfertaForm(L.ofertas[+b.dataset.lidup], { dup: true }); }); }; });
   Array.prototype.forEach.call(box.querySelectorAll('[data-livend]'), function (b) { b.onclick = function () { abrirVendi(L.ofertas[+b.dataset.livend]); }; });
+  Array.prototype.forEach.call(box.querySelectorAll('[data-liig]'), function (b) { b.onclick = function () { abrirPedidoIg(L.ofertas[+b.dataset.liig]); }; });
+  liqIgCarrega();
   if ($('liqVendVer')) $('liqVendVer').onclick = function () { abrirVendi(null); };
   if ($('liqRen')) $('liqRen').onclick = function () {
     var ate = $('liqRenAte').value; if (!ate) { toast('Escolha a nova validade.', 'bad'); return; }
@@ -4099,6 +4152,7 @@ function rLiqAdm() {
     '<label class="chk" for="lqt"><input type="checkbox" id="lqt"' + (c.todas_lojas ? ' checked' : '') + '><span><b>Todas as lojas ativas podem cadastrar ofertas</b> · desligado, só as liberadas para teste</span></label>' +
     '<div class="err" id="lqErr" role="alert"></div><button class="btn sm" type="submit" style="align-self:flex-start">Salvar ajustes</button></form></div>' +
     '<div class="tiles"><div class="tile"><b>' + t.aprovadas + '</b><span>ofertas na vitrine</span></div><div class="tile"><b>' + t.pendentes + '</b><span>em conferência</span></div><div class="tile"><b>' + t.lojas + '</b><span>lojas com ofertas</span></div><div class="tile"><b>' + t.ver + '</b><span>visualizações</span></div><div class="tile"><b>' + t.whatsapp + '</b><span>cliques no WhatsApp</span></div><div class="tile"><b>' + t.rota + '</b><span>cliques em Como chegar</span></div></div>' +
+    (ehPlataforma() ? '<div id="igBox"></div>' : '') +       /* pedidos de post das lojas: no alto, para não passarem despercebidos */
     '<div id="admRes"></div><div id="admArq"></div><div id="admVen"></div>' +
     '<div class="card"><h2>Em conferência</h2><p class="muted">Só as exceções: desconto acima de 80%, texto com telefone, link ou pedido de pagamento adiantado, loja com recusa recente, oferta recusada editada e oferta suspensa por 3 avisos de clientes. O resto entra direto na vitrine.</p>' + (A.pendentes.length ? A.pendentes.map(function (o) {
       return '<div class="pend liq-item">' + ofFoto(o, 'ofmini') + '<div class="who"><b>' + esc(o.produto) + (o.destaque ? ' <span class="tag p">Destaque</span>' : '') + (o.tipo === 'servico' ? ' <span class="tag">Serviço</span>' : '') + '</b><span class="muted">' + esc(o.loja.nome) + ' · ' + esc(o.segmento) + '</span><span class="muted">' + precoTexto(o) + (o.pix_desconto ? ' · -' + o.pix_desconto + '% no Pix' : '') + (o.valida_ate ? ' · até ' + dataBr(o.valida_ate) : '') + (o.pagamento ? ' · ' + esc(o.pagamento) : '') + (o.quantidade ? ' · ' + o.quantidade + ' unid.' : '') + (o.relampago_inicio ? ' · relâmpago ' + dia(o.relampago_inicio) + ' ' + hhmm(o.relampago_inicio) + '–' + hhmm(o.relampago_fim) : '') + '</span>' + (o.motivo ? '<span class="muted"><b>Por quê:</b> ' + esc(o.motivo) + '</span>' : '') + '</div>' +
@@ -4110,7 +4164,7 @@ function rLiqAdm() {
     A.lojas.map(function (l) { return '<tr><td>' + esc(l.nome) + (l.compromisso ? '' : ' <span class="tag d" title="A loja ainda não aceitou o compromisso da vitrine">sem compromisso</span>') + '</td><td class="n">' + l.aprovadas + '</td><td class="n">' + l.pendentes + '</td><td class="n">' + l.ver + '</td><td class="n">' + l.whatsapp + '</td><td class="n">' + l.rota + '</td><td><button class="btn sm ' + (l.teste ? 'ghost' : '') + '" type="button" data-lteste="' + l.id + '" data-on="' + (l.teste ? 0 : 1) + '">' + (l.teste ? 'Tirar liberação' : 'Liberar teste') + '</button> <button class="btn sm ghost" type="button" data-lqcad="' + l.id + '" data-nome="' + esc(l.nome) + '" data-ok="' + (l.compromisso ? 1 : 0) + '">Cadastrar oferta</button> <button class="link" type="button" data-lhistl="' + l.id + '" data-nome="' + esc(l.nome) + '">Histórico</button></td></tr>'; }).join('') + '</tbody></table></div><p class="muted" style="margin:8px 0 0">Cadastrar oferta: para a loja que mandou fotos e preços pelo WhatsApp. A oferta entra no nome da loja, e só depois que a loja aceitar o compromisso da vitrine no painel dela. Histórico: tudo o que a loja criou, alterou e removeu, com data e hora.</p></div>' +
     '<div class="card"><h2>Na vitrine</h2>' + (A.aprovadas.length ? A.aprovadas.map(function (o) {
       return '<div class="pend liq-item">' + ofFoto(o, 'ofmini') + '<div class="who"><b>' + esc(o.produto) + '</b><span class="muted">' + esc(o.loja.nome) + ' · ' + precoTexto(o) + (o.vencida ? ' · vencida' : '') + ' · ' + o.ver + (o.ver === 1 ? ' visualização · ' : ' visualizações · ') + o.whatsapp + ' WhatsApp</span></div>' + (ehPlataforma() ? '<button class="btn sm" type="button" data-lig="' + o.id + '"' + (ui.ig ? '' : ' hidden') + '>Instagram</button>' : '') + '<button class="btn sm ghost" type="button" data-lret="' + o.id + '">Retirar</button></div>'; }).join('') : '<p class="muted" style="margin:0">Nenhuma oferta aprovada ainda.</p>') + '</div>' +
-    (ehPlataforma() ? '<div id="igBox"></div>' : '') +
+
     (AMB_TESTES ? '<div class="card stack"><h2 style="margin-bottom:0">Limpeza (só no ambiente de testes)</h2><p class="muted" style="margin:0">Apaga todas as ofertas, fotos, avisos e contagens da Liquida. Não mexe no Circuito. Não pode ser desfeito.</p><button class="btn sm ghost" type="button" id="lqZ" style="align-self:flex-start">Apagar todas as ofertas</button></div>' : '') + '</div>';
   $('out').onclick = sair; ligaAdmAbas();
   var each = function (sel, fn) { Array.prototype.forEach.call(view.querySelectorAll(sel), fn); };
