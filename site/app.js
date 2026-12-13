@@ -439,12 +439,14 @@ function rpc0(fn, args) { return sb.rpc(fn, args || {}).then(function (r) { if (
 /* Consulta de edição encerrada no painel do adm (script 58 do banco): somente leitura. A escolha vale para esta aba do navegador.
    As leituras da lista ED_LE passam pela função adm_edicao; as de ED_LIVRE seguem normais; qualquer outra chamada (uma alteração) é barrada aqui. */
 var ED_CHAVE = 'cc-ed-vista' + BASE, ED_VISTA = (function () { try { return (MODE === 'adm' || MODE === 'entidade') ? sessionStorage.getItem(ED_CHAVE) : null; } catch (e) { return null; } })();
-var ED_LE = { painel_adm: 'painel', adm_resultados: 'resultados', adm_crm: 'crm', adm_carimbos: 'carimbos' };
-var ED_LIVRE = ['adm_sorteio_ata', 'adm_cidades', 'adm_recados_novas', 'adm_alertas', 'adm_dados_pedidos', 'adm_senha_pedidos', 'adm_contatos_autorizados', 'adm_experiencias', 'adm_recados', 'adm_reservas', 'adm_reservas_arquivo', 'adm_vendas', 'adm_liquida', 'adm_loja_ofertas', 'adm_oferta_historico', 'adm_teste_lista', 'adm_historico', 'adm_entidade', 'adm_plataforma', 'adm_modulos'];
+var ED_LE = { painel_adm: 'painel', adm_resultados: 'resultados', adm_crm: 'crm', adm_carimbos: 'carimbos', adm_experiencias: 'experiencias' };
+var ED_LIVRE = ['adm_sorteio_ata', 'adm_cidades', 'adm_recados_novas', 'adm_alertas', 'adm_dados_pedidos', 'adm_senha_pedidos', 'adm_contatos_autorizados', 'adm_recados', 'adm_reservas', 'adm_reservas_arquivo', 'adm_vendas', 'adm_liquida', 'adm_loja_ofertas', 'adm_oferta_historico', 'adm_teste_lista', 'adm_historico', 'adm_entidade', 'adm_plataforma', 'adm_modulos'];
 function edVistaIr(id) { try { if (id) sessionStorage.setItem(ED_CHAVE, id); else sessionStorage.removeItem(ED_CHAVE); } catch (e) {} location.reload(); }
 function rpc(fn, args) {
   if (ED_VISTA) {
-    if (ED_LE[fn]) return rpc0('adm_edicao', { p_edicao: +ED_VISTA, p_o_que: ED_LE[fn], p_args: args || {} }).catch(function (e) { if (/Edição não encontrada|adm_edicao/.test(e.message)) edVistaIr(null); throw e; });
+    if (ED_LE[fn]) return rpc0('adm_edicao', { p_edicao: +ED_VISTA, p_o_que: ED_LE[fn], p_args: args || {} }).catch(function (e) {
+      if (fn === 'adm_experiencias' && /Consulta desconhecida/.test(e.message)) return rpc0(fn, args);   /* banco ainda sem o script 68: mostra as do cadastro, como antes */
+      if (/Edição não encontrada|adm_edicao/.test(e.message)) edVistaIr(null); throw e; });
     if (ED_LIVRE.indexOf(fn) < 0) return Promise.reject(new Error('Você está consultando uma edição encerrada, que é só para leitura. Volte à edição atual para alterar.'));
   }
   return rpc0(fn, args);
