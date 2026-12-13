@@ -810,3 +810,11 @@ body:has(#edVista){padding-bottom:96px}
 
 /* botão de pedir post: ícone ao lado do texto */
 .btn.btnig{display:inline-flex;align-items:center;gap:6px}
+
+/* abas no alto da tela: as telas que um item do menu junta */
+.admsub{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 2px;padding:4px;background:var(--paper);border:1px solid var(--line);border-radius:14px;width:fit-content;max-width:100%}
+.admsub[hidden]{display:none}
+.admsub button{border:0;background:none;border-radius:10px;padding:9px 16px;font-weight:700;font-size:15px;color:var(--navy);display:inline-flex;align-items:center;gap:6px;min-height:40px}
+.admsub button[aria-current=page]{background:var(--navy);color:#fff}
+.admsub .amn{font-style:normal;background:var(--orange);color:#fff;border-radius:999px;font-size:12px;line-height:1;padding:3px 7px}
+#admNav .ami.amcfg{margin-top:10px}

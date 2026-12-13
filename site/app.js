@@ -1510,6 +1510,16 @@ function abrirFaqLoja() {
   $('shX').onclick = closeSheet; $('sheetBg').classList.add('on');
 }
 var FAQ_ICO = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.500"/><path d="M9.300 9.200a2.800 2.800 0 1 1 4.200 2.400c-.900.600-1.500 1.100-1.500 2.200"/><path d="M12 17.200v.100"/></svg>';
+var LOJA_MINHA = ['loja', 'dados', 'equipe', 'cartaz'];
+function lojaMinhaAbas() { return LOJA_MINHA.filter(function (k) { return k !== 'equipe' || lojaTemVitrine(); }); }
+function lojaTitulo(k) { return !souFunc() && LOJA_MINHA.indexOf(k) >= 0 ? 'Minha loja' : LOJA_TIT[k]; }
+function lojaSubPinta() {
+  var el = $('admSub'); if (!el) return;
+  var onde = ui.lSec || 'inicio', abas = !souFunc() && LOJA_MINHA.indexOf(onde) >= 0 ? lojaMinhaAbas() : [];
+  el.innerHTML = abas.map(function (k) { return '<button type="button" data-ir="' + k + '"' + (k === onde ? ' aria-current="page"' : '') + '>' + (k === 'loja' ? 'Cadastro' : LOJA_TIT[k]) + '</button>'; }).join('');
+  el.hidden = !abas.length;
+  Array.prototype.forEach.call(el.querySelectorAll('[data-ir]'), function (x) { x.onclick = function () { lojaIr(x.dataset.ir); }; });
+}
 function lojaNav() {
   if (MODE !== 'loja' || !data || !data.loja) return;
   var nav = $('admNav'), P = lojaPend(), mini = lojaMini();
@@ -1526,10 +1536,9 @@ function lojaNav() {
   var it = function (k) { return '<button type="button" class="ami" data-ir="' + k + '" data-laba="' + (k === 'inicio' ? 'inicio' : k === 'recados' ? 'mais' : k) + '" title="' + LOJA_TIT[k] + '"' + (onde === k ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true">' + lojaIco(k) + '</svg><span>' + LOJA_TIT[k] + '</span>' + (P[k] ? '<i class="amn">' + P[k] + '</i>' : '') + '</button>'; };
   nav.innerHTML = '<div class="amtopo"><b>' + esc(data.loja.nome) + '<small>Painel da loja · ' + esc(data.edicao.nome) + '</small></b><button type="button" id="admRec" aria-label="' + (mini ? 'Abrir o menu' : 'Recolher o menu') + '" title="' + (mini ? 'Abrir o menu' : 'Recolher o menu') + '">' + (mini ? '»' : '«') + '</button></div><div class="amrol">' +
     (func ? '<p class="amg">Olá, ' + esc(ui.quem.funcionario.apelido) + '</p>' + it('inicio') + (lojaTemVitrine() ? it('vitrine') : '') + it('cartaz')
-      : '<p class="amg">Dia do Circuito</p>' + it('inicio') + it('recados') +
-        '<p class="amg">Sua participação</p>' + it('brindes') + (lojaTemVitrine() ? it('vitrine') + it('equipe') : '') + it('cartaz') +
-        '<p class="amg">Cadastro</p>' + it('loja') + it('dados')) +
-    '<p class="amg">Ajuda</p><button type="button" class="ami" id="navFaq" title="Perguntas frequentes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.500"/><path d="M9.300 9.200a2.800 2.800 0 1 1 4.200 2.400c-.900.600-1.500 1.100-1.500 2.200"/><path d="M12 17.200v.100"/></svg><span>Perguntas frequentes</span></button>' +
+      : it('inicio') + (lojaTemVitrine() ? it('vitrine') : '') + it('brindes') + it('recados') +
+        '<button type="button" class="ami" data-ir="loja" data-laba="loja" title="Minha loja"' + (LOJA_MINHA.indexOf(onde) >= 0 ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true">' + lojaIco('loja') + '</svg><span>Minha loja</span>' + (function (n) { return n ? '<i class="amn">' + n + '</i>' : ''; })(LOJA_MINHA.reduce(function (t, k) { return t + (P[k] || 0); }, 0)) + '</button>') +
+    '<button type="button" class="ami amcfg" id="navFaq" title="Perguntas frequentes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.500"/><path d="M9.300 9.200a2.800 2.800 0 1 1 4.200 2.400c-.900.600-1.500 1.100-1.500 2.200"/><path d="M12 17.200v.100"/></svg><span>Perguntas frequentes</span></button>' +
     '</div><div class="ampe"><span>Loja ' + esc(data.loja.codigo) + '</span><button type="button" id="admSair">Sair</button></div>';
   Array.prototype.forEach.call(nav.querySelectorAll('[data-ir]'), function (b) { b.onclick = function () { lojaIr(b.dataset.ir); }; });
   $('admRec').onclick = function () { if (document.body.classList.contains('admnav-open')) { document.body.classList.remove('admnav-open'); return; } try { localStorage.setItem('cc-loja-mini', mini ? '0' : '1'); } catch (e) {} lojaNav(); };
@@ -1638,7 +1647,8 @@ function lojaSecAplica() {
   var sec = ui.lSec || 'inicio', r = $('lRaiz'); if (!r) return;
   Array.prototype.forEach.call(r.querySelectorAll('[data-sec]'), function (el) { el.classList.toggle('sec-off', el.dataset.sec.split(' ').indexOf(sec) < 0); });   /* um bloco pode valer para mais de uma tela */
   Array.prototype.forEach.call(r.querySelectorAll('.gsec'), function (g) { g.classList.toggle('sec-off', !g.querySelector(':scope > [data-sec]:not(.sec-off)')); });
-  if ($('admTit')) $('admTit').textContent = LOJA_TIT[sec];
+  if ($('admTit')) $('admTit').textContent = lojaTitulo(sec);
+  lojaSubPinta();
   /* cliente esperando carimbo nunca fica escondido: fora da tela de carimbos, um aviso leva até lá */
   var n = (data.leituras || []).length, bar = $('lPendBar');
   if (bar) { bar.classList.toggle('sec-off', !n || sec === 'inicio'); if (n) bar.querySelector('b').textContent = n === 1 ? '1 cliente aguardando a confirmação do carimbo.' : n + ' clientes aguardando a confirmação do carimbo.'; }
@@ -1759,7 +1769,8 @@ function lPainel() {
     : !ed.aberta ? '<div class="wait"><div><b>Carimbos bloqueados.</b><br><span class="muted">Eles abrem sozinhos nos dias do Circuito, ' + edDays(ed) + '. Você já pode imprimir o cartaz.</span></div></div>' : '';
   lojaNav();
   view.innerHTML = '<div class="stack" id="lRaiz"><div class="headrow">' + sigEl(s) + '<h2>' + esc(s.nome) + '</h2><span class="pill">' + esc(ed.nome) + '</span><button class="link" type="button" id="meusDados">Meus dados</button><button class="link" type="button" id="out">Sair</button></div>' +
-    '<div class="admtop"><button type="button" id="admMenu" aria-label="Abrir o menu">☰</button><h2 id="admTit">' + LOJA_TIT[ui.lSec || 'inicio'] + '</h2></div>' +
+    '<div class="admtop"><button type="button" id="admMenu" aria-label="Abrir o menu">☰</button><h2 id="admTit">' + lojaTitulo(ui.lSec || 'inicio') + '</h2></div>' +
+    '<div class="admsub" id="admSub" role="navigation" aria-label="Telas deste item" hidden></div>' +
     '<div class="wait sec-off" id="lPendBar"><div><b></b><br><span class="muted">O cliente está no balcão esperando.</span></div><button class="btn sm hot" type="button" id="lPendVai">Confirmar agora</button></div>' +
     '<div class="stack" data-sec="inicio"><button class="faqbtn" type="button" id="faqAbre">' + FAQ_ICO + '<span><b>Perguntas frequentes</b><small>Carimbos, QR Code, sorteio e prêmios: tire sua dúvida aqui</small></span><i aria-hidden="true">›</i></button>' + aviso + '<div id="recAviso"></div>' +
     (souFunc() ? '' : sugestoesLoja(s)) + '</div>' +
@@ -2225,6 +2236,28 @@ function modOfertaPinta() {
   }; });
 }
 function ehPlataforma() { return !data || !data.eu || data.eu.papel === 'adm'; }   /* a entidade organiza a sua cidade; só a plataforma cadastra entidades, mexe nos acessos e zera edições */
+/* Menu enxuto: cada item do menu junta telas vizinhas, que viram abas no alto da tela.
+   Nada saiu do painel: só mudou o caminho. A Configuração mostra as seções em três blocos (Edição, Entidade, Histórico). */
+var ADM_GRUPOS = [['inicio', 'Início', ['inicio', 'alertas']], ['lojas', 'Lojas', ['lojas', 'recados', 'experiencias']], ['participantes', 'Participantes', ['participantes']],
+  ['premios', 'Prêmios e sorteio', ['premios', 'sorteio']], ['resultados', 'Resultados', ['resultados', 'relatorios']]];
+var ADM_BLOCOS = [['datas', 'Edição', ['datas', 'regras', 'edicoes']], ['cadastro', 'Entidade', ['cadastro', 'entidades', 'termos', 'limpeza']], ['historico', 'Histórico', ['historico']]];
+function admGrupo(k) { return ADM_GRUPOS.filter(function (g) { return g[2].indexOf(k) >= 0; })[0] || null; }
+function admBloco(k) { return ADM_BLOCOS.filter(function (g) { return g[2].indexOf(k) >= 0; })[0] || null; }
+function admBlocoSecs(b) { var p = admCfgItens(); return b[2].filter(function (k) { return p.indexOf(k) >= 0; }); }   /* só o que este acesso pode ver */
+function admTitulo(k) { var g = admGrupo(k); return g ? g[1] : admBloco(k) ? 'Configuração' : ADM_TIT[k]; }
+function admSubHtml() {
+  if (ADM_EXTRAS) return '';
+  var onde = admOnde(), g = admGrupo(onde), b = admBloco(onde), P = admPend();
+  var aba = function (k, rot, on, n) { return '<button type="button" data-ir="' + k + '"' + (on ? ' aria-current="page"' : '') + '>' + rot + (n ? ' <i class="amn">' + n + '</i>' : '') + '</button>'; };
+  if (g && g[2].length > 1) return g[2].map(function (k) { return aba(k, ADM_TIT[k], k === onde, P[k]); }).join('');
+  if (b) return ADM_BLOCOS.filter(function (x) { return admBlocoSecs(x).length; }).map(function (x) { return aba(admBlocoSecs(x)[0], x[1], x === b, 0); }).join('');
+  return '';
+}
+function admSubPinta() {
+  var el = $('admSub'); if (!el) return;
+  el.innerHTML = admSubHtml(); el.hidden = !el.innerHTML;
+  Array.prototype.forEach.call(el.querySelectorAll('[data-ir]'), function (x) { x.onclick = function () { admIr(x.dataset.ir); }; });
+}
 function admCfgItens() { return ehPlataforma() ? ADM_CFG : ['datas', 'regras', 'cadastro', 'termos', 'edicoes', 'historico']; }
 /* Regras da edição no painel do adm (script 56). Plataforma e entidade da cidade alteram, e só antes do primeiro carimbo. */
 function regrasCardHtml(e, t) {
@@ -2424,11 +2457,11 @@ function admNav() {
   var it = function (k) { return '<button type="button" class="ami" data-adm="' + (ADM_ABA[k] ? k : 'painel') + '" data-ir="' + k + '" title="' + ADM_TIT[k] + '"' + (onde === k ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true">' + ADM_ICO[k] + '</svg><span>' + ADM_TIT[k] + '</span>' + (P[k] ? '<i class="amn">' + P[k] + '</i>' : '') + '</button>'; };
   nav.innerHTML = '<div class="amtopo"><b>Circuito do Comércio<small>' + (ehPlataforma() ? 'Administração' + (ADM_EXTRAS ? ' da Liquida' : '') : 'Painel da entidade') + '</small></b><button type="button" id="admRec" aria-label="' + (admMini() ? 'Abrir o menu' : 'Recolher o menu') + '" title="' + (admMini() ? 'Abrir o menu' : 'Recolher o menu') + '">' + (admMini() ? '»' : '«') + '</button></div><div class="amrol">' +
     (ADM_EXTRAS ? it('liquida') + it('testes')
-      : (ehPlataforma() && PAGINA === 'adm' ? '<p class="amg">Plataforma</p>' + it('plataforma') : '') + '<p class="amg">Dia a dia</p>' + it('inicio') + it('lojas') + it('recados') + it('alertas') +
-        '<p class="amg">Evento</p>' + it('premios') + it('sorteio') + it('experiencias') + it('participantes') + it('resultados') + it('relatorios') +
-        (modTem('liquida') ? '<p class="amg">Módulos</p>' + it('liquida') : '') +
-        '<p class="amg">Ajustes</p><button type="button" class="ami" id="admCfg" title="Configuração" aria-expanded="' + !!cfgAberta + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + ADM_ICO.config + '</svg><span>Configuração</span><i class="amch">' + (cfgAberta ? '▾' : '▸') + '</i></button>' +
-        (cfgAberta ? '<div class="amsub">' + admCfgItens().map(function (k) { return '<button type="button" class="ami" data-adm="painel" data-ir="' + k + '"' + (onde === k ? ' aria-current="page"' : '') + '><span>' + ADM_TIT[k] + '</span></button>'; }).join('') + '</div>' : '')) +
+      : (ehPlataforma() && PAGINA === 'adm' ? it('plataforma') : '') +
+        ADM_GRUPOS.map(function (g) { var n = g[2].reduce(function (t, k) { return t + (P[k] || 0); }, 0);
+          return '<button type="button" class="ami" data-adm="' + (ADM_ABA[g[0]] ? g[0] : 'painel') + '" data-ir="' + g[0] + '" title="' + g[1] + '"' + (g[2].indexOf(onde) >= 0 ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true">' + ADM_ICO[g[0]] + '</svg><span>' + g[1] + '</span>' + (n ? '<i class="amn">' + n + '</i>' : '') + '</button>'; }).join('') +
+        (modTem('liquida') ? '<p class="amg">Módulos</p>' + it('liquida') : '') +      /* o que é contratado à parte fica com o seu título */
+        '<button type="button" class="ami amcfg" data-adm="painel" data-ir="datas" title="Configuração"' + (admBloco(onde) ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true">' + ADM_ICO.config + '</svg><span>Configuração</span></button>') +
     '</div><div class="ampe"><span>' + (BASE || (data && data.eu && data.eu.papel !== 'adm') ? 'Organização · ' + esc(CIDX.nome) : 'Organizador') + '</span>' + (ehPlataforma() ? '' : '<button type="button" id="admSenhaEu">Senha</button>') + '<button type="button" id="admSair">Sair</button></div>';
   Array.prototype.forEach.call(nav.querySelectorAll('[data-ir]'), function (b) { b.onclick = function () { admIr(b.dataset.ir); }; });
   $('admRec').onclick = function () { if (document.body.classList.contains('admnav-open')) { document.body.classList.remove('admnav-open'); return; } try { localStorage.setItem('cc-adm-mini', admMini() ? '0' : '1'); } catch (e) {} admNav(); };
@@ -2460,10 +2493,12 @@ function admIr(k) {
 }
 /* Na tela "painel" todos os quadros são montados de uma vez; aqui só aparece o da seção escolhida. */
 function admSecAplica() {
-  var sec = ui.admSec || 'inicio';
-  Array.prototype.forEach.call(view.querySelectorAll('[data-sec]'), function (el) { el.classList.toggle('sec-off', el.dataset.sec !== sec); });
+  var sec = ui.admSec || 'inicio', bl = admBloco(sec), juntas = bl ? admBlocoSecs(bl) : [sec];      /* na Configuração, as seções do bloco aparecem juntas */
+  Array.prototype.forEach.call(view.querySelectorAll('[data-sec]'), function (el) { el.classList.toggle('sec-off', juntas.indexOf(el.dataset.sec) < 0); });
   Array.prototype.forEach.call(view.querySelectorAll('.gsec'), function (g) { g.classList.toggle('sec-off', !g.querySelector(':scope > [data-sec]:not(.sec-off)')); });
-  if ($('admTit')) $('admTit').textContent = ADM_TIT[sec];
+  if ($('admTit')) $('admTit').textContent = admTitulo(sec);
+  admSubPinta();
+  if (bl && sec !== juntas[0]) { var alvo = view.querySelector('[data-sec="' + sec + '"]'); if (alvo && alvo.scrollIntoView) try { alvo.scrollIntoView({ block: 'start' }); } catch (e) {} }   /* atalho para uma seção do meio do bloco */
   limitarLinhas(12);   /* as tabelas só têm altura para medir depois de aparecer */
 }
 function admAtencao() {
@@ -2529,7 +2564,9 @@ function admDadosDesenha() {
 }
 function admAbas(a) {
   admNav();
-  return '<div class="admtop"><button type="button" id="admMenu" aria-label="Abrir o menu">☰</button><h2 id="admTit">' + ADM_TIT[admOnde()] + '</h2></div>';
+  var sub = admSubHtml();
+  return '<div class="admtop"><button type="button" id="admMenu" aria-label="Abrir o menu">☰</button><h2 id="admTit">' + admTitulo(admOnde()) + '</h2></div>' +
+    '<div class="admsub" id="admSub" role="navigation" aria-label="Telas deste item"' + (sub ? '' : ' hidden') + '>' + sub + '</div>';
 }
 function ligaAdmAbas() {
   recadosNovas();
