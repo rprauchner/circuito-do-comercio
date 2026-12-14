@@ -1510,6 +1510,28 @@ function abrirFaqLoja() {
   $('shX').onclick = closeSheet; $('sheetBg').classList.add('on');
 }
 var FAQ_ICO = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.500"/><path d="M9.300 9.200a2.800 2.800 0 1 1 4.200 2.400c-.900.600-1.500 1.100-1.500 2.200"/><path d="M12 17.200v.100"/></svg>';
+/* Segmento da loja (script 71 do banco): a loja escolhe numa lista. Sem segmento, o pedido aparece na tela inicial; depois, fica em Minha loja > Cadastro.
+   Em banco sem o script, nada aparece. */
+function lojaSegPinta() {
+  if (souFunc()) return;
+  if (ui.lClasse === undefined) {
+    if (ui.lClasseEm && Date.now() - ui.lClasseEm < 60000) return;
+    ui.lClasseEm = Date.now();
+    crpc('loja_classe').then(function (g) { ui.lClasse = g; lojaSegPinta(); }).catch(function () { ui.lClasse = null; });
+    return;
+  }
+  var g = ui.lClasse, casa = $('lsegHome'), cad = $('lsegCad'); if (!g) return;
+  var campo = function (id) { return '<select id="' + id + '" aria-label="Segmento da loja"><option value="">Escolha o segmento</option>' + g.segmentos.map(function (x) { return '<option' + (x === g.segmento ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>'; };
+  var liga = function (sel, bt) {
+    $(bt).onclick = function () { var v = $(sel).value; if (!v) { toast('Escolha o segmento da sua loja.', 'bad'); return; }
+      $(bt).disabled = true;
+      crpc('loja_segmento_salvar', { p_segmento: v }).then(function () { g.segmento = v; toast('Segmento salvo. Obrigado!', 'ok'); lojaSegPinta(); }).catch(function (x) { $(bt).disabled = false; toast(x.message, 'bad'); }); };
+  };
+  if (casa) { casa.hidden = !!g.segmento;
+    if (!g.segmento) { casa.innerHTML = '<h3 style="margin:0 0 4px">Qual é o segmento da sua loja?</h3><p class="muted" style="margin:0 0 10px">Leva um toque e ajuda a organização a entender o comércio da cidade.</p><div class="frow" style="align-items:center">' + campo('lsegH') + '<button class="btn" type="button" id="lsegHOk">Salvar</button></div>'; liga('lsegH', 'lsegHOk'); } }
+  if (cad) { cad.hidden = false;
+    cad.innerHTML = '<h2 style="font-size:20px;margin-bottom:4px">Segmento da loja</h2><p class="muted" style="margin:0 0 10px">O ramo principal da sua loja.</p><div class="frow" style="align-items:center">' + campo('lsegC') + '<button class="btn sm" type="button" id="lsegCOk">Salvar</button></div>'; liga('lsegC', 'lsegCOk'); }
+}
 var LOJA_MINHA = ['loja', 'dados', 'equipe', 'cartaz'];
 function lojaMinhaAbas() { return LOJA_MINHA.filter(function (k) { return k !== 'equipe' || lojaTemVitrine(); }); }
 function lojaTitulo(k) { return !souFunc() && LOJA_MINHA.indexOf(k) >= 0 ? 'Minha loja' : LOJA_TIT[k]; }
@@ -1648,7 +1670,7 @@ function lojaSecAplica() {
   Array.prototype.forEach.call(r.querySelectorAll('[data-sec]'), function (el) { el.classList.toggle('sec-off', el.dataset.sec.split(' ').indexOf(sec) < 0); });   /* um bloco pode valer para mais de uma tela */
   Array.prototype.forEach.call(r.querySelectorAll('.gsec'), function (g) { g.classList.toggle('sec-off', !g.querySelector(':scope > [data-sec]:not(.sec-off)')); });
   if ($('admTit')) $('admTit').textContent = lojaTitulo(sec);
-  lojaSubPinta();
+  lojaSubPinta(); lojaSegPinta();
   /* cliente esperando carimbo nunca fica escondido: fora da tela de carimbos, um aviso leva até lá */
   var n = (data.leituras || []).length, bar = $('lPendBar');
   if (bar) { bar.classList.toggle('sec-off', !n || sec === 'inicio'); if (n) bar.querySelector('b').textContent = n === 1 ? '1 cliente aguardando a confirmação do carimbo.' : n + ' clientes aguardando a confirmação do carimbo.'; }
@@ -1772,7 +1794,7 @@ function lPainel() {
     '<div class="admtop"><button type="button" id="admMenu" aria-label="Abrir o menu">☰</button><h2 id="admTit">' + lojaTitulo(ui.lSec || 'inicio') + '</h2></div>' +
     '<div class="admsub" id="admSub" role="navigation" aria-label="Telas deste item" hidden></div>' +
     '<div class="wait sec-off" id="lPendBar"><div><b></b><br><span class="muted">O cliente está no balcão esperando.</span></div><button class="btn sm hot" type="button" id="lPendVai">Confirmar agora</button></div>' +
-    '<div class="stack" data-sec="inicio"><button class="faqbtn" type="button" id="faqAbre">' + FAQ_ICO + '<span><b>Perguntas frequentes</b><small>Carimbos, QR Code, sorteio e prêmios: tire sua dúvida aqui</small></span><i aria-hidden="true">›</i></button>' + aviso + '<div id="recAviso"></div>' +
+    '<div class="card" data-sec="inicio" id="lsegHome" hidden></div><div class="stack" data-sec="inicio"><button class="faqbtn" type="button" id="faqAbre">' + FAQ_ICO + '<span><b>Perguntas frequentes</b><small>Carimbos, QR Code, sorteio e prêmios: tire sua dúvida aqui</small></span><i aria-hidden="true">›</i></button>' + aviso + '<div id="recAviso"></div>' +
     (souFunc() ? '' : sugestoesLoja(s)) + '</div>' +
     /* Tela inicial: os pedidos de carimbo de um lado e o QR da loja do outro, sempre à vista (no celular, o QR vem logo abaixo). */
     '<div class="grid2 gsec lhome"><div class="stack" data-sec="inicio">' +
@@ -1799,7 +1821,7 @@ function lPainel() {
     '</div><div id="lMeus" data-sec="vitrine"></div><div id="liqBox" data-sec="vitrine"></div><div class="card stack" data-sec="equipe" id="lEquipe"></div>' +
     '<div class="tiles" data-sec="inicio"><div class="tile"><b>' + data.visitas + '</b><span>visitas carimbadas</span></div><div class="tile"><b>' + data.compras + '</b><span>compras carimbadas</span></div><div class="tile"><b>' + (data.visitas ? Math.round(data.compras / data.visitas * 100) : 0) + '%</b><span>das visitas viraram compra</span></div></div>' +
 
-    '<div class="card so-mais" data-sec="loja"><div class="headrow" style="margin-bottom:8px"><h2 style="font-size:20px;margin-bottom:0">Sua loja no mapa e experiência</h2><button class="btn sm ghost" type="button" data-mapa="1">Editar</button></div>' +
+    '<div class="card" data-sec="loja" id="lsegCad" hidden></div><div class="card so-mais" data-sec="loja"><div class="headrow" style="margin-bottom:8px"><h2 style="font-size:20px;margin-bottom:0">Sua loja no mapa e experiência</h2><button class="btn sm ghost" type="button" data-mapa="1">Editar</button></div>' +
     '<div class="exp">' + (s.experiencia ? '<b>Experiência no Circuito</b> ' + esc(s.experiencia) + (s.experiencia_ok ? '' : '<br><span class="tag p">Aguardando a organização</span> <span class="muted">Aparece para os clientes depois de aceita.</span>') : '<b>Nenhuma experiência cadastrada.</b> Conte o que a loja oferece ao cliente nos dias do Circuito. Aparece para todos no mapa.') + '</div>' +
     (s.endereco ? '<p style="margin:0 0 4px"><b>Endereço</b> ' + esc(s.endereco) + '</p><p style="margin:0 0 4px"><b>Horário</b> ' + esc(s.horario || '') + '</p><p style="margin:0 0 4px"><b>Contato</b> ' + esc(s.contato || '') + '</p><p class="muted" style="margin:6px 0 0">' + (s.lat != null ? 'Ponto marcado no mapa.' : 'Ainda sem ponto no mapa.') + '</p>' : '<p class="muted" style="margin:0">Endereço, horário e contato ainda não informados.</p>') + '</div><div class="card stack" data-sec="dados" id="lDados"></div></div>';
   if ($('sugValeVai')) $('sugValeVai').onclick = function () { $('ofAdd').click(); };
@@ -2030,6 +2052,7 @@ function rAdm() {
   if (ui.admAba === 'sorteio') return rSorteio();
   if (ui.admAba === 'plataforma') return rPlataforma();
   if (ui.admAba === 'resultados') return rResultados();
+  if (ui.admAba === 'indicadores') return rIndicadores();
   if (ui.admAba === 'recados') return rRecados();
   if (ui.admAba === 'liquida') return rLiqAdm();
   if (ui.admAba === 'testes') return rTestes();
@@ -2060,6 +2083,7 @@ function rAdm() {
     '<div class="card" data-sec="lojas"><div class="headrow" style="margin-bottom:8px"><h2 style="margin-bottom:0">Lojas</h2><button class="btn sm ghost" type="button" id="czTodos">Cartazes de balcão (PDF)</button></div><p class="muted" style="margin:0 0 8px">O botão gera uma folha A4 por loja ativa, com a logo e o QR Code dela, para imprimir e pôr no balcão.</p><div class="tw rol"><table><thead><tr><th>Loja</th><th>Código</th><th class="n">Visitas</th><th class="n">Compras</th><th>Vale-compras</th><th>Situação</th><th></th></tr></thead><tbody>' +
     data.lojas.map(function (l) { return '<tr><td>' + esc(l.nome) + (l.demo ? ' <span class="tag">exemplo</span>' : '') + (l.no_mapa ? '' : ' <span class="tag p">fora do mapa</span>') + '</td><td>' + esc(l.codigo) + '</td><td class="n">' + l.visitas + '</td><td class="n">' + l.compras + '</td><td><button class="link" type="button" data-vales="' + l.id + '" style="padding-left:0;white-space:nowrap">' + (l.vales ? l.vales + (l.vales === 1 ? ' item' : ' itens') + (l.vales_pend ? ' · ' + l.vales_pend + ' a aceitar' : '') : 'Nenhum') + '</button></td><td><span class="tag ' + sit[l.situacao][0] + '">' + sit[l.situacao][1] + '</span></td><td>' +
       (l.situacao === 'ativa' ? '<button class="btn sm ghost" type="button" data-loja="' + l.id + '" data-s="desativada">Desativar</button>' : '<button class="btn sm" type="button" data-loja="' + l.id + '" data-s="ativa" style="background:var(--pine)">' + (l.situacao === 'pendente' ? 'Aprovar' : 'Reativar') + '</button>') + (l.cnpj ? ' <button class="link" type="button" data-senha="' + l.id + '" data-nome="' + esc(l.nome) + '">Nova senha</button>' : '') + ajudaLoja(l) + '</td></tr>'; }).join('') + '</tbody></table></div><p class="rolinfo"></p></div>' +
+    '<div class="card" data-sec="lojas" id="lcBox" hidden></div>' +
     '<div class="grid2 gsec"><div class="card stack" data-sec="premios"><h2 style="margin-bottom:0">Prêmios do sorteio</h2><p class="muted" style="margin:0">' + data.premios.length + ' brindes e vale-compras cadastrados pelas lojas, ' + data.sorteios.length + (data.sorteios.length === 1 ? ' prêmio montado. ' : ' prêmios montados. ') + 'As lojas cadastram; você aceita, exclui e agrupa em prêmios.</p>' +
     (function () { var ps = data.premios.filter(function (p) { return p.situacao === 'pendente'; }); if (!ps.length) return '';
       return '<div class="wait" style="display:block"><div class="headrow" style="margin-bottom:6px"><b>' + ps.length + (ps.length === 1 ? ' item aguardando seu aceite' : ' itens aguardando seu aceite') + '</b><button class="btn sm" type="button" data-acc="0">Aceitar todos</button></div>' +
@@ -2197,8 +2221,8 @@ var REL_MAX_TELA = 300;
 var ADM_ICO = { plataforma: '<rect x="3" y="3" width="7" height="7" rx="1.500"/><rect x="14" y="3" width="7" height="7" rx="1.500"/><rect x="3" y="14" width="7" height="7" rx="1.500"/><rect x="14" y="14" width="7" height="7" rx="1.500"/>', inicio: '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', lojas: '<path d="M3 9l1.5-5h15L21 9M4 9v11h16V9M3 9h18M9 20v-6h6v6"/>', recados: '<path d="M4 5h16v11H9l-5 4z"/>', alertas: '<path d="M12 3l10 17H2zM12 10v5M12 17.5v.5"/>',
   premios: '<path d="M4 9h16v11H4zM2 6h20v3H2zM12 6v14M12 6c-2-4-7-3-5 0M12 6c2-4 7-3 5 0"/>', sorteio: '<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M5.600 5.600l12.800 12.800M18.400 5.600L5.600 18.400"/>', experiencias: '<path d="M12 3l2.6 5.6 6 .8-4.4 4.2 1.1 6L12 16.8 6.7 19.6l1.1-6L3.4 9.4l6-.8z"/>', participantes: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6M16 5a3.500 3.500 0 0 1 0 7M18 14c2 .6 3.300 2.500 3.600 6"/>',
   relatorios: '<path d="M5 3h10l4 4v14H5zM9 13h6M9 17h6M9 9h3"/>', resultados: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', config: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>', liquida: '<path d="M3 12l9-9h8v8l-9 9zM16 8v.01"/>', testes: '<path d="M9 3h6M10 3v6l-5 10a1.500 1.500 0 0 0 1.400 2h11.200a1.500 1.500 0 0 0 1.400-2L14 9V3"/>' };
-var ADM_TIT = { plataforma: 'Visão geral', inicio: 'Início', lojas: 'Lojas', recados: 'Recados', alertas: 'Alertas', premios: 'Prêmios', sorteio: 'Sorteio', experiencias: 'Experiências', participantes: 'Participantes', relatorios: 'Relatórios', resultados: 'Resultados', datas: 'Datas e horários', regras: 'Regras da edição', entidades: 'Acessos e cidades', termos: 'Termos de uso', edicoes: 'Edições', cadastro: 'Cadastro da entidade', limpeza: 'Limpeza', historico: 'Histórico', liquida: 'Liquida', testes: 'Testes' };
-var ADM_ABA = { recados: 1, alertas: 1, relatorios: 1, resultados: 1, historico: 1, sorteio: 1, plataforma: 1, liquida: 1, testes: 1 };   /* o resto são seções da tela "painel" */
+var ADM_TIT = { indicadores: 'Indicadores', plataforma: 'Visão geral', inicio: 'Início', lojas: 'Lojas', recados: 'Recados', alertas: 'Alertas', premios: 'Prêmios', sorteio: 'Sorteio', experiencias: 'Experiências', participantes: 'Participantes', relatorios: 'Relatórios', resultados: 'Resultados', datas: 'Datas e horários', regras: 'Regras da edição', entidades: 'Acessos e cidades', termos: 'Termos de uso', edicoes: 'Edições', cadastro: 'Cadastro da entidade', limpeza: 'Limpeza', historico: 'Histórico', liquida: 'Liquida', testes: 'Testes' };
+var ADM_ABA = { recados: 1, alertas: 1, relatorios: 1, resultados: 1, indicadores: 1, historico: 1, sorteio: 1, plataforma: 1, liquida: 1, testes: 1 };   /* o resto são seções da tela "painel" */
 /* A limpeza (zerar a edição, apagar dados fictícios) existe só no ambiente de testes: no site real ela não aparece e o banco recusa (script 63). */
 var AMB_TESTES = cfg.ambiente === 'testes';
 var ADM_CFG = ['datas', 'regras', 'cadastro', 'entidades', 'termos', 'edicoes'].concat(AMB_TESTES ? ['limpeza'] : []).concat(['historico']);
@@ -2239,7 +2263,7 @@ function ehPlataforma() { return !data || !data.eu || data.eu.papel === 'adm'; }
 /* Menu enxuto: cada item do menu junta telas vizinhas, que viram abas no alto da tela.
    Nada saiu do painel: só mudou o caminho. A Configuração mostra as seções em três blocos (Edição, Entidade, Histórico). */
 var ADM_GRUPOS = [['inicio', 'Início', ['inicio', 'alertas']], ['lojas', 'Lojas', ['lojas', 'recados', 'experiencias']], ['participantes', 'Participantes', ['participantes']],
-  ['premios', 'Prêmios e sorteio', ['premios', 'sorteio']], ['resultados', 'Resultados', ['resultados', 'relatorios']]];
+  ['premios', 'Prêmios e sorteio', ['premios', 'sorteio']], ['resultados', 'Resultados', ['indicadores', 'resultados', 'relatorios']]];
 var ADM_BLOCOS = [['datas', 'Edição', ['datas', 'regras', 'edicoes']], ['cadastro', 'Entidade', ['cadastro', 'entidades', 'termos', 'limpeza']], ['historico', 'Histórico', ['historico']]];
 function admGrupo(k) { return ADM_GRUPOS.filter(function (g) { return g[2].indexOf(k) >= 0; })[0] || null; }
 function admBloco(k) { return ADM_BLOCOS.filter(function (g) { return g[2].indexOf(k) >= 0; })[0] || null; }
@@ -2257,6 +2281,173 @@ function admSubPinta() {
   var el = $('admSub'); if (!el) return;
   el.innerHTML = admSubHtml(); el.hidden = !el.innerHTML;
   Array.prototype.forEach.call(el.querySelectorAll('[data-ir]'), function (x) { x.onclick = function () { admIr(x.dataset.ir); }; });
+}
+/* Segmento e associação das lojas (script 71 do banco). Só a organização marca quem é associada. Em banco sem o script, o cartão não aparece. */
+function admClassePinta(forcar) {
+  var box = $('lcBox'); if (!box || ED_VISTA) return;
+  if (ui.lcl === undefined || forcar) {
+    if (!forcar && ui.lclEm && Date.now() - ui.lclEm < 60000) return;
+    ui.lclEm = Date.now();
+    rpc('adm_lojas_classe').then(function (g) { ui.lcl = g; admClassePinta(); }).catch(function () { ui.lcl = null; });
+    return;
+  }
+  var g = ui.lcl; if (!g) return;
+  var ativas = g.lojas.filter(function (l) { return l.situacao === 'ativa'; });
+  var resumo = function () { return '<b>' + ativas.filter(function (x) { return x.associada; }).length + '</b> de ' + ativas.length + ' lojas ativas marcadas como associadas · <b>' + ativas.filter(function (x) { return !x.segmento; }).length + '</b> sem segmento'; };
+  box.hidden = false;
+  box.innerHTML = '<h2 style="margin-bottom:4px">Segmento e associação</h2>' +
+    '<p class="muted" style="margin:0 0 10px">A loja informa o segmento no painel dela, e você pode corrigir aqui. A marcação de associada é sua: a loja não vê. Com isso, os Resultados passam a comparar segmentos e associadas.</p>' +
+    '<p style="margin:0 0 10px" id="lcRes">' + resumo() + '</p>' +
+    '<div class="tw rol"><table><thead><tr><th>Loja</th><th>Segmento</th><th>Associada</th></tr></thead><tbody>' +
+    ativas.map(function (l, i) { return '<tr><td>' + esc(l.nome) + '</td><td><select data-lcs="' + i + '" aria-label="Segmento de ' + esc(l.nome) + '"><option value="">Sem segmento</option>' +
+      g.segmentos.map(function (x) { return '<option' + (x === l.segmento ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></td>' +
+      '<td><label class="chk" style="margin:0"><input type="checkbox" data-lca="' + i + '"' + (l.associada ? ' checked' : '') + ' aria-label="' + esc(l.nome) + ' é associada"><span>Associada</span></label></td></tr>'; }).join('') +
+    '</tbody></table></div><p class="rolinfo muted" style="margin:6px 0 0"></p>';
+  var salva = function (i) {
+    var l = ativas[i], seg = box.querySelector('[data-lcs="' + i + '"]').value, a = box.querySelector('[data-lca="' + i + '"]').checked;
+    rpc('adm_loja_classificar', { p_loja: l.id, p_segmento: seg || null, p_associada: a }).then(function () {
+      l.segmento = seg || null; l.associada = a; ui.resSeg = null; $('lcRes').innerHTML = resumo(); toast('Salvo: ' + l.nome + '.', 'ok');
+    }).catch(function (x) { toast(x.message, 'bad'); admClassePinta(true); });
+  };
+  Array.prototype.forEach.call(box.querySelectorAll('[data-lcs]'), function (el) { el.onchange = function () { salva(+el.dataset.lcs); }; });
+  Array.prototype.forEach.call(box.querySelectorAll('[data-lca]'), function (el) { el.onchange = function () { salva(+el.dataset.lca); }; });
+  limitarLinhas(12);
+}
+/* Resultados por segmento e por associação. Usa a edição em consulta, quando houver. */
+function resSegPinta() {
+  var raiz = view.querySelector('.stack'); if (!raiz || ui.admAba !== 'resultados') return;
+  var box = $('segBox'); if (!box) { box = document.createElement('div'); box.id = 'segBox'; box.className = 'stack'; raiz.appendChild(box); }
+  var k = ED_VISTA ? String(ED_VISTA) : 'atual';
+  if (!ui.resSeg || ui.resSeg.k !== k) {
+    if (ui.resSegPed === k) return;
+    ui.resSegPed = k;
+    rpc0('adm_segmentos', { p_edicao: ED_VISTA ? +ED_VISTA : null }).then(function (d) { ui.resSegPed = null; ui.resSeg = { k: k, d: d }; resSegPinta(); }).catch(function () { ui.resSegPed = null; ui.resSeg = { k: k, d: null }; });
+    return;
+  }
+  var d = ui.resSeg.d; if (!d) { box.innerHTML = ''; return; }
+  var linha = function (rot, x) { return '<tr><td>' + rot + '</td><td class="n">' + x.lojas + '</td><td class="n">' + x.lojas_com_carimbo + '</td><td class="n">' + x.visitas + '</td><td class="n">' + x.compras + '</td><td class="n">' + x.clientes + '</td></tr>'; };
+  var cab = '<thead><tr><th></th><th class="n">Lojas</th><th class="n">Carimbaram</th><th class="n">Visitas</th><th class="n">Compras</th><th class="n">Clientes</th></tr></thead>';
+  var a = d.por_associacao.filter(function (x) { return x.associada; })[0], n = d.por_associacao.filter(function (x) { return !x.associada; })[0];
+  var media = function (x) { return x && x.lojas ? (x.clientes / x.lojas).toFixed(1).replace('.', ',') : '0'; };
+  box.innerHTML =
+    '<div class="card"><h2>Movimento por segmento</h2><p class="muted">Quantas lojas de cada segmento participaram, quantas carimbaram e quanto movimento tiveram.</p>' +
+      (d.sem_segmento ? '<p class="ofseguro" style="margin:0 0 10px"><span><b>' + d.sem_segmento + (d.sem_segmento === 1 ? ' loja ainda está' : ' lojas ainda estão') + ' sem segmento.</b> Classifique em Lojas para completar este quadro.</span></p>' : '') +
+      '<div class="tw"><table>' + cab + '<tbody>' + d.por_segmento.map(function (x) { return linha(x.segmento ? esc(x.segmento) : '<span class="muted">Sem segmento</span>', x); }).join('') + '</tbody></table></div></div>' +
+    '<div class="card"><h2>Associadas e não associadas</h2>' +
+      (d.associadas ? ((a && a.clientes) || (n && n.clientes) ? '<p class="muted">Em média, cada loja associada recebeu <b>' + media(a) + '</b> clientes, e cada não associada, <b>' + media(n) + '</b>. É uma média: varia bastante de loja para loja.</p>' : '<p class="muted">Ainda não há carimbos nesta edição para comparar.</p>') +
+          '<div class="tw"><table>' + cab + '<tbody>' + (a ? linha('Associadas', a) : '') + (n ? linha('Não associadas', n) : '') + '</tbody></table></div>'
+        : '<p class="muted" style="margin:0">Nenhuma loja está marcada como associada. Marque em Lojas para ver esta comparação.</p>') + '</div>';
+}
+/* ---------- Indicadores: os números da edição lidos em linguagem simples, cada um com uma ação sugerida ----------
+   Tudo é calculado aqui, a partir do que Resultados já recebe (e dos segmentos, quando o banco tem o script 71).
+   As leituras são regras fixas sobre os dados: pontos de partida para a entidade decidir, não conclusões. */
+function indNum(n, casas) { return (+n || 0).toFixed(casas || 0).replace('.', ','); }
+function indLeituras(R, S) {
+  var F = R.funil, T = R.totais, out = [], L = R.lojas || [];
+  var oper = L.filter(function (l) { return l.clientes > 0; }), paradas = T.lojas_ativas - T.lojas_com_carimbo;
+  var media = function (arr) { return arr.length ? arr.reduce(function (t, l) { return t + l.clientes; }, 0) / arr.length : 0; };
+  var add = function (tom, titulo, dado, acao) { out.push({ tom: tom, titulo: titulo, dado: dado, acao: acao }); };
+  /* 1. engajamento das lojas */
+  if (T.lojas_ativas) {
+    var pct = Math.round(T.lojas_com_carimbo / T.lojas_ativas * 100);
+    if (paradas > 0) add(pct < 60 ? 'at' : 'ok', 'Lojas que entraram no jogo', T.lojas_com_carimbo + ' de ' + T.lojas_ativas + ' lojas inscritas registraram carimbos (' + pct + '%). ' + paradas + (paradas === 1 ? ' não registrou nenhum.' : ' não registraram nenhum.'),
+      'Fale com as lojas sem carimbo antes da próxima edição: quem não oferece o passaporte no balcão não aparece para o cliente. A lista está em Resultados, em "Lojas inscritas sem carimbos".');
+    else add('ok', 'Lojas que entraram no jogo', 'Todas as ' + T.lojas_ativas + ' lojas inscritas registraram carimbos.', 'Use este número na divulgação da próxima edição: adesão total é um argumento forte para novas lojas e patrocinadores.');
+  }
+  /* 2. concentração do movimento */
+  if (oper.length >= 4) {
+    var tot = oper.reduce(function (t, l) { return t + l.clientes; }, 0), ac = 0, n = 0, ord = oper.slice().sort(function (a, b) { return b.clientes - a.clientes; });
+    while (n < ord.length && ac < tot / 2) { ac += ord[n].clientes; n++; }
+    if (n <= Math.ceil(oper.length / 3)) add('at', 'Movimento concentrado', n + (n === 1 ? ' loja respondeu' : ' lojas responderam') + ' por metade do movimento, entre ' + oper.length + ' que carimbaram.',
+      'Descubra o que essas lojas fizeram (divulgação, brinde, equipe treinada) e leve como exemplo às demais numa reunião curta antes da próxima edição.');
+  }
+  /* 3. brinde, vale e experiência */
+  [['tem_item', 'brinde ou vale-compra', 'Brindes e vales atraem cliente'], ['tem_exp', 'experiência', 'Experiências atraem cliente']].forEach(function (c) {
+    var com = oper.filter(function (l) { return l[c[0]]; }), sem = oper.filter(function (l) { return !l[c[0]]; });
+    if (com.length >= 2 && sem.length >= 2 && media(com) > media(sem) * 1.15)
+      add('ok', c[2], 'Lojas com ' + c[1] + ' receberam em média ' + indNum(media(com), 1) + ' clientes; as sem, ' + indNum(media(sem), 1) + '. É uma média: varia de loja para loja.',
+        'Incentive todas as lojas a oferecer ' + c[1] + ' na próxima edição. ' + sem.length + ' das que carimbaram ainda não ofereceram.');
+  });
+  /* 4. dia e hora de pico */
+  if ((R.horas || []).length) {
+    var pico = R.horas.slice().sort(function (a, b) { return (b.visitas + b.compras) - (a.visitas + a.compras); })[0], totH = R.horas.reduce(function (t, h) { return t + h.visitas + h.compras; }, 0);
+    var dias = (R.dias || []).slice().sort(function (a, b) { return (b.visitas + b.compras) - (a.visitas + a.compras); });
+    add('info', 'Quando o cliente circula', 'O horário mais movimentado foi ' + dataBr(pico.dia) + ', das ' + pico.hora + 'h às ' + (pico.hora + 1) + 'h, com ' + (pico.visitas + pico.compras) + ' de ' + totH + ' carimbos.' +
+      (dias.length > 1 ? ' O dia mais forte foi ' + dataBr(dias[0].dia) + ', com ' + (dias[0].visitas + dias[0].compras) + ' carimbos.' : ''),
+      'Concentre a divulgação e o reforço de equipe nesse horário. Se o pico ficou no fim do expediente, avalie horário estendido na próxima edição.');
+  }
+  /* 5. visita que vira compra */
+  if (T.visitas >= 10) {
+    var conv = T.compras / T.visitas * 10;
+    add(conv < 3 ? 'at' : 'ok', 'Visita que vira compra', 'De cada 10 carimbos de visita, houve cerca de ' + indNum(conv, 1) + ' de compra (' + T.compras + ' compras e ' + T.visitas + ' visitas).',
+      conv < 3 ? 'O cliente entra, mas compra pouco. Combine com as lojas uma oferta exclusiva para quem está com o passaporte.' : 'O passaporte está trazendo cliente que compra. Leve este número às lojas que ainda não aderiram.');
+  }
+  /* 6. circulação entre lojas */
+  if (F.carimbaram >= 5 && T.media_lojas != null) {
+    var par = (R.pares || [])[0];
+    add(+T.media_lojas < 2 ? 'at' : 'ok', 'Circulação entre lojas', 'Cada cliente passou em média por ' + indNum(T.media_lojas, 1) + ' lojas.' + (par ? ' A dupla com mais clientes em comum foi ' + par.a + ' e ' + par.b + ' (' + par.clientes + ').' : ''),
+      +T.media_lojas < 2 ? 'O cliente ainda fica em uma loja só. Teste roteiros prontos por rua ou por segmento, e ações em dupla entre lojas vizinhas.' : 'As duplas com clientes em comum (lista em Resultados) são boas candidatas a ações conjuntas.');
+  }
+  /* 7. clientes de fora */
+  var fora = (R.origem || []).filter(function (o) { return o.pais !== 'BR' && o.participaram > 0; }), nFora = fora.reduce(function (t, o) { return t + o.participaram; }, 0);
+  if (nFora > 0) add('info', 'Clientes de outro país', nFora + (nFora === 1 ? ' cliente de fora do Brasil participou' : ' clientes de fora do Brasil participaram') + ', com ' + fora.reduce(function (t, o) { return t + o.compras; }, 0) + ' compras carimbadas.',
+    'Há público de fronteira. Vale divulgar em espanhol e orientar as lojas sobre atendimento e formas de pagamento para esse cliente.');
+  /* 8. base de contatos autorizada */
+  if (F.cadastrados >= 5) add('info', 'Base de clientes da cidade', T.publicidade + ' de ' + F.cadastrados + ' clientes cadastrados autorizaram receber novidades.',
+    T.publicidade ? 'É o público para divulgar a próxima campanha sem custo de mídia. Use a lista de contatos autorizados com parcimônia, para não perder a autorização.' : 'Ninguém autorizou ainda. Reforce no balcão que o aceite garante o aviso das próximas edições.');
+  /* 9 e 10. segmentos e associadas (script 71) */
+  if (S) {
+    var segs = S.por_segmento.filter(function (x) { return x.segmento; });
+    if (S.lojas && S.sem_segmento / S.lojas > 0.3) add('at', 'Lojas sem segmento', S.sem_segmento + ' de ' + S.lojas + ' lojas ainda não têm segmento.', 'Classifique em Lojas, em "Segmento e associação". Sem isso, não dá para comparar os setores do comércio.');
+    else if (segs.length >= 2) {
+      var comMov = segs.filter(function (x) { return x.visitas + x.compras > 0; }).sort(function (a, b) { return (b.visitas + b.compras) / b.lojas - (a.visitas + a.compras) / a.lojas; });
+      var frios = segs.filter(function (x) { return x.lojas >= 2 && x.visitas + x.compras === 0; });
+      if (comMov.length) add('info', 'Segmentos que mais movimentam', 'O segmento com mais carimbos por loja foi ' + comMov[0].segmento + ' (' + (comMov[0].visitas + comMov[0].compras) + ' carimbos em ' + comMov[0].lojas + (comMov[0].lojas === 1 ? ' loja' : ' lojas') + ').' +
+        (frios.length ? ' Sem nenhum carimbo: ' + frios.map(function (x) { return x.segmento + ' (' + x.lojas + ' lojas)'; }).join(', ') + '.' : ''),
+        frios.length ? 'Converse com as lojas dos segmentos sem movimento: o formato pode precisar de ajuste para elas, como carimbo por orçamento ou por visita agendada.' : 'Use o segmento mais forte como âncora da divulgação e convide mais lojas dos segmentos com poucas participantes.');
+    }
+    var a = S.por_associacao.filter(function (x) { return x.associada; })[0], nn = S.por_associacao.filter(function (x) { return !x.associada; })[0];
+    if (!S.associadas) add('at', 'Associadas ainda não marcadas', 'Nenhuma loja está marcada como associada à entidade.', 'Marque em Lojas, em "Segmento e associação". É o que permite mostrar o resultado dos associados e saber quem vale convidar.');
+    else {
+      if (nn && nn.lojas_com_carimbo > 0) add('ok', 'Lojas para convidar à associação', nn.lojas_com_carimbo + (nn.lojas_com_carimbo === 1 ? ' loja não associada carimbou' : ' lojas não associadas carimbaram') + ' nesta edição, com ' + nn.clientes + ' clientes.',
+        'São lojas engajadas que ainda não são associadas: as melhores candidatas a um convite, com o resultado delas em mãos.');
+      if (a && nn && a.lojas && nn.lojas && (a.clientes || nn.clientes)) add('info', 'Associadas e não associadas', 'Em média, cada associada recebeu ' + indNum(a.clientes / a.lojas, 1) + ' clientes, e cada não associada, ' + indNum(nn.clientes / nn.lojas, 1) + '.',
+        'Use esta comparação com cuidado: é uma média e depende de quais lojas são associadas. Serve para acompanhar edição a edição.');
+    }
+  }
+  return out;
+}
+function rIndicadores() {
+  if (ui.res === undefined || ui.res === null) {
+    if (!ui.resCarregando) { ui.resCarregando = true;
+      rpc('adm_resultados').then(function (r) { ui.resCarregando = false; ui.res = r; if (ui.admAba === 'indicadores') rIndicadores(); })
+        .catch(function (x) { ui.resCarregando = false; ui.res = { erro: x.message }; if (ui.admAba === 'indicadores') rIndicadores(); }); }
+  }
+  var k = ED_VISTA ? String(ED_VISTA) : 'atual';
+  if ((!ui.resSeg || ui.resSeg.k !== k) && ui.resSegPed !== k) {
+    ui.resSegPed = k;
+    rpc0('adm_segmentos', { p_edicao: ED_VISTA ? +ED_VISTA : null }).then(function (d) { ui.resSegPed = null; ui.resSeg = { k: k, d: d }; if (ui.admAba === 'indicadores') rIndicadores(); })
+      .catch(function () { ui.resSegPed = null; ui.resSeg = { k: k, d: null }; if (ui.admAba === 'indicadores') rIndicadores(); });   /* banco sem o script 71: segue sem segmentos */
+  }
+  var R = ui.res, S = ui.resSeg && ui.resSeg.k === k ? ui.resSeg.d : null;
+  var topo = '<div class="stack" id="indRaiz"><div class="headrow"><h2>Administração do Circuito</h2><span class="pill">Organizador</span><button class="link" type="button" id="out">Sair</button></div>' + admAbas('indicadores');
+  if (!R || R.erro) {
+    view.innerHTML = topo + '<div class="card"><p class="' + (R ? 'err' : 'muted') + '" style="margin:0">' + (R ? esc(R.erro) : 'Calculando…') + '</p></div></div>';
+    $('out').onclick = sair; ligaAdmAbas(); return;
+  }
+  var F = R.funil, T = R.totais, tem = T.visitas + T.compras > 0, ls = tem ? indLeituras(R, S) : [];
+  var tile = function (n, rot) { return '<div class="tile"><b>' + n + '</b><span>' + rot + '</span></div>'; };
+  var TOM = { ok: ['a', 'Ponto forte'], at: ['p', 'Atenção'], info: ['', 'Para saber'] };
+  view.innerHTML = topo +
+    '<div class="card"><div class="headrow" style="margin-bottom:6px"><h2 style="margin-bottom:0">' + esc(R.edicao ? R.edicao.nome : 'Edição') + '</h2><button class="btn sm ghost noprint" type="button" id="indPrint">Imprimir ou salvar em PDF</button></div>' +
+      '<p class="muted" style="margin:0">Os números da edição em linguagem direta, cada um com uma ação sugerida. São leituras automáticas dos dados: pontos de partida para decidir, não conclusões. Nenhum cliente é identificado aqui.</p></div>' +
+    (tem ? '<div class="tiles">' + tile(T.lojas_com_carimbo + ' de ' + T.lojas_ativas, 'lojas carimbaram') + tile(F.carimbaram, 'clientes participaram') + tile(T.visitas + T.compras, 'carimbos registrados') +
+        tile(T.compras, 'compras carimbadas') + tile(indNum(T.media_lojas, 1), 'lojas por cliente, em média') + (S && S.associadas ? tile(S.associadas + ' de ' + S.lojas, 'lojas associadas') : '') + '</div>' +
+        '<div class="indl">' + ls.map(function (x) { return '<div class="card ind ' + x.tom + '"><span class="tag ' + TOM[x.tom][0] + '">' + TOM[x.tom][1] + '</span><h3>' + esc(x.titulo) + '</h3><p>' + esc(x.dado) + '</p><p class="indac"><b>O que fazer:</b> ' + esc(x.acao) + '</p></div>'; }).join('') + '</div>'
+      : '<div class="card"><p style="margin:0"><b>Ainda não há carimbos nesta edição.</b> Os indicadores aparecem quando o Circuito começar. Para ver os de uma edição encerrada, abra Configuração, na aba Edição, e use "Consultar" em Edições anteriores.</p></div>') +
+    '</div>';
+  $('out').onclick = sair; ligaAdmAbas();
+  if ($('indPrint')) $('indPrint').onclick = function () { $('indRaiz').classList.add('printme'); window.print(); };
 }
 function admCfgItens() { return ehPlataforma() ? ADM_CFG : ['datas', 'regras', 'cadastro', 'termos', 'edicoes', 'historico']; }
 /* Regras da edição no painel do adm (script 56). Plataforma e entidade da cidade alteram, e só antes do primeiro carimbo. */
@@ -2459,7 +2650,7 @@ function admNav() {
     (ADM_EXTRAS ? it('liquida') + it('testes')
       : (ehPlataforma() && PAGINA === 'adm' ? it('plataforma') : '') +
         ADM_GRUPOS.map(function (g) { var n = g[2].reduce(function (t, k) { return t + (P[k] || 0); }, 0);
-          return '<button type="button" class="ami" data-adm="' + (ADM_ABA[g[0]] ? g[0] : 'painel') + '" data-ir="' + g[0] + '" title="' + g[1] + '"' + (g[2].indexOf(onde) >= 0 ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true">' + ADM_ICO[g[0]] + '</svg><span>' + g[1] + '</span>' + (n ? '<i class="amn">' + n + '</i>' : '') + '</button>'; }).join('') +
+          return '<button type="button" class="ami" data-adm="' + (ADM_ABA[g[2][0]] ? g[2][0] : 'painel') + '" data-ir="' + g[2][0] + '" title="' + g[1] + '"' + (g[2].indexOf(onde) >= 0 ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true">' + ADM_ICO[g[0]] + '</svg><span>' + g[1] + '</span>' + (n ? '<i class="amn">' + n + '</i>' : '') + '</button>'; }).join('') +
         (modTem('liquida') ? '<p class="amg">Módulos</p>' + it('liquida') : '') +      /* o que é contratado à parte fica com o seu título */
         '<button type="button" class="ami amcfg" data-adm="painel" data-ir="datas" title="Configuração"' + (admBloco(onde) ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true">' + ADM_ICO.config + '</svg><span>Configuração</span></button>') +
     '</div><div class="ampe"><span>' + (BASE || (data && data.eu && data.eu.papel !== 'adm') ? 'Organização · ' + esc(CIDX.nome) : 'Organizador') + '</span>' + (ehPlataforma() ? '' : '<button type="button" id="admSenhaEu">Senha</button>') + '<button type="button" id="admSair">Sair</button></div>';
@@ -2483,7 +2674,7 @@ function admIr(k) {
     if (k === 'historico') ui.hist = null;
     if (k === 'sorteio') ui.sor = null;
     if (k === 'plataforma') ui.plat = null;
-    if (k === 'resultados') ui.res = null;
+    if (k === 'resultados' || k === 'indicadores') { ui.res = null; if (k === 'indicadores') ui.resSeg = null; }
     if (k === 'recados') ui.recA = null;
     if (k === 'liquida') ui.liqA = null;
     if (k === 'testes') ui.testes = null;
@@ -2498,6 +2689,7 @@ function admSecAplica() {
   Array.prototype.forEach.call(view.querySelectorAll('.gsec'), function (g) { g.classList.toggle('sec-off', !g.querySelector(':scope > [data-sec]:not(.sec-off)')); });
   if ($('admTit')) $('admTit').textContent = admTitulo(sec);
   admSubPinta();
+  if (sec === 'lojas') admClassePinta();
   if (bl && sec !== juntas[0]) { var alvo = view.querySelector('[data-sec="' + sec + '"]'); if (alvo && alvo.scrollIntoView) try { alvo.scrollIntoView({ block: 'start' }); } catch (e) {} }   /* atalho para uma seção do meio do bloco */
   limitarLinhas(12);   /* as tabelas só têm altura para medir depois de aparecer */
 }
@@ -2758,7 +2950,7 @@ function rResultados() {
     '<div class="card"><h2>Lojas visitadas pelo mesmo cliente</h2><p class="muted">Pares com mais clientes em comum: boas candidatas a ações em conjunto.</p>' +
       (R.pares.length ? resBarras(R.pares.map(function (x) { return [x.a + ' + ' + x.b, x.clientes, x.clientes + '']; })) : '<p class="muted" style="margin:0">Ainda não há clientes em comum.</p>') + '</div></div>' : '') +
     '</div></div>';
-  $('out').onclick = sair; ligaAdmAbas(); limitarLinhas(12);
+  $('out').onclick = sair; ligaAdmAbas(); limitarLinhas(12); resSegPinta();
   $('resRef').onclick = function () { ui.res = null; render(); };
   $('resPrint').onclick = function () { printEl($('resRaiz')); };
   Array.prototype.forEach.call(view.querySelectorAll('[data-bol]'), function (b) { b.onclick = function () { abrirBoletim(L[+b.dataset.bol], R, medCli); }; });
