@@ -834,3 +834,7 @@ body:has(#edVista){padding-bottom:96px}
 /* convite de associação (painel da loja) e selo de loja associada (cliente) */
 .card.assoc{border-left:6px solid var(--pine)}
 .tag.selo{background:var(--navy);color:#fff}
+
+/* tela inicial da organização: lojas ainda não associadas */
+.card.naobox{border-left:6px solid var(--orange)}
+.card.naobox .pend .btn{white-space:nowrap}
