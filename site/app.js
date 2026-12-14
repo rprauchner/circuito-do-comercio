@@ -920,7 +920,8 @@ function fecharLojas() { if (ui.mapa) { try { ui.mapa.remove(); } catch (e) {} u
 function rLojas() {
   if ($('lojasView')) return;
   view.innerHTML = '<div id="lojasView" class="stack"><div class="card"><p class="eyebrow">Lojas participantes</p><h2>Onde carimbar seu passaporte</h2>' + (temMapa() ? '<div class="mapbox big" id="cmap"></div>' : '') + '<p class="muted" id="cmsg" style="margin:10px 0 0">Carregando as lojas…</p></div><div id="clista" class="lojas"></div></div>';
-  rpc('lojas_publicas').then(function (lista) {
+  Promise.all([rpc('lojas_publicas'), rpc0('lojas_associadas').catch(function () { return null; })]).then(function (rr) {
+    var lista = rr[0], sel = rr[1] && rr[1].ativo ? rr[1] : null, assoc = {}; if (sel) sel.ids.forEach(function (id) { assoc[id] = 1; });
     if (!$('lojasView')) return;
     var tenho = {}; ((data && data.carimbos) || []).forEach(function (k) { tenho[k.loja_id] = (tenho[k.loja_id] || 0) + 1; });
     var com = lista.filter(function (s) { return s.lat != null; });
@@ -933,7 +934,7 @@ function rLojas() {
     }
     $('clista').innerHTML = lista.map(function (s) {
       var n = tenho[s.id] || 0;
-      return '<div class="card loja"><div class="headrow" style="gap:10px">' + sigEl(s) + '<h3 style="margin:0 auto 0 0;font-size:17px">' + esc(s.nome) + '</h3>' + (n ? '<span class="tag a">' + (n === 2 ? 'Visita e compra carimbadas' : 'Visita carimbada') + '</span>' : '') + '</div>' +
+      return '<div class="card loja"><div class="headrow" style="gap:10px">' + sigEl(s) + '<h3 style="margin:0 auto 0 0;font-size:17px">' + esc(s.nome) + '</h3>' + (assoc[s.id] ? '<span class="tag selo" title="' + esc(LANG === 'es' ? 'Tienda asociada' : 'Loja associada') + (sel.entidade === 'a entidade' ? '' : ' · ' + sel.entidade) + '">' + (LANG === 'es' ? 'Asociada' : 'Associada') + '</span>' : '') + (n ? '<span class="tag a">' + (n === 2 ? 'Visita e compra carimbadas' : 'Visita carimbada') + '</span>' : '') + '</div>' +
         (s.endereco ? '<p><b>Endereço</b> ' + esc(s.endereco) + '</p>' : '<p class="muted">Endereço ainda não informado.</p>') +
         (s.horario ? '<p><b>Horário</b> ' + esc(horTxt(s)) + '</p>' : '') +
         (s.contato ? '<p><b>Contato</b> ' + contatoLink(s.contato) + '</p>' : '') +
@@ -1532,6 +1533,30 @@ function lojaSegPinta() {
   if (cad) { cad.hidden = false;
     cad.innerHTML = '<h2 style="font-size:20px;margin-bottom:4px">Segmento da loja</h2><p class="muted" style="margin:0 0 10px">O ramo principal da sua loja.</p><div class="frow" style="align-items:center">' + campo('lsegC') + '<button class="btn sm" type="button" id="lsegCOk">Salvar</button></div>'; liga('lsegC', 'lsegCOk'); }
 }
+/* Convite de associação (script 72): só aparece se a organização ligou o convite e a loja não é associada. */
+function lojaAssocPinta() {
+  if (souFunc()) return;
+  if (ui.lAssoc === undefined) {
+    if (ui.lAssocEm && Date.now() - ui.lAssocEm < 60000) return;
+    ui.lAssocEm = Date.now();
+    crpc('loja_associacao').then(function (g) { ui.lAssoc = g; lojaAssocPinta(); }).catch(function () { ui.lAssoc = null; });
+    return;
+  }
+  var g = ui.lAssoc, box = $('lassocHome'); if (!box) return;
+  var depois = false; try { depois = sessionStorage.getItem('cc-assoc-depois') === '1'; } catch (e) {}
+  if (!g || !g.mostrar || (depois && !g.pedido)) { box.hidden = true; return; }
+  var ent = esc(g.entidade), res = g.resultado || {}, pedido = g.pedido && g.pedido.situacao === 'pedido';
+  box.hidden = false;
+  box.innerHTML = '<p class="eyebrow" style="margin:0">Convite' + (g.entidade === 'a entidade' ? '' : ' · ' + ent) + '</p><h3 style="margin:2px 0 6px">Associe sua loja</h3>' +
+    (res.clientes ? '<p style="margin:0 0 6px"><b>Sua loja recebeu ' + res.clientes + (res.clientes === 1 ? ' cliente' : ' clientes') + '</b>' + (res.edicao ? ' no Circuito ' + esc(res.edicao) : ' no Circuito') + '.</p>' : '') +
+    (g.convite ? '<p class="muted" style="margin:0 0 10px;white-space:pre-line">' + esc(g.convite) + '</p>' : '') +
+    (pedido ? '<p class="ok" style="margin:0"><b>Pedido enviado.</b> Em breve ' + (g.entidade === 'a entidade' ? 'a entidade' : ent) + ' entra em contato.</p>'
+      : '<div class="btns"><button class="btn hot" type="button" id="assocOk">Quero me associar</button><button class="link" type="button" id="assocDepois">Agora não</button></div>');
+  if ($('assocOk')) $('assocOk').onclick = function () { $('assocOk').disabled = true;
+    crpc('loja_associacao_pedir').then(function () { g.pedido = { situacao: 'pedido' }; toast('Pedido enviado. Obrigado!', 'ok'); lojaAssocPinta(); })
+      .catch(function (x) { $('assocOk').disabled = false; toast(x.message, 'bad'); }); };
+  if ($('assocDepois')) $('assocDepois').onclick = function () { try { sessionStorage.setItem('cc-assoc-depois', '1'); } catch (e) {} box.hidden = true; };
+}
 var LOJA_MINHA = ['loja', 'dados', 'equipe', 'cartaz'];
 function lojaMinhaAbas() { return LOJA_MINHA.filter(function (k) { return k !== 'equipe' || lojaTemVitrine(); }); }
 function lojaTitulo(k) { return !souFunc() && LOJA_MINHA.indexOf(k) >= 0 ? 'Minha loja' : LOJA_TIT[k]; }
@@ -1670,7 +1695,7 @@ function lojaSecAplica() {
   Array.prototype.forEach.call(r.querySelectorAll('[data-sec]'), function (el) { el.classList.toggle('sec-off', el.dataset.sec.split(' ').indexOf(sec) < 0); });   /* um bloco pode valer para mais de uma tela */
   Array.prototype.forEach.call(r.querySelectorAll('.gsec'), function (g) { g.classList.toggle('sec-off', !g.querySelector(':scope > [data-sec]:not(.sec-off)')); });
   if ($('admTit')) $('admTit').textContent = lojaTitulo(sec);
-  lojaSubPinta(); lojaSegPinta();
+  lojaSubPinta(); lojaSegPinta(); lojaAssocPinta();
   /* cliente esperando carimbo nunca fica escondido: fora da tela de carimbos, um aviso leva até lá */
   var n = (data.leituras || []).length, bar = $('lPendBar');
   if (bar) { bar.classList.toggle('sec-off', !n || sec === 'inicio'); if (n) bar.querySelector('b').textContent = n === 1 ? '1 cliente aguardando a confirmação do carimbo.' : n + ' clientes aguardando a confirmação do carimbo.'; }
@@ -1794,7 +1819,7 @@ function lPainel() {
     '<div class="admtop"><button type="button" id="admMenu" aria-label="Abrir o menu">☰</button><h2 id="admTit">' + lojaTitulo(ui.lSec || 'inicio') + '</h2></div>' +
     '<div class="admsub" id="admSub" role="navigation" aria-label="Telas deste item" hidden></div>' +
     '<div class="wait sec-off" id="lPendBar"><div><b></b><br><span class="muted">O cliente está no balcão esperando.</span></div><button class="btn sm hot" type="button" id="lPendVai">Confirmar agora</button></div>' +
-    '<div class="card" data-sec="inicio" id="lsegHome" hidden></div><div class="stack" data-sec="inicio"><button class="faqbtn" type="button" id="faqAbre">' + FAQ_ICO + '<span><b>Perguntas frequentes</b><small>Carimbos, QR Code, sorteio e prêmios: tire sua dúvida aqui</small></span><i aria-hidden="true">›</i></button>' + aviso + '<div id="recAviso"></div>' +
+    '<div class="card assoc" data-sec="inicio" id="lassocHome" hidden></div><div class="card" data-sec="inicio" id="lsegHome" hidden></div><div class="stack" data-sec="inicio"><button class="faqbtn" type="button" id="faqAbre">' + FAQ_ICO + '<span><b>Perguntas frequentes</b><small>Carimbos, QR Code, sorteio e prêmios: tire sua dúvida aqui</small></span><i aria-hidden="true">›</i></button>' + aviso + '<div id="recAviso"></div>' +
     (souFunc() ? '' : sugestoesLoja(s)) + '</div>' +
     /* Tela inicial: os pedidos de carimbo de um lado e o QR da loja do outro, sempre à vista (no celular, o QR vem logo abaixo). */
     '<div class="grid2 gsec lhome"><div class="stack" data-sec="inicio">' +
@@ -2083,7 +2108,7 @@ function rAdm() {
     '<div class="card" data-sec="lojas"><div class="headrow" style="margin-bottom:8px"><h2 style="margin-bottom:0">Lojas</h2><button class="btn sm ghost" type="button" id="czTodos">Cartazes de balcão (PDF)</button></div><p class="muted" style="margin:0 0 8px">O botão gera uma folha A4 por loja ativa, com a logo e o QR Code dela, para imprimir e pôr no balcão.</p><div class="tw rol"><table><thead><tr><th>Loja</th><th>Código</th><th class="n">Visitas</th><th class="n">Compras</th><th>Vale-compras</th><th>Situação</th><th></th></tr></thead><tbody>' +
     data.lojas.map(function (l) { return '<tr><td>' + esc(l.nome) + (l.demo ? ' <span class="tag">exemplo</span>' : '') + (l.no_mapa ? '' : ' <span class="tag p">fora do mapa</span>') + '</td><td>' + esc(l.codigo) + '</td><td class="n">' + l.visitas + '</td><td class="n">' + l.compras + '</td><td><button class="link" type="button" data-vales="' + l.id + '" style="padding-left:0;white-space:nowrap">' + (l.vales ? l.vales + (l.vales === 1 ? ' item' : ' itens') + (l.vales_pend ? ' · ' + l.vales_pend + ' a aceitar' : '') : 'Nenhum') + '</button></td><td><span class="tag ' + sit[l.situacao][0] + '">' + sit[l.situacao][1] + '</span></td><td>' +
       (l.situacao === 'ativa' ? '<button class="btn sm ghost" type="button" data-loja="' + l.id + '" data-s="desativada">Desativar</button>' : '<button class="btn sm" type="button" data-loja="' + l.id + '" data-s="ativa" style="background:var(--pine)">' + (l.situacao === 'pendente' ? 'Aprovar' : 'Reativar') + '</button>') + (l.cnpj ? ' <button class="link" type="button" data-senha="' + l.id + '" data-nome="' + esc(l.nome) + '">Nova senha</button>' : '') + ajudaLoja(l) + '</td></tr>'; }).join('') + '</tbody></table></div><p class="rolinfo"></p></div>' +
-    '<div class="card" data-sec="lojas" id="lcBox" hidden></div>' +
+    '<div class="card" data-sec="lojas" id="asBox" hidden></div><div class="card" data-sec="lojas" id="lcBox" hidden></div>' +
     '<div class="grid2 gsec"><div class="card stack" data-sec="premios"><h2 style="margin-bottom:0">Prêmios do sorteio</h2><p class="muted" style="margin:0">' + data.premios.length + ' brindes e vale-compras cadastrados pelas lojas, ' + data.sorteios.length + (data.sorteios.length === 1 ? ' prêmio montado. ' : ' prêmios montados. ') + 'As lojas cadastram; você aceita, exclui e agrupa em prêmios.</p>' +
     (function () { var ps = data.premios.filter(function (p) { return p.situacao === 'pendente'; }); if (!ps.length) return '';
       return '<div class="wait" style="display:block"><div class="headrow" style="margin-bottom:6px"><b>' + ps.length + (ps.length === 1 ? ' item aguardando seu aceite' : ' itens aguardando seu aceite') + '</b><button class="btn sm" type="button" data-acc="0">Aceitar todos</button></div>' +
@@ -2296,7 +2321,7 @@ function admClassePinta(forcar) {
   var resumo = function () { return '<b>' + ativas.filter(function (x) { return x.associada; }).length + '</b> de ' + ativas.length + ' lojas ativas marcadas como associadas · <b>' + ativas.filter(function (x) { return !x.segmento; }).length + '</b> sem segmento'; };
   box.hidden = false;
   box.innerHTML = '<h2 style="margin-bottom:4px">Segmento e associação</h2>' +
-    '<p class="muted" style="margin:0 0 10px">A loja informa o segmento no painel dela, e você pode corrigir aqui. A marcação de associada é sua: a loja não vê. Com isso, os Resultados passam a comparar segmentos e associadas.</p>' +
+    '<p class="muted" style="margin:0 0 10px">A loja informa o segmento no painel dela, e você pode corrigir aqui. A marcação de associada é sua: a loja não pode alterá-la. Com isso, os Resultados passam a comparar segmentos e associadas.</p>' +
     '<p style="margin:0 0 10px" id="lcRes">' + resumo() + '</p>' +
     '<div class="tw rol"><table><thead><tr><th>Loja</th><th>Segmento</th><th>Associada</th></tr></thead><tbody>' +
     ativas.map(function (l, i) { return '<tr><td>' + esc(l.nome) + '</td><td><select data-lcs="' + i + '" aria-label="Segmento de ' + esc(l.nome) + '"><option value="">Sem segmento</option>' +
@@ -2312,6 +2337,39 @@ function admClassePinta(forcar) {
   Array.prototype.forEach.call(box.querySelectorAll('[data-lcs]'), function (el) { el.onchange = function () { salva(+el.dataset.lcs); }; });
   Array.prototype.forEach.call(box.querySelectorAll('[data-lca]'), function (el) { el.onchange = function () { salva(+el.dataset.lca); }; });
   limitarLinhas(12);
+}
+/* Convite de associação e selo (script 72): liga e desliga, texto do convite e pedidos das lojas. Em banco sem o script, o cartão não aparece. */
+function admAssocPinta(forcar) {
+  var box = $('asBox'); if (!box || ED_VISTA) return;
+  if (ui.ass === undefined || forcar) {
+    if (!forcar && ui.assEm && Date.now() - ui.assEm < 60000) return;
+    ui.assEm = Date.now();
+    rpc('adm_associacao').then(function (g) { ui.ass = g; admAssocPinta(); }).catch(function () { ui.ass = null; });
+    return;
+  }
+  var g = ui.ass; if (!g) return;
+  var res = function (r) { return r && r.clientes ? r.clientes + (r.clientes === 1 ? ' cliente' : ' clientes') + (r.edicao ? ' no ' + esc(r.edicao) : '') : 'sem carimbos ainda'; };
+  box.hidden = false;
+  box.innerHTML = '<h2 style="margin-bottom:4px">Convite para associação' + (g.pedidos.length ? ' <span class="pill o">' + g.pedidos.length + '</span>' : '') + '</h2>' +
+    '<p class="muted" style="margin:0 0 10px">Com o convite ligado, cada loja que ainda não é associada vê no painel dela o texto abaixo, o número de clientes que recebeu e o botão "Quero me associar". O pedido chega aqui, com o contato da loja.</p>' +
+    (g.pedidos.length ? '<h3 style="font-size:16px;margin:4px 0 8px">Pedidos para atender</h3>' + g.pedidos.map(function (p) {
+        return '<div class="pend"><div class="who"><b>' + esc(p.loja) + '</b><span class="muted">' + [p.segmento ? esc(p.segmento) : '', p.responsavel ? esc(p.responsavel) : '', p.contato ? contatoLink(p.contato) : '', p.email ? esc(p.email) : ''].filter(Boolean).join(' · ') + '</span>' +
+          '<span class="muted">Recebeu ' + res(p.resultado) + ' · pedido em ' + dia(p.em) + '</span></div>' +
+          '<button class="btn sm" type="button" data-asok="' + p.id + '">Associou</button><button class="btn sm ghost" type="button" data-asno="' + p.id + '">Descartar</button></div>'; }).join('')
+      : '<p class="muted" style="margin:0 0 10px">Nenhum pedido aguardando.</p>') +
+    '<form class="stack" id="asF" style="gap:10px;margin-top:10px" novalidate>' +
+      '<label class="f" for="asTx">Texto do convite (a loja vai ler)<textarea id="asTx" rows="4" maxlength="600" placeholder="Ex.: A entidade representa o comércio da cidade e organiza o Circuito. Associadas têm participação garantida nas próximas edições.">' + esc(g.convite || '') + '</textarea></label>' +
+      '<label class="chk" for="asCv"><input type="checkbox" id="asCv"' + (g.convite_ativo ? ' checked' : '') + '><span><b>Mostrar o convite</b> às lojas não associadas</span></label>' +
+      '<label class="chk" for="asSl"><input type="checkbox" id="asSl"' + (g.selo_ativo ? ' checked' : '') + '><span><b>Mostrar o selo "Associada"</b> ao cliente, na lista de lojas participantes</span></label>' +
+      '<div class="err" id="asErr" role="alert"></div><button class="btn" type="submit">Salvar</button></form>';
+  $('asF').addEventListener('submit', function (e) { e.preventDefault(); $('asErr').textContent = '';
+    rpc('adm_associacao_config', { p_convite_ativo: $('asCv').checked, p_selo_ativo: $('asSl').checked, p_convite: $('asTx').value }).then(function () { toast('Convite e selo salvos.', 'ok'); admAssocPinta(true); })
+      .catch(function (x) { $('asErr').textContent = x.message; }); });
+  var resolve = function (id, sit) { rpc('adm_associacao_resolver', { p_pedido: id, p_situacao: sit }).then(function () {
+      toast(sit === 'associou' ? 'Loja marcada como associada.' : 'Pedido descartado.', 'ok'); ui.lcl = undefined; ui.lclEm = 0; admAssocPinta(true); admClassePinta(true); })
+    .catch(function (x) { toast(x.message, 'bad'); }); };
+  Array.prototype.forEach.call(box.querySelectorAll('[data-asok]'), function (b) { b.onclick = function () { resolve(+b.dataset.asok, 'associou'); }; });
+  Array.prototype.forEach.call(box.querySelectorAll('[data-asno]'), function (b) { b.onclick = function () { resolve(+b.dataset.asno, 'descartado'); }; });
 }
 /* Resultados por segmento e por associação. Usa a edição em consulta, quando houver. */
 function resSegPinta() {
@@ -2689,7 +2747,7 @@ function admSecAplica() {
   Array.prototype.forEach.call(view.querySelectorAll('.gsec'), function (g) { g.classList.toggle('sec-off', !g.querySelector(':scope > [data-sec]:not(.sec-off)')); });
   if ($('admTit')) $('admTit').textContent = admTitulo(sec);
   admSubPinta();
-  if (sec === 'lojas') admClassePinta();
+  if (sec === 'lojas') { admClassePinta(); admAssocPinta(); }
   if (bl && sec !== juntas[0]) { var alvo = view.querySelector('[data-sec="' + sec + '"]'); if (alvo && alvo.scrollIntoView) try { alvo.scrollIntoView({ block: 'start' }); } catch (e) {} }   /* atalho para uma seção do meio do bloco */
   limitarLinhas(12);   /* as tabelas só têm altura para medir depois de aparecer */
 }

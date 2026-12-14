@@ -830,3 +830,7 @@ body:has(#edVista){padding-bottom:96px}
 .card.ind p{margin:0}
 .card.ind .indac{background:var(--cream);border-radius:12px;padding:10px 12px}
 @media print{.card.ind{break-inside:avoid}.admsub,.admtop #admMenu{display:none!important}}
+
+/* convite de associação (painel da loja) e selo de loja associada (cliente) */
+.card.assoc{border-left:6px solid var(--pine)}
+.tag.selo{background:var(--navy);color:#fff}
