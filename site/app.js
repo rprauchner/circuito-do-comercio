@@ -934,7 +934,7 @@ function rLojas() {
     }
     $('clista').innerHTML = lista.map(function (s) {
       var n = tenho[s.id] || 0;
-      return '<div class="card loja"><div class="headrow" style="gap:10px">' + sigEl(s) + '<h3 style="margin:0 auto 0 0;font-size:17px">' + esc(s.nome) + '</h3>' + (assoc[s.id] ? '<span class="tag selo" title="' + esc(LANG === 'es' ? 'Tienda asociada' : 'Loja associada') + (sel.entidade === 'a entidade' ? '' : ' · ' + sel.entidade) + '">' + (LANG === 'es' ? 'Asociada' : 'Associada') + '</span>' : '') + (n ? '<span class="tag a">' + (n === 2 ? 'Visita e compra carimbadas' : 'Visita carimbada') + '</span>' : '') + '</div>' +
+      return '<div class="card loja"><div class="headrow" style="gap:10px">' + sigEl(s) + '<h3 style="margin:0 auto 0 0;font-size:17px">' + esc(s.nome) + '</h3>' + (assoc[s.id] ? seloAssoc(sel.entidade) : '') + (n ? '<span class="tag a">' + (n === 2 ? 'Visita e compra carimbadas' : 'Visita carimbada') + '</span>' : '') + '</div>' +
         (s.endereco ? '<p><b>Endereço</b> ' + esc(s.endereco) + '</p>' : '<p class="muted">Endereço ainda não informado.</p>') +
         (s.horario ? '<p><b>Horário</b> ' + esc(horTxt(s)) + '</p>' : '') +
         (s.contato ? '<p><b>Contato</b> ' + contatoLink(s.contato) + '</p>' : '') +
@@ -1534,6 +1534,13 @@ function lojaSegPinta() {
     cad.innerHTML = '<h2 style="font-size:20px;margin-bottom:4px">Segmento da loja</h2><p class="muted" style="margin:0 0 10px">O ramo principal da sua loja.</p><div class="frow" style="align-items:center">' + campo('lsegC') + '<button class="btn sm" type="button" id="lsegCOk">Salvar</button></div>'; liga('lsegC', 'lsegCOk'); }
 }
 /* Convite de associação (script 72): só aparece se a organização ligou o convite e a loja não é associada. */
+/* Selo premium de loja associada: medalha dourada (desenho próprio) + "Associada". */
+var MEDALHA = (function () { var p = [], i, a, r; for (i = 0; i < 32; i++) { a = Math.PI * i / 16 - Math.PI / 2; r = i % 2 ? 10.2 : 12; p.push((12 + r * Math.cos(a)).toFixed(2) + ',' + (12 + r * Math.sin(a)).toFixed(2)); }
+  return '<svg class="medalha" viewBox="0 0 24 24" aria-hidden="true"><polygon points="' + p.join(' ') + '" fill="#b8860b"/><circle cx="12" cy="12" r="8.6" fill="#f3cf5e" stroke="#fff6cf" stroke-width="1"/><path d="M12 6.6l1.6 3.3 3.6.5-2.6 2.5.6 3.6L12 14.8l-3.2 1.7.6-3.6-2.6-2.5 3.6-.5z" fill="#1d2a44"/></svg>'; })();
+function seloAssoc(ent, grande) {
+  var nome = LANG === 'es' ? 'Asociada' : 'Associada', tit = (LANG === 'es' ? 'Tienda asociada' : 'Loja associada') + (!ent || ent === 'a entidade' ? '' : ' · ' + ent);
+  return '<span class="selop' + (grande ? ' g' : '') + '" title="' + esc(tit) + '">' + MEDALHA + '<span>' + nome + '</span></span>';
+}
 function lojaAssocPinta() {
   if (souFunc()) return;
   if (ui.lAssoc === undefined) {
@@ -1544,6 +1551,13 @@ function lojaAssocPinta() {
   }
   var g = ui.lAssoc, box = $('lassocHome'); if (!box) return;
   var depois = false; try { depois = sessionStorage.getItem('cc-assoc-depois') === '1'; } catch (e) {}
+  if (g && g.associada) {
+    box.hidden = false; box.className = 'card selocard';
+    box.innerHTML = '<div class="selotopo">' + MEDALHA + '<div><p class="eyebrow" style="margin:0">Selo premium</p><h3 style="margin:2px 0 4px">Loja associada' + (g.entidade === 'a entidade' ? '' : ' · ' + esc(g.entidade)) + '</h3>' +
+      '<p class="selotx" style="margin:0">Sua loja faz parte da rede que fortalece o comércio da cidade.</p></div></div>';
+    return;
+  }
+  box.className = 'card assoc';
   if (!g || !g.mostrar || (depois && !g.pedido)) { box.hidden = true; return; }
   var ent = esc(g.entidade), res = g.resultado || {}, pedido = g.pedido && g.pedido.situacao === 'pedido';
   box.hidden = false;

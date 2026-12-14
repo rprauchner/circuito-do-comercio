@@ -834,6 +834,18 @@ body:has(#edVista){padding-bottom:96px}
 /* convite de associação (painel da loja) e selo de loja associada (cliente) */
 .card.assoc{border-left:6px solid var(--pine)}
 .tag.selo{background:var(--navy);color:#fff}
+/* selo premium (dourado) */
+.selop{position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:5px;flex:none;padding:3px 11px 3px 3px;border-radius:999px;border:1px solid #a8801f;background:linear-gradient(135deg,#9a7015 0%,#e6bf55 28%,#fff1bd 50%,#e2b649 72%,#a27818 100%);color:#2e2105;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;line-height:1.2;box-shadow:inset 0 1px 0 rgba(255,255,255,.65),0 2px 6px rgba(120,85,10,.35);text-shadow:0 1px 0 rgba(255,255,255,.45)}
+.selop .medalha{width:20px;height:20px;flex:none;filter:drop-shadow(0 1px 1px rgba(60,40,0,.35))}
+.selop::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.75),transparent);transform:skewX(-20deg);animation:selobrilho 4.5s ease-in-out infinite}
+@keyframes selobrilho{0%,70%{left:-60%}100%{left:130%}}
+@media (prefers-reduced-motion:reduce){.selop::after{animation:none;display:none}}
+.card.selocard{background:linear-gradient(135deg,#1d2a44 0%,#2b3b5e 100%);color:#fff;border:1px solid #a8801f;box-shadow:0 0 0 3px rgba(230,191,85,.25),0 6px 18px rgba(29,42,68,.25)}
+.card.selocard .eyebrow{color:#f3cf5e;letter-spacing:.12em}
+.card.selocard h3{color:#fff}
+.selotopo{display:flex;gap:14px;align-items:center}
+.selotopo>.medalha{width:64px;height:64px;flex:none;filter:drop-shadow(0 3px 6px rgba(0,0,0,.4))}
+.selotx{color:#e8ecf5;font-size:14px}
 
 /* tela inicial da organização: lojas ainda não associadas */
 .card.naobox{border-left:6px solid var(--orange)}
