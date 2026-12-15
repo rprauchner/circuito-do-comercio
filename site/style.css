@@ -868,3 +868,5 @@ table.cmpt.mini .cmpv{font-size:12.5px}
 form.cmpreg{display:flex;align-items:center;gap:10px;padding:6px 0;flex-wrap:wrap}
 form.cmpreg label{flex:0 0 180px;font-weight:600}
 form.cmpreg input{flex:1 1 200px;max-width:320px;padding:9px 12px;border:1.5px solid var(--line);border-radius:10px;font:inherit;background:#fff}
+details.itac{border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:#fff}
+details.itac>summary{cursor:pointer;font-weight:700;color:var(--navy)}
