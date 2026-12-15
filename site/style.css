@@ -870,3 +870,10 @@ form.cmpreg label{flex:0 0 180px;font-weight:600}
 form.cmpreg input{flex:1 1 200px;max-width:320px;padding:9px 12px;border:1.5px solid var(--line);border-radius:10px;font:inherit;background:#fff}
 details.itac{border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:#fff}
 details.itac>summary{cursor:pointer;font-weight:700;color:var(--navy)}
+.card.slcard{border-left:6px solid var(--yellow)}
+.slbar{height:12px;border-radius:999px;background:var(--line);overflow:hidden}
+.slbar i{display:block;height:100%;background:var(--pine);border-radius:999px}
+form.slcfg{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+form.slcfg input[type=number]{max-width:160px}
+#slErr:empty,#slPErr:empty{display:none}
+form.slcfg input[type=number]{padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;font:inherit;background:#fff}

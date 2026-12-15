@@ -1710,7 +1710,7 @@ function lojaSecAplica() {
   Array.prototype.forEach.call(r.querySelectorAll('[data-sec]'), function (el) { el.classList.toggle('sec-off', el.dataset.sec.split(' ').indexOf(sec) < 0); });   /* um bloco pode valer para mais de uma tela */
   Array.prototype.forEach.call(r.querySelectorAll('.gsec'), function (g) { g.classList.toggle('sec-off', !g.querySelector(':scope > [data-sec]:not(.sec-off)')); });
   if ($('admTit')) $('admTit').textContent = lojaTitulo(sec);
-  lojaSubPinta(); lojaSegPinta(); lojaAssocPinta();
+  lojaSubPinta(); lojaSegPinta(); lojaAssocPinta(); lojaSlPinta();
   /* cliente esperando carimbo nunca fica escondido: fora da tela de carimbos, um aviso leva até lá */
   var n = (data.leituras || []).length, bar = $('lPendBar');
   if (bar) { bar.classList.toggle('sec-off', !n || sec === 'inicio'); if (n) bar.querySelector('b').textContent = n === 1 ? '1 cliente aguardando a confirmação do carimbo.' : n + ' clientes aguardando a confirmação do carimbo.'; }
@@ -1834,7 +1834,7 @@ function lPainel() {
     '<div class="admtop"><button type="button" id="admMenu" aria-label="Abrir o menu">☰</button><h2 id="admTit">' + lojaTitulo(ui.lSec || 'inicio') + '</h2></div>' +
     '<div class="admsub" id="admSub" role="navigation" aria-label="Telas deste item" hidden></div>' +
     '<div class="wait sec-off" id="lPendBar"><div><b></b><br><span class="muted">O cliente está no balcão esperando.</span></div><button class="btn sm hot" type="button" id="lPendVai">Confirmar agora</button></div>' +
-    '<div class="card assoc" data-sec="inicio" id="lassocHome" hidden></div><div class="card" data-sec="inicio" id="lsegHome" hidden></div><div class="stack" data-sec="inicio"><button class="faqbtn" type="button" id="faqAbre">' + FAQ_ICO + '<span><b>Perguntas frequentes</b><small>Carimbos, QR Code, sorteio e prêmios: tire sua dúvida aqui</small></span><i aria-hidden="true">›</i></button>' + aviso + '<div id="recAviso"></div>' +
+    '<div class="card slcard" data-sec="inicio" id="lslHome" hidden></div><div class="card assoc" data-sec="inicio" id="lassocHome" hidden></div><div class="card" data-sec="inicio" id="lsegHome" hidden></div><div class="stack" data-sec="inicio"><button class="faqbtn" type="button" id="faqAbre">' + FAQ_ICO + '<span><b>Perguntas frequentes</b><small>Carimbos, QR Code, sorteio e prêmios: tire sua dúvida aqui</small></span><i aria-hidden="true">›</i></button>' + aviso + '<div id="recAviso"></div>' +
     (souFunc() ? '' : sugestoesLoja(s)) + '</div>' +
     /* Tela inicial: os pedidos de carimbo de um lado e o QR da loja do outro, sempre à vista (no celular, o QR vem logo abaixo). */
     '<div class="grid2 gsec lhome"><div class="stack" data-sec="inicio">' +
@@ -2090,6 +2090,7 @@ function rAdm() {
   if (ui.admAba === 'alertas') return rAlertas();
   if (ui.admAba === 'historico') return rHistorico();
   if (ui.admAba === 'sorteio') return rSorteio();
+  if (ui.admAba === 'sorteiolojas') return rSorteioLojas();
   if (ui.admAba === 'plataforma') return rPlataforma();
   if (ui.admAba === 'resultados') return rResultados();
   if (ui.admAba === 'indicadores') return rIndicadores();
@@ -2273,8 +2274,8 @@ var REL_MAX_TELA = 300;
 var ADM_ICO = { plataforma: '<rect x="3" y="3" width="7" height="7" rx="1.500"/><rect x="14" y="3" width="7" height="7" rx="1.500"/><rect x="3" y="14" width="7" height="7" rx="1.500"/><rect x="14" y="14" width="7" height="7" rx="1.500"/>', inicio: '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', lojas: '<path d="M3 9l1.5-5h15L21 9M4 9v11h16V9M3 9h18M9 20v-6h6v6"/>', recados: '<path d="M4 5h16v11H9l-5 4z"/>', alertas: '<path d="M12 3l10 17H2zM12 10v5M12 17.5v.5"/>',
   premios: '<path d="M4 9h16v11H4zM2 6h20v3H2zM12 6v14M12 6c-2-4-7-3-5 0M12 6c2-4 7-3 5 0"/>', sorteio: '<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M5.600 5.600l12.800 12.800M18.400 5.600L5.600 18.400"/>', experiencias: '<path d="M12 3l2.6 5.6 6 .8-4.4 4.2 1.1 6L12 16.8 6.7 19.6l1.1-6L3.4 9.4l6-.8z"/>', participantes: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6M16 5a3.500 3.500 0 0 1 0 7M18 14c2 .6 3.300 2.500 3.600 6"/>',
   relatorios: '<path d="M5 3h10l4 4v14H5zM9 13h6M9 17h6M9 9h3"/>', resultados: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', config: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>', liquida: '<path d="M3 12l9-9h8v8l-9 9zM16 8v.01"/>', testes: '<path d="M9 3h6M10 3v6l-5 10a1.500 1.500 0 0 0 1.400 2h11.200a1.500 1.500 0 0 0 1.400-2L14 9V3"/>' };
-var ADM_TIT = { indicadores: 'Indicadores', comparativo: 'Comparativo', comparageral: 'Comparativo geral', plataforma: 'Visão geral', inicio: 'Início', lojas: 'Lojas', recados: 'Recados', alertas: 'Alertas', premios: 'Prêmios', sorteio: 'Sorteio', experiencias: 'Experiências', participantes: 'Participantes', relatorios: 'Relatórios', resultados: 'Resultados', datas: 'Datas e horários', regras: 'Regras da edição', entidades: 'Acessos e cidades', termos: 'Termos de uso', edicoes: 'Edições', cadastro: 'Cadastro da entidade', limpeza: 'Limpeza', historico: 'Histórico', liquida: 'Liquida', testes: 'Testes' };
-var ADM_ABA = { recados: 1, alertas: 1, relatorios: 1, resultados: 1, indicadores: 1, comparativo: 1, comparageral: 1, historico: 1, sorteio: 1, plataforma: 1, liquida: 1, testes: 1 };   /* o resto são seções da tela "painel" */
+var ADM_TIT = { sorteiolojas: 'Sorteio das lojas', indicadores: 'Indicadores', comparativo: 'Comparativo', comparageral: 'Comparativo geral', plataforma: 'Visão geral', inicio: 'Início', lojas: 'Lojas', recados: 'Recados', alertas: 'Alertas', premios: 'Prêmios', sorteio: 'Sorteio', experiencias: 'Experiências', participantes: 'Participantes', relatorios: 'Relatórios', resultados: 'Resultados', datas: 'Datas e horários', regras: 'Regras da edição', entidades: 'Acessos e cidades', termos: 'Termos de uso', edicoes: 'Edições', cadastro: 'Cadastro da entidade', limpeza: 'Limpeza', historico: 'Histórico', liquida: 'Liquida', testes: 'Testes' };
+var ADM_ABA = { sorteiolojas: 1, recados: 1, alertas: 1, relatorios: 1, resultados: 1, indicadores: 1, comparativo: 1, comparageral: 1, historico: 1, sorteio: 1, plataforma: 1, liquida: 1, testes: 1 };   /* o resto são seções da tela "painel" */
 /* A limpeza (zerar a edição, apagar dados fictícios) existe só no ambiente de testes: no site real ela não aparece e o banco recusa (script 63). */
 var AMB_TESTES = cfg.ambiente === 'testes';
 var ADM_CFG = ['datas', 'regras', 'cadastro', 'entidades', 'termos', 'edicoes'].concat(AMB_TESTES ? ['limpeza'] : []).concat(['historico']);
@@ -2315,7 +2316,7 @@ function ehPlataforma() { return !data || !data.eu || data.eu.papel === 'adm'; }
 /* Menu enxuto: cada item do menu junta telas vizinhas, que viram abas no alto da tela.
    Nada saiu do painel: só mudou o caminho. A Configuração mostra as seções em três blocos (Edição, Entidade, Histórico). */
 var ADM_GRUPOS = [['inicio', 'Início', ['inicio', 'alertas']], ['lojas', 'Lojas', ['lojas', 'recados', 'experiencias']], ['participantes', 'Participantes', ['participantes']],
-  ['premios', 'Prêmios e sorteio', ['premios', 'sorteio']], ['resultados', 'Resultados', ['indicadores', 'comparativo', 'resultados', 'relatorios']]];
+  ['premios', 'Prêmios e sorteio', ['premios', 'sorteio', 'sorteiolojas']], ['resultados', 'Resultados', ['indicadores', 'comparativo', 'resultados', 'relatorios']]];
 var ADM_BLOCOS = [['datas', 'Edição', ['datas', 'regras', 'edicoes']], ['cadastro', 'Entidade', ['cadastro', 'entidades', 'termos', 'limpeza']], ['historico', 'Histórico', ['historico']]];
 function admGrupo(k) { return ADM_GRUPOS.filter(function (g) { return g[2].indexOf(k) >= 0; })[0] || null; }
 function admBloco(k) { return ADM_BLOCOS.filter(function (g) { return g[2].indexOf(k) >= 0; })[0] || null; }
@@ -2567,6 +2568,68 @@ function rIndicadores() {
     '</div>';
   $('out').onclick = sair; ligaAdmAbas();
   if ($('indPrint')) $('indPrint').onclick = function () { $('indRaiz').classList.add('printme'); window.print(); };
+}
+/* ===== Sorteio entre as lojas (script 76 do banco) ===== */
+/* cartão no início do painel da loja: quantos clientes diferentes já atendeu e quantos faltam para concorrer */
+function lojaSlPinta() {
+  var box = $('lslHome'); if (!box) return;
+  if (!ui.lSlEm || Date.now() - ui.lSlEm > 60000) {
+    ui.lSlEm = Date.now();
+    crpc('loja_sorteio_lojas').then(function (g) { ui.lSl = g; lojaSlPinta(); }).catch(function () { ui.lSl = null; });
+  }
+  var g = ui.lSl; if (!g || !g.ativo) { box.hidden = true; return; }
+  var ps = g.premios || [], meus = ps.filter(function (p) { return p.meu; }), ok = g.falta === 0, pct = Math.min(100, Math.round(100 * g.clientes / g.minimo));
+  box.hidden = false;
+  box.innerHTML = '<p class="eyebrow" style="margin:0">Sorteio entre as lojas</p>' +
+    (meus.length ? '<h3 style="margin:2px 0 6px">Sua loja foi sorteada!</h3><p style="margin:0">Prêmio: <b>' + meus.map(function (p) { return esc(p.premio); }).join(', ') + '</b>. A organização entra em contato para a entrega.</p>'
+      : '<h3 style="margin:2px 0 6px">' + (ok ? 'Sua loja já está concorrendo' : (g.falta === 1 ? 'Falta 1 cliente' : 'Faltam ' + g.falta + ' clientes') + ' para sua loja concorrer') + '</h3>' +
+        '<div class="slbar" role="img" aria-label="' + g.clientes + ' de ' + g.minimo + ' clientes"><i style="width:' + pct + '%"></i></div>' +
+        '<p style="margin:8px 0 0"><b>' + g.clientes + '</b> de <b>' + g.minimo + '</b> clientes diferentes atendidos nesta edição. Cada cliente conta uma vez, com visita ou compra.' +
+        (ok ? '' : ' Ofereça o passaporte a quem entrar na loja.') + '</p>' +
+        (ps.length ? '<p class="muted" style="margin:8px 0 0">' + (ps.length === 1 ? 'Prêmio' : 'Prêmios') + ' para as lojas: ' + ps.map(function (p) { return esc(p.premio) + (p.sorteado ? ' (sorteado' + (p.loja ? ': ' + esc(p.loja) : '') + ')' : ''); }).join(' · ') + '.</p>' : ''));
+}
+/* tela da organização: liga o sorteio, cadastra os prêmios e sorteia */
+function rSorteioLojas() {
+  var carrega = function () { rpc0('adm_sorteio_lojas').then(function (d) { ui.sl = { d: d, erro: '' }; if (ui.admAba === 'sorteiolojas') rSorteioLojas(); })
+    .catch(function (x) { ui.sl = { d: null, erro: /adm_sorteio_lojas|schema cache|function/i.test(x.message) ? 'O sorteio entre as lojas ainda não está ativo no banco. Rode o script 76-sorteio-entre-lojas.sql.' : x.message }; if (ui.admAba === 'sorteiolojas') rSorteioLojas(); }); };
+  if (!ui.sl) { ui.sl = { d: null, erro: '' }; carrega(); }
+  var S = ui.sl, topo = '<div class="stack"><div class="headrow"><h2>Administração do Circuito</h2><span class="pill">Organizador</span><button class="link" type="button" id="out">Sair</button></div>' + admAbas('sorteiolojas');
+  if (S.erro || !S.d) { view.innerHTML = topo + '<div class="card"><p class="' + (S.erro ? 'err' : 'muted') + '" style="margin:0">' + (S.erro ? esc(S.erro) : 'Carregando…') + '</p></div></div>'; $('out').onclick = sair; ligaAdmAbas(); return; }
+  var D = S.d;
+  if (!D.edicao) { view.innerHTML = topo + '<div class="card"><p style="margin:0">Esta cidade ainda não tem edição.</p></div></div>'; $('out').onclick = sair; ligaAdmAbas(); return; }
+  var L = D.lojas || [], P = D.premios || [], min = D.minimo, aptas = L.filter(function (x) { return x.apta; }), livres = aptas.filter(function (x) { return !x.ganhou; });
+  var h = topo + '<div class="card stack" style="gap:10px"><h2 style="margin-bottom:0">Sorteio entre as lojas</h2>' +
+    '<p class="muted" style="margin:0">Para incentivar as lojas e suas equipes a oferecer o passaporte. Concorre a loja que atender um mínimo de clientes diferentes em ' + esc(D.edicao.nome) + '. Cada cliente conta uma vez por loja, com visita ou compra. Cada loja tem uma chance e ganha no máximo um prêmio.</p>' +
+    '<form id="slCfg" class="slcfg"><label class="f" for="slMin" style="margin:0">Mínimo de clientes diferentes por loja<input type="number" id="slMin" min="0" max="500" inputmode="numeric" value="' + (min || '') + '" placeholder="desligado"' + (D.travado ? ' disabled' : '') + '></label>' +
+    (D.travado ? '' : '<button class="btn sm" type="submit">Salvar</button>') + '</form>' +
+    '<p class="' + (min ? '' : 'muted') + '" style="margin:0">' + (D.travado ? 'Já houve sorteio nesta edição: o mínimo não muda mais.' : min ? '<b>Ligado.</b> As lojas veem no painel quantos clientes faltam. Deixe em branco para desligar.' : 'Desligado. Defina o mínimo para ligar: as lojas passam a ver no painel quantos clientes faltam.') + '</p><p class="err" id="slErr" role="alert"></p></div>';
+  if (min) {
+    h += '<div class="tiles"><div class="tile"><b>' + aptas.length + '</b><span>' + (aptas.length === 1 ? 'loja atingiu o mínimo' : 'lojas atingiram o mínimo') + '</span></div><div class="tile"><b>' + (L.length - aptas.length) + '</b><span>ainda abaixo do mínimo</span></div><div class="tile"><b>' + livres.length + '</b><span>' + (livres.length === 1 ? 'concorre ao próximo prêmio' : 'concorrem ao próximo prêmio') + '</span></div></div>';
+    h += '<div class="card stack" style="gap:10px"><h3 style="margin:0">Prêmios das lojas</h3>' +
+      (D.edicao.terminou ? '' : '<div class="wait"><div><b>A edição ainda não terminou.</b><br><span class="muted">O sorteio é definitivo. Para ser justo com todas as lojas, sorteie depois do último dia (' + dataBr(D.edicao.d2) + ').</span></div></div>') +
+      (P.length ? '<div>' + P.map(function (p) { return '<div class="prize"><div><b>' + ord(p.ordem) + '</b> · ' + esc(p.premio) +
+          (p.sorteado_em ? '<br><span class="win">' + esc(p.loja || '') + ' · ' + p.clientes + ' clientes</span><br><span class="muted">Sorteado em ' + dia(p.sorteado_em) + ' às ' + hhmm(p.sorteado_em) + ' entre ' + (p.concorrentes || []).length + ' lojas' + (p.por ? ' · por ' + esc(p.por) : '') + '</span>' : '') + '</div>' +
+          (p.sorteado_em ? '<button class="link" type="button" data-slata="' + p.id + '">Quem concorreu</button>' : '<button class="btn sm hot" type="button" data-slsort="' + p.id + '"' + (livres.length ? '' : ' disabled') + '>Sortear</button><button class="link" type="button" data-sldel="' + p.id + '">Excluir</button>') + '</div>'; }).join('') + '</div>'
+        : '<p class="muted" style="margin:0">Nenhum prêmio cadastrado ainda.</p>') +
+      '<form id="slAdd" class="slcfg"><label class="f" for="slPr" style="margin:0;flex:1 1 260px">Novo prêmio para a loja<input type="text" id="slPr" maxlength="120" placeholder="Ex.: Jantar para a equipe"></label><button class="btn sm ghost" type="submit">Adicionar</button></form><p class="err" id="slPErr" role="alert"></p></div>';
+  }
+  h += '<div class="card"><h3 style="margin:0 0 8px">Clientes diferentes por loja</h3><div class="tw"><table class="cmpt"><thead><tr><th>Loja</th><th class="n">Clientes</th>' + (min ? '<th>Situação</th>' : '') + '</tr></thead><tbody>' +
+    L.map(function (x) { return '<tr><td>' + esc(x.nome) + '</td><td class="n">' + x.clientes + '</td>' + (min ? '<td>' + (x.ganhou ? '<span class="pill g">Sorteada</span>' : x.apta ? '<span class="cmpv up">Concorre</span>' : '<span class="muted">Faltam ' + (min - x.clientes) + '</span>') + '</td>' : '') + '</tr>'; }).join('') + '</tbody></table></div></div>';
+  view.innerHTML = h + '</div>';
+  $('out').onclick = sair; ligaAdmAbas();
+  var faz = function (fn, args, msg, errId, bt) { if (bt) bt.disabled = true; rpc0(fn, args).then(function (r) { toast(typeof msg === 'function' ? msg(r) : msg, 'ok'); carrega(); })
+    .catch(function (x) { if (bt) bt.disabled = false; if ($(errId)) $(errId).textContent = x.message; else toast(x.message, 'err'); }); };
+  if ($('slCfg')) $('slCfg').onsubmit = function (ev) { ev.preventDefault(); if (D.travado) return; var v = parseInt($('slMin').value, 10); faz('adm_sorteio_lojas_config', { p_min: isNaN(v) ? null : v }, isNaN(v) || !v ? 'Sorteio entre as lojas desligado.' : 'Mínimo salvo.', 'slErr'); };
+  if ($('slAdd')) $('slAdd').onsubmit = function (ev) { ev.preventDefault(); faz('adm_sorteio_lojas_premio', { p_premio: $('slPr').value }, 'Prêmio adicionado.', 'slPErr'); };
+  var each = function (sel, f) { Array.prototype.forEach.call(view.querySelectorAll(sel), f); };
+  each('[data-sldel]', function (b) { b.onclick = function () { if (b.dataset.certo !== '1') { b.dataset.certo = '1'; b.textContent = 'Excluir mesmo? Toque de novo'; return; } faz('adm_sorteio_lojas_premio_del', { p_id: +b.dataset.sldel }, 'Prêmio excluído.', 'slPErr', b); }; });
+  each('[data-slsort]', function (b) { b.onclick = function () { if (b.dataset.certo !== '1') { b.dataset.certo = '1'; b.textContent = 'Sortear agora? Toque de novo'; return; }
+    faz('adm_sorteio_lojas_sortear', { p_id: +b.dataset.slsort }, function (r) { return 'Loja sorteada: ' + r.loja + '.'; }, 'slPErr', b); }; });
+  each('[data-slata]', function (b) { b.onclick = function () { var p = P.filter(function (x) { return x.id === +b.dataset.slata; })[0]; if (!p) return;
+    $('sheet').innerHTML = '<button class="close" type="button" id="shX">Fechar</button><h2>' + ord(p.ordem) + ' das lojas</h2><p style="margin:0 0 6px"><b>' + esc(p.premio) + '</b><br>Loja sorteada: <b>' + esc(p.loja || '') + '</b></p>' +
+      '<p class="muted" style="margin:0 0 10px">Sorteado em ' + dia(p.sorteado_em) + ' às ' + hhmm(p.sorteado_em) + (p.por ? ' por ' + esc(p.por) : '') + '. Mínimo de ' + p.minimo + ' clientes diferentes. Concorreram ' + (p.concorrentes || []).length + ' lojas, cada uma com uma chance:</p>' +
+      '<div>' + (p.concorrentes || []).map(function (c) { return '<div class="prize"><div>' + esc(c.nome) + '</div><span class="muted">' + c.clientes + ' clientes</span></div>'; }).join('') + '</div>';
+    $('shX').onclick = closeSheet; $('sheetBg').classList.add('on'); }; });
 }
 /* ===== Comparativos (script 74 do banco). Só números somados: nenhum participante é identificado. ===== */
 function cmpN(v) { return Number(v || 0).toLocaleString('pt-BR'); }
@@ -2946,6 +3009,7 @@ function admIr(k) {
     if (k === 'alertas') ui.alertas = null;
     if (k === 'historico') ui.hist = null;
     if (k === 'sorteio') ui.sor = null;
+    if (k === 'sorteiolojas') ui.sl = null;
     if (k === 'plataforma') ui.plat = null;
     if (k === 'comparativo') ui.cmp = null;
     if (k === 'comparageral') ui.cmpG = null;
