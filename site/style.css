@@ -850,3 +850,21 @@ body:has(#edVista){padding-bottom:96px}
 /* tela inicial da organização: lojas ainda não associadas */
 .card.naobox{border-left:6px solid var(--orange)}
 .card.naobox .pend .btn{white-space:nowrap}
+
+/* comparativos (script 74) */
+table.cmpt th,table.cmpt td{padding:8px 7px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left}
+table.cmpt th.n,table.cmpt td.n{text-align:right;white-space:nowrap}
+table.cmpt thead th{font-size:11.5px;letter-spacing:.03em;color:var(--navy);vertical-align:bottom;white-space:normal}
+table.cmpt thead th.n{white-space:normal;max-width:96px}
+table.cmpt small{display:block;font-weight:400;color:var(--soft);font-size:12px;white-space:normal}
+table.cmpt tbody tr:last-child td{border-bottom:0}
+table.cmpt tr.cmptot td{font-weight:700;border-top:2px solid var(--navy)}
+table.cmpt.mini th,table.cmpt.mini td{padding:6px 4px}
+table.cmpt.mini{font-size:13px}
+table.cmpt.mini .cmpv{font-size:12.5px}
+.cmpv{font-weight:700;color:var(--soft)}
+.cmpv.up{color:var(--ok)}
+.cmpv.dn{color:var(--bad)}
+form.cmpreg{display:flex;align-items:center;gap:10px;padding:6px 0;flex-wrap:wrap}
+form.cmpreg label{flex:0 0 180px;font-weight:600}
+form.cmpreg input{flex:1 1 200px;max-width:320px;padding:9px 12px;border:1.5px solid var(--line);border-radius:10px;font:inherit;background:#fff}

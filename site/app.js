@@ -14,7 +14,8 @@ if (cfg.ambiente === 'testes') { try { var fxT = document.createElement('div'); 
    Os textos são escritos para São Borja; nas outras cidades as frases abaixo são trocadas na tela (cidNode). */
 var CIDADES = {
   'sao-borja': { nome: 'São Borja', uf: 'RS', centro: [-28.6606, -56.0044] },
-  'itaqui': { nome: 'Itaqui', uf: 'RS', centro: [-29.1253, -56.5531], ent: 'ACII' }
+  'itaqui': { nome: 'Itaqui', uf: 'RS', centro: [-29.1253, -56.5531], ent: 'ACII' },
+  'exemplo': { nome: 'Cidade Exemplo', uf: 'RS', centro: [-28.6578, -56.0045], ent: 'Entidade Exemplo', demo: true }   /* demonstração: só existe no banco de testes e não oferece módulos */
 };
 var CID = (function () { var p = (location.pathname.split('/')[1] || '').toLowerCase(); return (p !== 'sao-borja' && Object.prototype.hasOwnProperty.call(CIDADES, p)) ? p : 'sao-borja'; })();
 var CIDX = CIDADES[CID], BASE = CID === 'sao-borja' ? '' : '/' + CID;
@@ -1842,7 +1843,7 @@ function lPainel() {
       : '<p class="muted" style="margin:0">Nenhuma leitura no momento. Deixe esta tela aberta: quando um cliente ler o QR da loja, o nome dele aparece aqui em poucos segundos. Confirme só quem está na sua frente; se aparecer um nome que você não viu na loja, toque em Recusar.</p>') + '</div>' +
     (s.situacao !== 'desativada' && (!s.endereco || s.lat == null) ? '<div class="wait"><div><b>' + (s.endereco ? 'Falta marcar sua loja no mapa.' : 'Complete os dados da loja para aparecer no mapa.') + '</b><br><span class="muted">Os clientes veem no site o endereço, o horário e o contato das lojas participantes.</span></div><button class="btn sm" type="button" data-mapa="1">' + (s.endereco ? 'Marcar no mapa' : 'Completar agora') + '</button></div>' : '') +
     '</div><div class="card lqr" data-sec="inicio cartaz"><h2>QR fixo da loja</h2><p class="muted">É sempre o mesmo. O cliente pode ler daqui da tela ou do cartaz impresso.</p>' +
-    '<div class="poster" id="cartaz"><span class="pill">Esta empresa faz parte do</span><h3>CIRCUITO <i>DO COMÉRCIO</i><sup class="tm">™</sup></h3><div class="qr">' + qrSvg(url) + '</div><b>' + esc(s.nome) + '</b><span class="muted">Aponte a câmera e peça seu carimbo de Natal</span><span class="muted">Código da loja: <span class="codebig">' + esc(s.codigo) + '</span></span></div>' +
+    '<div class="poster" id="cartaz"><span class="pill">Esta empresa faz parte do</span><h3>CIRCUITO <i>DO COMÉRCIO</i><sup class="tm">™</sup></h3><div class="qr">' + qrSvg(url) + '</div><b>' + esc(s.nome) + '</b><span class="muted">Aponte a câmera e peça seu carimbo</span><span class="muted">Código da loja: <span class="codebig">' + esc(s.codigo) + '</span></span></div>' +
     '<button class="btn ghost" type="button" id="print" style="margin-top:14px">Imprimir cartaz</button></div>' +
     '<div class="card lult" data-sec="inicio"><h3>Últimos carimbos nesta loja</h3>' + (data.ultimos.length ? '<ul class="log">' + data.ultimos.map(function (x) { return '<li><span class="who">' + esc(x.nome) + '</span><span class="pill ' + (x.tipo === 'compra' ? 'o' : '') + '">' + x.tipo + '</span><time>' + hhmm(x.em) + '</time></li>'; }).join('') + '</ul>' : '<p class="muted" style="margin:0">Nenhum carimbo ainda.</p>') +
     '<button class="link" type="button" id="vt" style="padding-left:0;margin-top:10px">Ver termo de uso</button></div></div>' +
@@ -2092,6 +2093,8 @@ function rAdm() {
   if (ui.admAba === 'plataforma') return rPlataforma();
   if (ui.admAba === 'resultados') return rResultados();
   if (ui.admAba === 'indicadores') return rIndicadores();
+  if (ui.admAba === 'comparativo') return rComparativo();
+  if (ui.admAba === 'comparageral') return ehPlataforma() ? rComparaGeral() : (ui.admAba = 'comparativo', rComparativo());
   if (ui.admAba === 'recados') return rRecados();
   if (ui.admAba === 'liquida') return rLiqAdm();
   if (ui.admAba === 'testes') return rTestes();
@@ -2261,8 +2264,8 @@ var REL_MAX_TELA = 300;
 var ADM_ICO = { plataforma: '<rect x="3" y="3" width="7" height="7" rx="1.500"/><rect x="14" y="3" width="7" height="7" rx="1.500"/><rect x="3" y="14" width="7" height="7" rx="1.500"/><rect x="14" y="14" width="7" height="7" rx="1.500"/>', inicio: '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', lojas: '<path d="M3 9l1.5-5h15L21 9M4 9v11h16V9M3 9h18M9 20v-6h6v6"/>', recados: '<path d="M4 5h16v11H9l-5 4z"/>', alertas: '<path d="M12 3l10 17H2zM12 10v5M12 17.5v.5"/>',
   premios: '<path d="M4 9h16v11H4zM2 6h20v3H2zM12 6v14M12 6c-2-4-7-3-5 0M12 6c2-4 7-3 5 0"/>', sorteio: '<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M5.600 5.600l12.800 12.800M18.400 5.600L5.600 18.400"/>', experiencias: '<path d="M12 3l2.6 5.6 6 .8-4.4 4.2 1.1 6L12 16.8 6.7 19.6l1.1-6L3.4 9.4l6-.8z"/>', participantes: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6M16 5a3.500 3.500 0 0 1 0 7M18 14c2 .6 3.300 2.500 3.600 6"/>',
   relatorios: '<path d="M5 3h10l4 4v14H5zM9 13h6M9 17h6M9 9h3"/>', resultados: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', config: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>', liquida: '<path d="M3 12l9-9h8v8l-9 9zM16 8v.01"/>', testes: '<path d="M9 3h6M10 3v6l-5 10a1.500 1.500 0 0 0 1.400 2h11.200a1.500 1.500 0 0 0 1.400-2L14 9V3"/>' };
-var ADM_TIT = { indicadores: 'Indicadores', plataforma: 'Visão geral', inicio: 'Início', lojas: 'Lojas', recados: 'Recados', alertas: 'Alertas', premios: 'Prêmios', sorteio: 'Sorteio', experiencias: 'Experiências', participantes: 'Participantes', relatorios: 'Relatórios', resultados: 'Resultados', datas: 'Datas e horários', regras: 'Regras da edição', entidades: 'Acessos e cidades', termos: 'Termos de uso', edicoes: 'Edições', cadastro: 'Cadastro da entidade', limpeza: 'Limpeza', historico: 'Histórico', liquida: 'Liquida', testes: 'Testes' };
-var ADM_ABA = { recados: 1, alertas: 1, relatorios: 1, resultados: 1, indicadores: 1, historico: 1, sorteio: 1, plataforma: 1, liquida: 1, testes: 1 };   /* o resto são seções da tela "painel" */
+var ADM_TIT = { indicadores: 'Indicadores', comparativo: 'Comparativo', comparageral: 'Comparativo geral', plataforma: 'Visão geral', inicio: 'Início', lojas: 'Lojas', recados: 'Recados', alertas: 'Alertas', premios: 'Prêmios', sorteio: 'Sorteio', experiencias: 'Experiências', participantes: 'Participantes', relatorios: 'Relatórios', resultados: 'Resultados', datas: 'Datas e horários', regras: 'Regras da edição', entidades: 'Acessos e cidades', termos: 'Termos de uso', edicoes: 'Edições', cadastro: 'Cadastro da entidade', limpeza: 'Limpeza', historico: 'Histórico', liquida: 'Liquida', testes: 'Testes' };
+var ADM_ABA = { recados: 1, alertas: 1, relatorios: 1, resultados: 1, indicadores: 1, comparativo: 1, comparageral: 1, historico: 1, sorteio: 1, plataforma: 1, liquida: 1, testes: 1 };   /* o resto são seções da tela "painel" */
 /* A limpeza (zerar a edição, apagar dados fictícios) existe só no ambiente de testes: no site real ela não aparece e o banco recusa (script 63). */
 var AMB_TESTES = cfg.ambiente === 'testes';
 var ADM_CFG = ['datas', 'regras', 'cadastro', 'entidades', 'termos', 'edicoes'].concat(AMB_TESTES ? ['limpeza'] : []).concat(['historico']);
@@ -2278,7 +2281,7 @@ function modTem(id) { return !!MODS && (MODS.modulos || []).some(function (m) { 
 function modOfertaPinta() {
   var box = $('modOferta'); if (!box) return;
   var some = function () { box.hidden = true; box.innerHTML = ''; };
-  if (ehPlataforma() || !MODS || ED_VISTA) return some();
+  if (ehPlataforma() || !MODS || ED_VISTA || CIDX.demo) return some();
   var fora = {}; try { fora = JSON.parse(sessionStorage.getItem('cc-mod-depois' + BASE) || '{}'); } catch (e) {}
   var L = (MODS.modulos || []).filter(function (m) { return !m.valendo && m.chamada && !fora[m.id]; });
   if (!L.length) return some();
@@ -2303,16 +2306,17 @@ function ehPlataforma() { return !data || !data.eu || data.eu.papel === 'adm'; }
 /* Menu enxuto: cada item do menu junta telas vizinhas, que viram abas no alto da tela.
    Nada saiu do painel: só mudou o caminho. A Configuração mostra as seções em três blocos (Edição, Entidade, Histórico). */
 var ADM_GRUPOS = [['inicio', 'Início', ['inicio', 'alertas']], ['lojas', 'Lojas', ['lojas', 'recados', 'experiencias']], ['participantes', 'Participantes', ['participantes']],
-  ['premios', 'Prêmios e sorteio', ['premios', 'sorteio']], ['resultados', 'Resultados', ['indicadores', 'resultados', 'relatorios']]];
+  ['premios', 'Prêmios e sorteio', ['premios', 'sorteio']], ['resultados', 'Resultados', ['indicadores', 'comparativo', 'resultados', 'relatorios']]];
 var ADM_BLOCOS = [['datas', 'Edição', ['datas', 'regras', 'edicoes']], ['cadastro', 'Entidade', ['cadastro', 'entidades', 'termos', 'limpeza']], ['historico', 'Histórico', ['historico']]];
 function admGrupo(k) { return ADM_GRUPOS.filter(function (g) { return g[2].indexOf(k) >= 0; })[0] || null; }
 function admBloco(k) { return ADM_BLOCOS.filter(function (g) { return g[2].indexOf(k) >= 0; })[0] || null; }
 function admBlocoSecs(b) { var p = admCfgItens(); return b[2].filter(function (k) { return p.indexOf(k) >= 0; }); }   /* só o que este acesso pode ver */
-function admTitulo(k) { var g = admGrupo(k); return g ? g[1] : admBloco(k) ? 'Configuração' : ADM_TIT[k]; }
+function admTitulo(k) { var g = admGrupo(k); return k === 'comparageral' ? ADM_TIT.plataforma : g ? g[1] : admBloco(k) ? 'Configuração' : ADM_TIT[k]; }
 function admSubHtml() {
   if (ADM_EXTRAS) return '';
   var onde = admOnde(), g = admGrupo(onde), b = admBloco(onde), P = admPend();
   var aba = function (k, rot, on, n) { return '<button type="button" data-ir="' + k + '"' + (on ? ' aria-current="page"' : '') + '>' + rot + (n ? ' <i class="amn">' + n + '</i>' : '') + '</button>'; };
+  if ((onde === 'plataforma' || onde === 'comparageral') && ehPlataforma()) return aba('plataforma', 'Cidades e entidades', onde === 'plataforma', 0) + aba('comparageral', ADM_TIT.comparageral, onde === 'comparageral', 0);
   if (g && g[2].length > 1) return g[2].map(function (k) { return aba(k, ADM_TIT[k], k === onde, P[k]); }).join('');
   if (b) return ADM_BLOCOS.filter(function (x) { return admBlocoSecs(x).length; }).map(function (x) { return aba(admBlocoSecs(x)[0], x[1], x === b, 0); }).join('');
   return '';
@@ -2555,6 +2559,160 @@ function rIndicadores() {
   $('out').onclick = sair; ligaAdmAbas();
   if ($('indPrint')) $('indPrint').onclick = function () { $('indRaiz').classList.add('printme'); window.print(); };
 }
+/* ===== Comparativos (script 74 do banco). Só números somados: nenhum participante é identificado. ===== */
+function cmpN(v) { return Number(v || 0).toLocaleString('pt-BR'); }
+function cmpPct(a, b) { return b > 0 ? Math.round(100 * a / b) + '%' : '–'; }
+function cmpRaz(a, b, casas) { return b > 0 ? indNum(a / b, casas === undefined ? 1 : casas) : '–'; }
+/* variação entre dois valores: seta, percentual e cor (verde sobe, vermelho desce) */
+function cmpVar(antes, agora, emPontos) {
+  if (antes === null || agora === null || isNaN(antes) || isNaN(agora)) return '<span class="muted">–</span>';
+  if (emPontos) { var d = Math.round(agora - antes); return d === 0 ? '<span class="cmpv">=</span>' : '<span class="cmpv ' + (d > 0 ? 'up' : 'dn') + '">' + (d > 0 ? '▲ +' : '▼ ') + d + ' p.p.</span>'; }
+  if (!antes) return agora ? '<span class="cmpv up">novo</span>' : '<span class="cmpv">=</span>';
+  var p = Math.round(100 * (agora - antes) / antes);
+  return p === 0 ? '<span class="cmpv">=</span>' : '<span class="cmpv ' + (p > 0 ? 'up' : 'dn') + '">' + (p > 0 ? '▲ +' : '▼ ') + p + '%</span>';
+}
+/* as linhas do quadro: [rótulo, valor numérico(r, edição), texto(valor), variação em pontos percentuais?] */
+var CMP_LINHAS = [
+  ['Participantes', function (r) { return +r.participantes; }, cmpN],
+  ['Carimbos', function (r) { return +r.carimbos; }, cmpN],
+  ['Compras carimbadas', function (r) { return +r.compras; }, cmpN],
+  ['Visitas que viraram compra', function (r) { return r.visitas > 0 ? 100 * r.compras / r.visitas : null; }, function (v) { return v === null ? '–' : Math.round(v) + '%'; }, true],
+  ['Lojas que carimbaram', function (r) { return +r.lojas; }, cmpN],
+  ['Lojas por participante, em média', function (r) { return r.participantes > 0 ? +r.media_lojas : null; }, function (v) { return v === null ? '–' : indNum(v, 1); }],
+  ['Carimbos por loja, em média', function (r) { return r.lojas > 0 ? r.carimbos / r.lojas : null; }, function (v) { return v === null ? '–' : indNum(v, 1); }],
+  ['Carimbos por dia', function (r) { return r.dias > 0 ? r.carimbos / r.dias : null; }, function (v) { return v === null ? '–' : indNum(v, 0); }],
+  ['Cupons gerados', function (r) { return +r.cupons; }, cmpN],
+  ['Participantes que chegaram ao cupom', function (r) { return r.participantes > 0 ? 100 * r.com_cupom / r.participantes : null; }, function (v) { return v === null ? '–' : Math.round(v) + '%'; }, true],
+  ['Participantes novos', function (r) { return r.tem_anterior ? +r.novos : null; }, function (v) { return v === null ? '–' : cmpN(v); }],
+  ['Participantes que já conheciam o Circuito', function (r) { return r.tem_anterior ? +r.recorrentes : null; }, function (v) { return v === null ? '–' : cmpN(v); }],
+  ['Lojas que ofereceram brinde ou vale', function (r) { return +r.lojas_com_item; }, cmpN],
+  ['Lojas com experiência', function (r) { return +r.lojas_com_experiencia; }, cmpN]
+];
+function cmpPrazo(e) { return e.d1 === e.d2 ? dataBr(e.d1) : dataBr(e.d1) + ' a ' + dataBr(e.d2); }
+function cmpTopo(aba, raiz) { return '<div class="stack" id="' + raiz + '"><div class="headrow"><h2>Administração do Circuito</h2><span class="pill">Organizador</span><button class="link" type="button" id="out">Sair</button></div>' + admAbas(aba); }
+/* Comparativo entre as edições da cidade (entidade e plataforma) */
+function rComparativo() {
+  if (!ui.cmp) {
+    ui.cmp = { d: null, erro: '' };
+    rpc0('adm_comparativo').then(function (d) { ui.cmp.d = d; if (ui.admAba === 'comparativo') rComparativo(); })
+      .catch(function (x) { ui.cmp.erro = /adm_comparativo|schema cache|function/i.test(x.message) ? 'O comparativo ainda não está ativo no banco. Rode o script 74-comparativos.sql.' : x.message; if (ui.admAba === 'comparativo') rComparativo(); });
+  }
+  var C = ui.cmp, topo = cmpTopo('comparativo', 'cmpRaiz');
+  if (C.erro || !C.d) { view.innerHTML = topo + '<div class="card"><p class="' + (C.erro ? 'err' : 'muted') + '" style="margin:0">' + (C.erro ? esc(C.erro) : 'Calculando…') + '</p></div></div>'; $('out').onclick = sair; ligaAdmAbas(); return; }
+  var D = C.d, com = (D.edicoes || []).filter(function (e) { return e.r && e.r.carimbos > 0; }), E = com.slice(-4);     /* até 4 edições, da mais antiga para a mais nova */
+  var h = topo + '<div class="card"><div class="headrow" style="margin-bottom:6px"><h2 style="margin-bottom:0">Comparativo entre edições</h2>' + (E.length ? '<button class="btn sm ghost noprint" type="button" id="cmpPrint">Imprimir ou salvar em PDF</button>' : '') + '</div>' +
+    '<p class="muted" style="margin:0">As edições do Circuito em ' + esc(D.cidade ? D.cidade.nome : CIDX.nome) + ' lado a lado. A última coluna compara a edição mais recente com a anterior. Nenhum cliente é identificado aqui.</p></div>';
+  if (!E.length) h += '<div class="card"><p style="margin:0"><b>Ainda não há edição com carimbos.</b> O comparativo aparece depois da primeira edição.</p></div>';
+  else {
+    var A = E.length > 1 ? E[E.length - 2] : null, B = E[E.length - 1];
+    if (!A) h += '<div class="card"><div class="wait"><div><b>Só uma edição com carimbos até agora.</b><br><span class="muted">Os números dela já estão abaixo. A comparação aparece a partir da segunda edição.</span></div></div></div>';
+    h += '<div class="card"><div class="tw"><table class="cmpt"><thead><tr><th></th>' + E.map(function (e) { return '<th class="n">' + esc(e.nome) + '<small>' + cmpPrazo(e) + (e.atual ? ' · atual' : '') + '</small></th>'; }).join('') + (A ? '<th class="n">Variação</th>' : '') + '</tr></thead><tbody>' +
+      CMP_LINHAS.map(function (L) {
+        var vs = E.map(function (e) { return L[1](e.r); });
+        return '<tr><td>' + L[0] + '</td>' + vs.map(function (v) { return '<td class="n">' + L[2](v) + '</td>'; }).join('') + (A ? '<td class="n">' + cmpVar(vs[vs.length - 2], vs[vs.length - 1], L[3]) + '</td>' : '') + '</tr>';
+      }).join('') + '</tbody></table></div>' +
+      (E.some(function (e) { return e.carimbos_por_cupom !== B.carimbos_por_cupom; }) ? '<p class="muted" style="margin:10px 0 0">Atenção ao comparar cupons: a regra mudou entre as edições (' + E.map(function (e) { return esc(e.nome) + ': ' + e.carimbos_por_cupom + ' carimbos por cupom'; }).join('; ') + ').</p>' : '') + '</div>';
+    if (A) {
+      var a = A.r, b = B.r, cards = [], card = function (tit, corpo) { cards.push('<div class="card ind info"><h3>' + tit + '</h3>' + corpo + '</div>'); };
+      /* 1. clientes que voltaram */
+      card('Clientes que voltaram', '<p><b>' + cmpN(b.da_anterior) + ' de ' + cmpN(a.participantes) + '</b> participantes de ' + esc(A.nome) + ' voltaram em ' + esc(B.nome) + ' (' + cmpPct(b.da_anterior, a.participantes) + '). ' +
+        'Em ' + esc(B.nome) + ', ' + cmpN(b.novos) + ' participantes são novos e ' + cmpN(b.recorrentes) + ' já conheciam o Circuito.</p>' +
+        '<p class="indac"><b>O que fazer:</b> ' + (a.participantes && b.da_anterior / a.participantes < 0.4 ? 'Avise quem participou antes quando a próxima edição abrir: é o público mais fácil de trazer de volta.' : 'O Circuito está formando um público fiel. Use os participantes novos como medida da divulgação de cada edição.') + '</p>');
+      /* 2. lojas: quem cresceu e quem diminuiu (clientes diferentes atendidos) */
+      var LJ = D.lojas || [], sobe = LJ.filter(function (x) { return x.agora > x.antes && x.antes > 0; }).slice(0, 3), desce = LJ.filter(function (x) { return x.agora < x.antes && x.agora > 0; }).slice(-3).reverse(),
+        entrou = LJ.filter(function (x) { return !x.antes && x.agora > 0; }), saiu = LJ.filter(function (x) { return x.antes > 0 && !x.agora; });
+      var lst = function (L, f) { return L.map(function (x) { return esc(x.nome) + ' (' + f(x) + ')'; }).join(', '); }, deA = function (x) { return 'de ' + x.antes + ' para ' + x.agora; };
+      card('Lojas: quem cresceu e quem diminuiu', '<p>Pelo número de clientes diferentes atendidos em cada edição.</p>' +
+        (sobe.length ? '<p><b>Mais cresceram:</b> ' + lst(sobe, deA) + '.</p>' : '') + (desce.length ? '<p><b>Mais diminuíram:</b> ' + lst(desce, deA) + '.</p>' : '') +
+        (entrou.length ? '<p><b>Carimbaram pela primeira vez:</b> ' + lst(entrou.slice(0, 6), function (x) { return x.agora; }) + (entrou.length > 6 ? ' e mais ' + (entrou.length - 6) : '') + '.</p>' : '') +
+        (saiu.length ? '<p><b>Carimbaram antes e agora não:</b> ' + lst(saiu.slice(0, 6), function (x) { return x.antes; }) + (saiu.length > 6 ? ' e mais ' + (saiu.length - 6) : '') + '.</p>' : '') +
+        '<p class="indac"><b>O que fazer:</b> ' + (saiu.length ? 'Procure as lojas que pararam de carimbar antes da próxima edição. ' : '') + 'Pergunte às que cresceram o que mudaram e leve como exemplo às demais.</p>');
+      /* 3. segmentos: participação de cada um nos carimbos */
+      var segs = {}, soma = function (r) { return r.carimbos || 1; };
+      [[a, 'a'], [b, 'b']].forEach(function (p) { (p[0].segmentos || []).forEach(function (x) { var k = x.segmento || 'Sem segmento'; segs[k] = segs[k] || { a: 0, b: 0 }; segs[k][p[1]] = x.carimbos; }); });
+      var SL = Object.keys(segs).map(function (k) { return { k: k, a: 100 * segs[k].a / soma(a), b: 100 * segs[k].b / soma(b) }; }).sort(function (x, y) { return y.b - x.b; });
+      if (SL.length > 1 || (SL.length === 1 && SL[0].k !== 'Sem segmento'))
+        card('Segmentos: a fatia de cada um', '<table class="cmpt mini"><thead><tr><th>Segmento</th><th class="n">Antes</th><th class="n">Agora</th><th class="n">Mudou</th></tr></thead><tbody>' +
+          SL.slice(0, 8).map(function (x) { return '<tr><td>' + esc(x.k) + '</td><td class="n">' + Math.round(x.a) + '%</td><td class="n">' + Math.round(x.b) + '%</td><td class="n">' + cmpVar(x.a, x.b, true) + '</td></tr>'; }).join('') + '</tbody></table>' +
+          '<p class="muted" style="margin:6px 0 0">Parte dos carimbos que ficou com cada segmento. Antes: ' + esc(A.nome) + '. Agora: ' + esc(B.nome) + '.</p>' +
+          '<p class="indac"><b>O que fazer:</b> Convide mais lojas dos segmentos que ganharam espaço e converse com os que perderam.</p>');
+      /* 4. associadas e não associadas */
+      var as = function (r) { return r.associadas || {}; }, na = function (r) { return r.nao_associadas || {}; };
+      if ((as(a).lojas || 0) + (as(b).lojas || 0) > 0)
+        card('Associadas e não associadas', '<table class="cmpt mini"><thead><tr><th>Carimbos por loja, em média</th><th class="n">Antes</th><th class="n">Agora</th></tr></thead><tbody>' +
+          '<tr><td>Associadas</td><td class="n">' + cmpRaz(as(a).carimbos, as(a).lojas) + '</td><td class="n">' + cmpRaz(as(b).carimbos, as(b).lojas) + '</td></tr>' +
+          '<tr><td>Não associadas</td><td class="n">' + cmpRaz(na(a).carimbos, na(a).lojas) + '</td><td class="n">' + cmpRaz(na(b).carimbos, na(b).lojas) + '</td></tr></tbody></table>' +
+          '<p class="muted" style="margin:6px 0 0">Antes: ' + esc(A.nome) + '. Agora: ' + esc(B.nome) + '. Considera a situação de hoje de cada loja (associada ou não). É uma média: varia de loja para loja.</p>' +
+          '<p class="indac"><b>O que fazer:</b> Leve estes números às lojas não associadas que mais carimbaram: são as melhores candidatas a um convite.</p>');
+      h += '<div class="indl">' + cards.join('') + '</div>';
+    }
+  }
+  view.innerHTML = h + '</div>';
+  $('out').onclick = sair; ligaAdmAbas();
+  if ($('cmpPrint')) $('cmpPrint').onclick = function () { $('cmpRaiz').classList.add('printme'); window.print(); };
+}
+/* Comparativo geral: cidades, regiões e edições (só a administração da plataforma) */
+function cmpSoma(L) {
+  var t = { participantes: 0, carimbos: 0, visitas: 0, compras: 0, lojas: 0, cupons: 0, novos: 0, somaLojasCli: 0 };
+  L.forEach(function (r) { t.participantes += +r.participantes; t.carimbos += +r.carimbos; t.visitas += +r.visitas; t.compras += +r.compras; t.lojas += +r.lojas; t.cupons += +r.cupons; t.somaLojasCli += (+r.media_lojas || 0) * r.participantes; });
+  t.media_lojas = t.participantes ? t.somaLojasCli / t.participantes : 0;
+  return t;
+}
+function cmpCels(t) {
+  return '<td class="n">' + cmpN(t.lojas) + '</td><td class="n">' + cmpN(t.participantes) + '</td><td class="n">' + cmpN(t.carimbos) + '</td><td class="n">' + cmpN(t.compras) + '</td><td class="n">' + cmpPct(t.compras, t.visitas) + '</td>' +
+    '<td class="n">' + (t.participantes ? indNum(t.media_lojas, 1) : '–') + '</td><td class="n">' + cmpRaz(t.carimbos, t.lojas) + '</td><td class="n">' + cmpRaz(t.participantes, t.lojas) + '</td><td class="n">' + cmpN(t.cupons) + '</td>';
+}
+var CMP_CAB = '<th class="n">Lojas</th><th class="n">Partic.</th><th class="n">Carimbos</th><th class="n">Compras</th><th class="n">Conversão</th><th class="n">Lojas por partic.</th><th class="n">Carimbos por loja</th><th class="n">Partic. por loja</th><th class="n">Cupons</th>';
+var CMP_LEG = '<p class="muted" style="margin:10px 0 0">Lojas: as que carimbaram. Partic.: participantes. Conversão: visitas que viraram compra. Lojas por partic.: em quantas lojas cada participante passou, em média.</p>';
+function rComparaGeral() {
+  if (!ui.cmpG) {
+    ui.cmpG = { d: null, erro: '', modo: 'ultima' };
+    rpc0('adm_comparativo_geral').then(function (d) { ui.cmpG.d = d; if (ui.admAba === 'comparageral') rComparaGeral(); })
+      .catch(function (x) { ui.cmpG.erro = /adm_comparativo|schema cache|function/i.test(x.message) ? 'O comparativo geral ainda não está ativo no banco. Rode o script 74-comparativos.sql.' : x.message; if (ui.admAba === 'comparageral') rComparaGeral(); });
+  }
+  var G = ui.cmpG, topo = cmpTopo('comparageral', 'cmpgRaiz');
+  if (G.erro || !G.d) { view.innerHTML = topo + '<div class="card"><p class="' + (G.erro ? 'err' : 'muted') + '" style="margin:0">' + (G.erro ? esc(G.erro) : 'Calculando…') + '</p></div></div>'; $('out').onclick = sair; ligaAdmAbas(); return; }
+  var CID = G.d.cidades || [], ED = (G.d.edicoes || []).filter(function (e) { return e.r && e.r.carimbos > 0; }), ultima = G.modo !== 'todas';
+  var porCid = CID.map(function (c) {
+    var es = ED.filter(function (e) { return e.cidade === c.id; }), usa = ultima ? es.slice(-1) : es;
+    return { c: c, es: es, usa: usa, t: cmpSoma(usa.map(function (e) { return e.r; })) };
+  }).filter(function (x) { return x.es.length; });
+  var semDados = CID.filter(function (c) { return !ED.some(function (e) { return e.cidade === c.id; }); });
+  var REG = {}; porCid.forEach(function (x) { var k = x.c.regiao || 'Sem região'; (REG[k] = REG[k] || []).push(x); });
+  var regs = Object.keys(REG).sort(function (a, b) { return (a === 'Sem região') - (b === 'Sem região') || a.localeCompare(b); });
+  var total = cmpSoma([].concat.apply([], porCid.map(function (x) { return x.usa.map(function (e) { return e.r; }); })));
+  var h = topo + '<div class="card"><div class="headrow" style="margin-bottom:6px"><h2 style="margin-bottom:0">Comparativo geral</h2><button class="btn sm ghost noprint" type="button" id="cmpgPrint">Imprimir ou salvar em PDF</button></div>' +
+    '<p class="muted" style="margin:0 0 10px">Todas as cidades do Circuito, por cidade, por região e por edição. Só números somados: nenhum participante é identificado.</p>' +
+    '<div class="seg noprint" role="group" aria-label="O que comparar" style="max-width:560px"><button type="button" data-cmpmodo="ultima"' + ' aria-pressed="' + ultima + '"' + '>Última edição de cada cidade</button><button type="button" data-cmpmodo="todas"' + ' aria-pressed="' + !ultima + '"' + '>Todas as edições somadas</button></div></div>';
+  if (!porCid.length) h += '<div class="card"><p style="margin:0"><b>Ainda não há edição com carimbos em nenhuma cidade.</b></p></div>';
+  else {
+    h += '<div class="tiles"><div class="tile"><b>' + porCid.length + '</b><span>' + (porCid.length === 1 ? 'cidade com edição' : 'cidades com edição') + '</span></div><div class="tile"><b>' + regs.filter(function (r) { return r !== 'Sem região'; }).length + '</b><span>' + (regs.filter(function (r) { return r !== 'Sem região'; }).length === 1 ? 'região' : 'regiões') + '</span></div>' +
+      '<div class="tile"><b>' + ED.length + '</b><span>' + (ED.length === 1 ? 'edição com carimbos' : 'edições com carimbos') + '</span></div><div class="tile"><b>' + cmpN(total.participantes) + '</b><span>participantes' + (ultima ? '' : ' (somando as edições)') + '</span></div>' +
+      '<div class="tile"><b>' + cmpN(total.carimbos) + '</b><span>carimbos</span></div><div class="tile"><b>' + cmpN(total.compras) + '</b><span>compras carimbadas</span></div></div>';
+    h += '<div class="card"><h3 style="margin:0 0 8px">Por cidade</h3><div class="tw"><table class="cmpt"><thead><tr><th>Cidade</th><th>Região</th><th>' + (ultima ? 'Edição' : 'Edições') + '</th>' + CMP_CAB + '</tr></thead><tbody>' +
+      porCid.map(function (x) { return '<tr><td><b>' + esc(x.c.nome) + '</b>/' + esc(x.c.uf || '') + '</td><td>' + esc(x.c.regiao || '–') + '</td><td>' + (ultima ? esc(x.usa[0].nome) + '<small>' + cmpPrazo(x.usa[0]) + '</small>' : x.usa.length) + '</td>' + cmpCels(x.t) + '</tr>'; }).join('') +
+      (porCid.length > 1 ? '<tr class="cmptot"><td colspan="3">Todas as cidades</td>' + cmpCels(total) + '</tr>' : '') + '</tbody></table></div>' + CMP_LEG +
+      (semDados.length ? '<p class="muted" style="margin:10px 0 0">Ainda sem edição com carimbos: ' + semDados.map(function (c) { return esc(c.nome); }).join(', ') + '.</p>' : '') + '</div>';
+    h += '<div class="card"><h3 style="margin:0 0 8px">Por região</h3><div class="tw"><table class="cmpt"><thead><tr><th>Região</th><th class="n">Cidades</th>' + CMP_CAB + '</tr></thead><tbody>' +
+      regs.map(function (k) { var t = cmpSoma([].concat.apply([], REG[k].map(function (x) { return x.usa.map(function (e) { return e.r; }); })));
+        return '<tr><td><b>' + esc(k) + '</b><small>' + REG[k].map(function (x) { return esc(x.c.nome); }).join(', ') + '</small></td><td class="n">' + REG[k].length + '</td>' + cmpCels(t) + '</tr>'; }).join('') + '</tbody></table></div></div>';
+    h += '<div class="card"><h3 style="margin:0 0 8px">Por edição</h3><div class="tw"><table class="cmpt"><thead><tr><th>Edição</th><th>Cidade</th>' + CMP_CAB + '<th class="n">Partic. novos</th></tr></thead><tbody>' +
+      ED.slice().reverse().map(function (e) { var c = CID.filter(function (x) { return x.id === e.cidade; })[0] || { nome: e.cidade };
+        return '<tr><td><b>' + esc(e.nome) + '</b><small>' + cmpPrazo(e) + (e.atual ? ' · atual' : '') + '</small></td><td>' + esc(c.nome) + '</td>' + cmpCels(cmpSoma([e.r])) + '<td class="n">' + (e.r.tem_anterior ? cmpPct(e.r.novos, e.r.participantes) : '–') + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+      '<p class="muted" style="margin:10px 0 0">Partic. novos: parte de quem participou que nunca tinha carimbado em edição anterior da mesma cidade.</p></div>';
+  }
+  h += '<div class="card noprint"><h3 style="margin:0 0 4px">Regiões das cidades</h3><p class="muted" style="margin:0 0 10px">A região agrupa as cidades no quadro "Por região". Só a administração da plataforma define.</p>' +
+    '<datalist id="cmpRegs">' + regs.filter(function (r) { return r !== 'Sem região'; }).map(function (r) { return '<option value="' + esc(r) + '">'; }).join('') + '</datalist>' +
+    CID.map(function (c) { return '<form class="cmpreg" data-cid="' + esc(c.id) + '"><label for="rg-' + esc(c.id) + '">' + esc(c.nome) + '</label><input id="rg-' + esc(c.id) + '" list="cmpRegs" maxlength="60" value="' + esc(c.regiao || '') + '" placeholder="Sem região"><button class="btn sm ghost" type="submit">Salvar</button></form>'; }).join('') + '</div>';
+  view.innerHTML = h + '</div>';
+  $('out').onclick = sair; ligaAdmAbas();
+  $('cmpgPrint').onclick = function () { $('cmpgRaiz').classList.add('printme'); window.print(); };
+  Array.prototype.forEach.call(view.querySelectorAll('[data-cmpmodo]'), function (b) { b.onclick = function () { G.modo = b.dataset.cmpmodo; rComparaGeral(); }; });
+  Array.prototype.forEach.call(view.querySelectorAll('form.cmpreg'), function (f) { f.onsubmit = function (ev) { ev.preventDefault(); var bt = f.querySelector('button'); bt.disabled = true;
+    rpc0('adm_cidade_regiao', { p_cidade: f.dataset.cid, p_regiao: f.querySelector('input').value }).then(function () { toast('Região salva.', 'ok'); ui.cmpG = { d: null, erro: '', modo: G.modo };
+      rpc0('adm_comparativo_geral').then(function (d) { ui.cmpG.d = d; if (ui.admAba === 'comparageral') rComparaGeral(); }); })
+      .catch(function (x) { bt.disabled = false; toast(x.message, 'err'); }); }; });
+}
 function admCfgItens() { return ehPlataforma() ? ADM_CFG : ['datas', 'regras', 'cadastro', 'termos', 'edicoes', 'historico']; }
 /* Regras da edição no painel do adm (script 56). Plataforma e entidade da cidade alteram, e só antes do primeiro carimbo. */
 function regrasCardHtml(e, t) {
@@ -2751,7 +2909,7 @@ function admNav() {
     var veu = document.createElement('div'); veu.id = 'admVeu'; veu.onclick = function () { document.body.classList.remove('admnav-open'); }; document.body.appendChild(veu);
   }
   document.body.classList.add('admnav'); document.body.classList.toggle('admnav-mini', admMini());
-  var it = function (k) { return '<button type="button" class="ami" data-adm="' + (ADM_ABA[k] ? k : 'painel') + '" data-ir="' + k + '" title="' + ADM_TIT[k] + '"' + (onde === k ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true">' + ADM_ICO[k] + '</svg><span>' + ADM_TIT[k] + '</span>' + (P[k] ? '<i class="amn">' + P[k] + '</i>' : '') + '</button>'; };
+  var it = function (k) { return '<button type="button" class="ami" data-adm="' + (ADM_ABA[k] ? k : 'painel') + '" data-ir="' + k + '" title="' + ADM_TIT[k] + '"' + (onde === k || (k === 'plataforma' && onde === 'comparageral') ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true">' + ADM_ICO[k] + '</svg><span>' + ADM_TIT[k] + '</span>' + (P[k] ? '<i class="amn">' + P[k] + '</i>' : '') + '</button>'; };
   nav.innerHTML = '<div class="amtopo"><b>Circuito do Comércio<small>' + (ehPlataforma() ? 'Administração' + (ADM_EXTRAS ? ' da Liquida' : '') : 'Painel da entidade') + '</small></b><button type="button" id="admRec" aria-label="' + (admMini() ? 'Abrir o menu' : 'Recolher o menu') + '" title="' + (admMini() ? 'Abrir o menu' : 'Recolher o menu') + '">' + (admMini() ? '»' : '«') + '</button></div><div class="amrol">' +
     (ADM_EXTRAS ? it('liquida') + it('testes')
       : (ehPlataforma() && PAGINA === 'adm' ? it('plataforma') : '') +
@@ -2780,6 +2938,8 @@ function admIr(k) {
     if (k === 'historico') ui.hist = null;
     if (k === 'sorteio') ui.sor = null;
     if (k === 'plataforma') ui.plat = null;
+    if (k === 'comparativo') ui.cmp = null;
+    if (k === 'comparageral') ui.cmpG = null;
     if (k === 'resultados' || k === 'indicadores') { ui.res = null; if (k === 'indicadores') ui.resSeg = null; }
     if (k === 'recados') ui.recA = null;
     if (k === 'liquida') ui.liqA = null;
