@@ -2027,9 +2027,9 @@ function rSorteio() {
 /* Cadastro de brindes e vale-compras pelas lojas. true = encerrado: os prêmios da edição já foram montados (03/12/2026),
    então o painel da loja não deixa mais incluir, alterar nem remover itens. Para reabrir na próxima edição, volte para false. */
 var PREMIOS_FECHADOS = false;
-/* Cadastro de empresas novas. true = encerrado para esta edição (03/12/2026): a tela de entrada da loja mostra só "Entrar".
-   Para reabrir na próxima edição, volte para false. */
-var LOJAS_FECHADAS = true;
+/* Cadastro de empresas novas: sempre aberto (decisão de 16/12/2026). A loja nova entra como pendente e a organização aprova.
+   true mostraria só "Entrar" na tela de entrada da loja. */
+var LOJAS_FECHADAS = false;
 /* Cartazes de balcão: uma folha A4 por loja ativa, com a logo que a loja cadastrou, o QR fixo dela e o código.
    Sai pela impressão do navegador ("Salvar como PDF"). Só lê dados: a lista de lojas do adm e as logos da lista pública. */
 var QR_LIBS = ['https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js', 'https://unpkg.com/qrcode-generator@1.4.4/qrcode.js'];
