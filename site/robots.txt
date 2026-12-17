@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /adm/
+Disallow: /entidade/
+Disallow: /*/adm/
+Disallow: /*/entidade/
+
+Sitemap: https://circuitodocomercio.com.br/sitemap.xml

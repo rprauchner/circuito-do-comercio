@@ -995,7 +995,8 @@ function cAuthCorpo() {
     '<label class="f" for="pin">' + (novo ? 'Crie uma senha de 6 números' : 'Senha de 6 números') + '<input type="password" id="pin" inputmode="numeric" maxlength="6" autocomplete="off"></label>' +
     (novo ? '<div class="hint">Termo de uso aceito. Guarde sua senha: é com ela e o WhatsApp que você entra de novo.</div>' : '') +
     '<div class="err" id="err" role="alert"></div><button class="btn hot" type="submit">' + (novo ? 'Criar meu passaporte' : 'Entrar') + '</button>' +
-    (novo ? '' : '<button class="link" type="button" id="esq" style="align-self:center">Esqueci minha senha</button>') + '</form>';
+    (novo ? '' : '<button class="link" type="button" id="esq" style="align-self:center">Esqueci minha senha</button>') + '</form>' +
+    '<p class="muted" style="text-align:center;margin:14px 0 0;font-size:14px"><a href="/sobre/" style="color:inherit">' + (LANG === 'es' ? 'Conocé el Circuito do Comércio' : 'Conheça o Circuito do Comércio') + '</a></p>';
   Array.prototype.forEach.call(view.querySelectorAll('[data-auth]'), function (b) { b.onclick = function () { ui.esqueci = false; onTab(b.dataset.auth); }; });
   Array.prototype.forEach.call(view.querySelectorAll('[data-pais]'), function (b) { b.onclick = function () { ui.pais = b.dataset.pais; render(); }; });
   if ($('esq')) $('esq').onclick = function () { ui.esqueci = true; render(); };
