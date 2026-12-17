@@ -394,6 +394,18 @@ if (!cfg.url || !cfg.key || /COLE/.test(cfg.url + cfg.key)) {
   return;
 }
 var sb = BASE ? window.supabase.createClient(cfg.url, cfg.key, { global: { headers: { 'x-cidade': CID } } }) : window.supabase.createClient(cfg.url, cfg.key);
+/* Link de divulgação marcado (?via=ig, wa, loja, qr, tela ou fb): conta a chegada uma vez por dia neste aparelho e tira a marca do endereço,
+   para ela não seguir adiante quando a pessoa compartilha a página. Para o banco vai só o canal e a página: nenhum dado de quem chegou. */
+var VIAS = [['ig', 'Instagram'], ['wa', 'WhatsApp'], ['loja', 'Lojas'], ['qr', 'QR Code'], ['tela', 'Telão'], ['fb', 'Facebook']];
+(function () {
+  var m = /[?&]via=([a-z]{2,4})(&|$)/.exec(location.search); if (!m) return;
+  var pg = MODE === 'liquida' ? 'liquida' : MODE === 'cliente' ? 'passaporte' : null;
+  try { var q = new URLSearchParams(location.search); q.delete('via'); var t = q.toString(); history.replaceState(null, '', location.pathname + (t ? '?' + t : '') + location.hash); } catch (e) {}
+  if (!pg || !VIAS.some(function (v) { return v[0] === m[1]; })) return;
+  var marca = m[1] + ':' + pg + ':' + new Date().toISOString().slice(0, 10);
+  try { if (localStorage.getItem('cc-via') === marca) return; localStorage.setItem('cc-via', marca); } catch (e) {}
+  try { sb.rpc('visita_origem', { p_origem: m[1], p_pagina: pg }).then(function () {}, function () {}); } catch (e) {}
+})();
 /* Cria um usuário de e-mail e senha sem mexer no login de quem está no painel: usa uma segunda conexão, que não guarda sessão.
    Só usa a chave pública; depende de o projeto aceitar novos cadastros (Authentication > Sign In / Providers). */
 function criarUsuario(email, senha) {
@@ -440,7 +452,7 @@ function rpc0(fn, args) { return sb.rpc(fn, args || {}).then(function (r) { if (
    As leituras da lista ED_LE passam pela função adm_edicao; as de ED_LIVRE seguem normais; qualquer outra chamada (uma alteração) é barrada aqui. */
 var ED_CHAVE = 'cc-ed-vista' + BASE, ED_VISTA = (function () { try { return (MODE === 'adm' || MODE === 'entidade') ? sessionStorage.getItem(ED_CHAVE) : null; } catch (e) { return null; } })();
 var ED_LE = { painel_adm: 'painel', adm_resultados: 'resultados', adm_crm: 'crm', adm_carimbos: 'carimbos', adm_experiencias: 'experiencias' };
-var ED_LIVRE = ['adm_sorteio_ata', 'adm_cidades', 'adm_recados_novas', 'adm_alertas', 'adm_dados_pedidos', 'adm_senha_pedidos', 'adm_contatos_autorizados', 'adm_recados', 'adm_reservas', 'adm_reservas_arquivo', 'adm_vendas', 'adm_liquida', 'adm_loja_ofertas', 'adm_oferta_historico', 'adm_teste_lista', 'adm_historico', 'adm_entidade', 'adm_plataforma', 'adm_modulos'];
+var ED_LIVRE = ['adm_sorteio_ata', 'adm_cidades', 'adm_recados_novas', 'adm_alertas', 'adm_dados_pedidos', 'adm_senha_pedidos', 'adm_contatos_autorizados', 'adm_recados', 'adm_reservas', 'adm_reservas_arquivo', 'adm_vendas', 'adm_origens', 'adm_liquida', 'adm_loja_ofertas', 'adm_oferta_historico', 'adm_teste_lista', 'adm_historico', 'adm_entidade', 'adm_plataforma', 'adm_modulos'];
 function edVistaIr(id) { try { if (id) sessionStorage.setItem(ED_CHAVE, id); else sessionStorage.removeItem(ED_CHAVE); } catch (e) {} location.reload(); }
 function rpc(fn, args) {
   if (ED_VISTA) {
@@ -4731,7 +4743,7 @@ function rLiqAdm() {
     '<div class="err" id="lqErr" role="alert"></div><button class="btn sm" type="submit" style="align-self:flex-start">Salvar ajustes</button></form></div>' +
     '<div class="tiles"><div class="tile"><b>' + t.aprovadas + '</b><span>ofertas na vitrine</span></div><div class="tile"><b>' + t.pendentes + '</b><span>em conferência</span></div><div class="tile"><b>' + t.lojas + '</b><span>lojas com ofertas</span></div><div class="tile"><b>' + t.ver + '</b><span>visualizações</span></div><div class="tile"><b>' + t.whatsapp + '</b><span>cliques no WhatsApp</span></div><div class="tile"><b>' + t.rota + '</b><span>cliques em Como chegar</span></div></div>' +
     (ehPlataforma() ? '<div id="igBox"></div>' : '') +       /* pedidos de post das lojas: no alto, para não passarem despercebidos */
-    '<div id="admRes"></div><div id="admArq"></div><div id="admVen"></div>' +
+    '<div id="admRes"></div><div id="admArq"></div><div id="admVen"></div><div id="admOri"></div>' +
     '<div class="card"><h2>Em conferência</h2><p class="muted">Só as exceções: desconto acima de 80%, texto com telefone, link ou pedido de pagamento adiantado, loja com recusa recente, oferta recusada editada e oferta suspensa por 3 avisos de clientes. O resto entra direto na vitrine.</p>' + (A.pendentes.length ? A.pendentes.map(function (o) {
       return '<div class="pend liq-item">' + ofFoto(o, 'ofmini') + '<div class="who"><b>' + esc(o.produto) + (o.destaque ? ' <span class="tag p">Destaque</span>' : '') + (o.tipo === 'servico' ? ' <span class="tag">Serviço</span>' : '') + '</b><span class="muted">' + esc(o.loja.nome) + ' · ' + esc(o.segmento) + '</span><span class="muted">' + precoTexto(o) + (o.pix_desconto ? ' · -' + o.pix_desconto + '% no Pix' : '') + (o.valida_ate ? ' · até ' + dataBr(o.valida_ate) : '') + (o.pagamento ? ' · ' + esc(o.pagamento) : '') + (o.quantidade ? ' · ' + o.quantidade + ' unid.' : '') + (o.relampago_inicio ? ' · relâmpago ' + dia(o.relampago_inicio) + ' ' + hhmm(o.relampago_inicio) + '–' + hhmm(o.relampago_fim) : '') + '</span>' + (o.motivo ? '<span class="muted"><b>Por quê:</b> ' + esc(o.motivo) + '</span>' : '') + '</div>' +
         '<button class="link" type="button" data-lhist="' + o.id + '" data-nome="' + esc(o.produto) + '">Histórico</button><button class="btn sm" type="button" data-lap="' + o.id + '">Aprovar</button><button class="btn sm ghost" type="button" data-lrec="' + o.id + '">Recusar</button></div>'; }).join('') : '<p class="muted" style="margin:0">Nada aguardando.</p>') + '</div>' +
@@ -4788,6 +4800,21 @@ function rLiqAdm() {
         : '<p class="muted" style="margin:12px 0 0">Nenhuma reserva encerrada ainda.</p>') + '</div>';
     if ($('arqCsv')) $('arqCsv').onclick = function () { csv('arquivo-de-reservas', [['Reserva', 'Loja', 'Produto', 'Quantidade', 'Preço unitário', 'Valor', 'Pedida em', 'Encerrada em', 'Desfecho']].concat(rs.map(function (r) {
       return [r.codigo, r.loja, r.produto, r.quantidade, r.preco != null ? Number(r.preco).toFixed(2).replace('.', ',') : '', r.preco != null ? Number(r.valor).toFixed(2).replace('.', ',') : '', dia(r.em) + ' ' + hhmm(r.em), r.fim ? dia(r.fim) + ' ' + hhmm(r.fim) : '', (DES[r.desfecho] || ['', r.desfecho])[1]]; }))); };
+  }).catch(function () {});
+  /* De onde vêm as visitas: um link marcado por canal de divulgação e o total de chegadas por cada um. Só aparece com o script 77 no banco. */
+  rpc('adm_origens').then(function (O) {
+    var el = $('admOri'); if (!el) return;
+    var base = (cfg.site || location.origin) + BASE + '/liquida/?via=', por = {};
+    (O.canais || []).forEach(function (x) { por[x.origem] = x; });
+    el.innerHTML = '<div class="card"><h2>De onde vêm as visitas</h2><p class="muted">Use em cada canal o link dele: Instagram, WhatsApp do Circuito, divulgação das lojas, QR Code e cartazes, telão e Facebook. Quem chega pelo link é contado uma vez por dia, por aparelho. O sistema guarda só o total por canal, sem nenhum dado de quem chegou. Quem entra sem link marcado não aparece aqui.</p>' +
+      '<div class="tw" style="margin-top:12px"><table class="orit"><thead><tr><th>Canal</th><th>Link</th><th class="n">Hoje</th><th class="n">7 dias</th><th class="n">Total</th></tr></thead><tbody>' +
+      VIAS.map(function (v) { var x = por[v[0]] || {}; return '<tr><td>' + v[1] + '</td><td><button class="link" type="button" data-via="' + v[0] + '" style="padding:0">Copiar</button></td><td class="n">' + (x.hoje || 0) + '</td><td class="n">' + (x.semana || 0) + '</td><td class="n"><b>' + (x.total || 0) + '</b></td></tr>'; }).join('') +
+      '</tbody></table></div><p class="muted" style="margin:12px 0 0">' + (O.total ? O.total + (O.total === 1 ? ' chegada contada' : ' chegadas contadas') + ' desde ' + dataBr(O.desde) + '.' : 'Nenhuma chegada contada ainda.') + ' A mesma marca funciona no endereço do passaporte: é só terminar o link com <b>?via=</b> e o código do canal.</p></div>';
+    Array.prototype.forEach.call(el.querySelectorAll('[data-via]'), function (b) { b.onclick = function () {
+      var url = base + b.dataset.via, ok = function () { toast('Link copiado.', 'ok'); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok).catch(function () { prompt('Copie o link:', url); });
+      else prompt('Copie o link:', url);
+    }; });
   }).catch(function () {});
   /* Movimento da vitrine: vendas informadas pelas lojas ("Vendi") + reservas retiradas. Só aparece com o script 49 no banco. */
   rpc('adm_vendas').then(function (M) {

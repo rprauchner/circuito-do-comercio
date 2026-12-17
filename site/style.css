@@ -877,3 +877,6 @@ form.slcfg{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
 form.slcfg input[type=number]{max-width:160px}
 #slErr:empty,#slPErr:empty{display:none}
 form.slcfg input[type=number]{padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;font:inherit;background:#fff}
+
+/* De onde vêm as visitas (aba Liquida): cinco colunas que cabem no celular */
+table.orit th, table.orit td { padding-left: 6px; padding-right: 6px; }
