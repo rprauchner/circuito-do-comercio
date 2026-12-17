@@ -826,7 +826,8 @@ function termStep(who, tabs, onTab, onOk) {
     (who === 'cliente' ? '<label class="chk" for="tkp"><input type="checkbox" id="tkp"><span>' + (LANG === 'es'
       ? 'Autorizo al Circuito do Comércio de São Borja a usar mi número de WhatsApp para enviar novedades, ofertas, eventos y promociones del Circuito, pudiendo cancelar esta autorización en cualquier momento. <b>Opcional.</b>'
       : 'Autorizo o Circuito do Comércio de São Borja a utilizar meu número de WhatsApp para enviar novidades, ofertas, eventos e promoções relacionadas ao Circuito, podendo cancelar essa autorização a qualquer momento. <b>Opcional.</b>') + '</span></label>' : '') +
-    '<div class="err" id="te" role="alert"></div><button class="btn hot" type="button" id="tb">Concordar e continuar</button>' + (session ? '<button class="link" type="button" id="tout">Sair desta conta</button>' : '') + '</div>';
+    '<div class="err" id="te" role="alert"></div><button class="btn hot" type="button" id="tb">Concordar e continuar</button>' + (session ? '<button class="link" type="button" id="tout">Sair desta conta</button>' : '') + '</div>' +
+    (session ? '' : '<p class="muted" style="text-align:center;margin:14px 0 0;font-size:14px"><a href="/sobre/" style="color:inherit">' + (LANG === 'es' ? 'Conocé el Circuito do Comércio' : 'Conheça o Circuito do Comércio') + '</a></p>');
   Array.prototype.forEach.call(view.querySelectorAll('[data-auth]'), function (b) { b.onclick = function () { onTab(b.dataset.auth); }; });
   $('tb').onclick = function () {
     if (!$('tk').checked) { $('te').textContent = 'Marque a caixa para concordar com o termo.'; return; }
@@ -1351,7 +1352,8 @@ function lAuth() {
     '<label class="f" for="pass">' + (novo ? 'Crie uma senha (mínimo 6 caracteres)' : 'Senha') + '<input type="password" id="pass" autocomplete="' + (novo ? 'new-password' : 'current-password') + '"></label>' +
     (novo ? '<div class="hint">Você vai entrar no painel com o CNPJ e esta senha.</div>' : '<button class="link" type="button" id="lEsq" style="align-self:flex-start;padding-left:0">Esqueci a senha</button>') +
     '<div class="err" id="err" role="alert"></div><button class="btn" type="submit">' + (novo ? 'Cadastrar loja' : 'Entrar') + '</button>' +
-    (!novo && equipeAqui() ? '<button class="link" type="button" id="lEq" style="align-self:center">Sou da equipe: entrar com meu código</button>' : '') + '</form>';
+    (!novo && equipeAqui() ? '<button class="link" type="button" id="lEq" style="align-self:center">Sou da equipe: entrar com meu código</button>' : '') + '</form>' +
+    '<p class="muted" style="text-align:center;margin:14px 0 0;font-size:14px"><a href="/sobre/" style="color:inherit">Conheça o Circuito do Comércio</a></p>';
   if ($('lEq')) $('lEq').onclick = function () { ui.lEq = true; render(); };
   Array.prototype.forEach.call(view.querySelectorAll('[data-auth]'), function (b) { b.onclick = function () { onTab(b.dataset.auth); }; });
   if (novo) lojaLigar();
@@ -3667,7 +3669,7 @@ function rLiquida() {
   semIndice(!!(r.fechada || r.previa));
   if (r.fechada) {      /* o público, enquanto a vitrine não abre: página neutra, sem nome nem datas de campanha */
     view.innerHTML = '<div class="liq-hero"><p class="eyebrow">Circuito do Comércio · ' + esc(CIDX.nome) + '</p><h1>Ofertas do comércio de ' + esc(CIDX.nome) + '.</h1><p>A vitrine de ofertas das lojas da cidade está em preparação. Em breve, ofertas reais com o preço anterior informado, a loja no mapa e o WhatsApp a um toque.</p>' +
-      '<p><a class="btn sm" href="' + BASE + '/" style="text-decoration:none">Ir para o Circuito do Comércio</a></p></div>';
+      '<p><a class="btn sm" href="' + BASE + '/" style="text-decoration:none">Ir para o Circuito do Comércio</a></p><p style="margin:10px 0 0;font-size:14px"><a href="/sobre/" style="color:inherit">Conheça o Circuito do Comércio</a></p></div>';
     return;
   }
   var lista = V.abertas ? V.lista.filter(function (o) { return abertaAgora(o.loja.horario) === true; }) : V.lista;
@@ -3703,7 +3705,7 @@ function rLiquida() {
         (V.busca && (r.sugestoes || []).length ? '<h3 style="margin:8px 0 0">Ofertas com maior desconto</h3><div class="ofgrid">' + r.sugestoes.map(ofCard).join('') + '</div>' : '') + '</div>') +
     (V.mais ? '<button class="btn ghost" type="button" id="lmais" style="align-self:center;width:auto">Ver mais ofertas</button>' : '') + '</section>' +
     '<section class="liq-regra"><div><h3>Oferta de verdade</h3><p>Toda oferta mostra o preço anterior praticado pela loja.</p></div>' +
-    (V.temRod !== false ? '<div><h3>Ordem das ofertas</h3><p>Uma oferta de cada loja por vez. A ordem das lojas é sorteada a cada visita, e nenhuma loja paga para aparecer na frente.</p></div>' : '') + '<div><h3>Achou algo errado?</h3><p>Abra a oferta e toque em "Avisar sobre esta oferta". A organização confere e, se for o caso, retira a oferta.</p></div><div><h3>Onde ficam as lojas</h3><p><button class="link" type="button" id="lqMapa" style="padding:0">Ver no mapa as lojas com oferta</button></p></div></section></div>';
+    (V.temRod !== false ? '<div><h3>Ordem das ofertas</h3><p>Uma oferta de cada loja por vez. A ordem das lojas é sorteada a cada visita, e nenhuma loja paga para aparecer na frente.</p></div>' : '') + '<div><h3>Achou algo errado?</h3><p>Abra a oferta e toque em "Avisar sobre esta oferta". A organização confere e, se for o caso, retira a oferta.</p></div><div><h3>Onde ficam as lojas</h3><p><button class="link" type="button" id="lqMapa" style="padding:0">Ver no mapa as lojas com oferta</button></p></div></section><p class="muted" style="text-align:center;margin:4px 0 0;font-size:14px"><a href="/sobre/" style="color:inherit">Conheça o Circuito do Comércio</a></p></div>';
   var each = function (sel, fn) { Array.prototype.forEach.call(view.querySelectorAll(sel), fn); };
   each('[data-seg]', function (b) { b.onclick = function () { V.seg = b.dataset.seg; V.loja = null; if (!V.seg || V.seg === '__fav' || V.seg === '__lojas') V.busca = ''; if (!V.busca && V.ordem === 'desconto' && V.temRod === false) V.ordem = ''; carregarVitrine(); }; });
   each('[data-cat]', function (b) { b.onclick = function () { V.seg = b.dataset.cat; V.busca = ''; V.loja = null; V.ordem = ''; carregarVitrine().then(function () { window.scrollTo(0, 0); }); }; });
