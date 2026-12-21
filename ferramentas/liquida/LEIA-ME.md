@@ -21,6 +21,7 @@ Precisa de PostgreSQL 16, Python com Playwright e o Chrome do Playwright.
 | `fluxo.py` | Do começo ao fim com as funções de verdade: visita, clique, reserva, retirada e "Vendi"; depois o que o painel mostra. |
 | `reg.py` | As outras telas do painel, a plataforma e as páginas públicas continuam abrindo sem erro. |
 | `tdemo.py` | `homologacao/demonstracao-liquida.sql`: só roda em banco marcado como testes; números na tela. |
+| `real.py <pasta>` | O pacote do site real depois de aberto: sem a marca de testes, sem limpeza, sem `/exemplo/`, com a campanha ainda por começar. |
 
 Cada teste cria a sua cópia da base, sobe o site da pasta `site/` num endereço local e troca o Supabase por uma ponte para o banco local (`h.py`).
 As fotos de tela vão para `/tmp/liq-fotos`.
