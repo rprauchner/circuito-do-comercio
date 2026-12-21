@@ -2122,6 +2122,7 @@ function rAdm() {
       '<div class="card stack"><div class="headrow"><h2 style="font-size:20px;margin-bottom:0">' + esc(e.nome) + '</h2><span class="pill ' + (e.aberta ? 'pine' : 'o') + '">' + (e.aberta ? 'Carimbos liberados' : 'Carimbos bloqueados') + '</span></div>' +
       '<p class="muted" style="margin:0">' + ({ fechado: 'Ninguém carimba. Clientes e lojas podem se cadastrar antes do evento.', auto: 'Abre e fecha sozinho: só carimba ' + edDays(e) + ' (horário de Brasília).', aberto: 'Carimbos liberados até você bloquear, mesmo fora das datas.' }[e.modo]) + '</p>' +
       '<button class="btn sm ghost" type="button" data-ir="datas" style="align-self:flex-start">Mudar datas e horários</button></div></div>' +
+    '<div class="card stack liqcard" data-sec="inicio" id="liqCard" hidden></div>' +
     '<div class="grid2 gsec"><div class="card stack" data-sec="datas"><div class="headrow"><h2 style="font-size:20px;margin-bottom:0">Edição atual: ' + esc(e.nome) + '</h2><span class="pill ' + (e.aberta ? 'pine' : 'o') + '">' + (e.aberta ? 'Carimbos liberados' : 'Carimbos bloqueados') + '</span></div>' +
     '<div><h3>Liberação dos carimbos</h3><div class="seg">' + modes.map(function (m) { return '<button type="button" data-mode="' + m[0] + '" aria-pressed="' + (e.modo === m[0]) + '">' + m[1] + '</button>'; }).join('') + '</div>' +
     '<p class="muted" style="margin:8px 0 0">' + ({ fechado: 'Ninguém carimba. Clientes e lojas podem se cadastrar antes do evento.', auto: 'Abre e fecha sozinho: só carimba ' + edDays(e) + ' (horário de Brasília).', aberto: 'Carimbos liberados até você bloquear, mesmo fora das datas.' }[e.modo]) + '</p></div>' +
@@ -2297,7 +2298,7 @@ var ADM_CFG = ['datas', 'regras', 'cadastro', 'entidades', 'termos', 'edicoes'].
 var MODS = null, MODS_PED = false;
 function modCarrega() {
   if (MODS || MODS_PED || !session) return; MODS_PED = true;
-  rpc('adm_modulos').then(function (m) { MODS = m || { modulos: [] }; MODS_PED = false; if (MODE === 'adm' && data) { admNav(); modOfertaPinta(); } }, function () { MODS = { modulos: [] }; MODS_PED = false; });
+  rpc('adm_modulos').then(function (m) { MODS = m || { modulos: [] }; MODS_PED = false; if (MODE === 'adm' && data) { admNav(); modOfertaPinta(); liqCardPinta(); } }, function () { MODS = { modulos: [] }; MODS_PED = false; });
 }
 function modTem(id) { return !!MODS && (MODS.modulos || []).some(function (m) { return m.id === id && (m.valendo || ehPlataforma()); }); }
 /* Oferta de módulos na tela inicial da entidade (script 67): aparece para a cidade que ainda não contratou, ou cujo módulo venceu.
@@ -2337,6 +2338,7 @@ function admBloco(k) { return ADM_BLOCOS.filter(function (g) { return g[2].index
 function admBlocoSecs(b) { var p = admCfgItens(); return b[2].filter(function (k) { return p.indexOf(k) >= 0; }); }   /* só o que este acesso pode ver */
 function admTitulo(k) { var g = admGrupo(k); return k === 'comparageral' ? ADM_TIT.plataforma : g ? g[1] : admBloco(k) ? 'Configuração' : ADM_TIT[k]; }
 function admSubHtml() {
+  if (admOnde() === 'liquida') return liqSubHtml();      /* a tela da Liquida tem as suas duas partes */
   if (ADM_EXTRAS) return '';
   var onde = admOnde(), g = admGrupo(onde), b = admBloco(onde), P = admPend();
   var aba = function (k, rot, on, n) { return '<button type="button" data-ir="' + k + '"' + (on ? ' aria-current="page"' : '') + '>' + rot + (n ? ' <i class="amn">' + n + '</i>' : '') + '</button>'; };
@@ -2984,7 +2986,8 @@ function admPend() {
   if (ADM_EXTRAS || !data || !data.totais) return {};
   var ps = data.premios || [];
   return { lojas: (data.totais.lojas_pendentes || 0) + (ui.dadosPed || []).length + (ui.senhaPed || []).length, recados: ui.recN || 0, alertas: ui.alN || 0, experiencias: ui.expPend || 0,
-    premios: ps.filter(function (p) { return p.situacao === 'pendente'; }).length + ps.filter(function (p) { return p.alteracao_em; }).length };
+    premios: ps.filter(function (p) { return p.situacao === 'pendente'; }).length + ps.filter(function (p) { return p.alteracao_em; }).length,
+    liquida: modTem('liquida') ? liqPendN() : 0 };
 }
 function admMini() { try { return localStorage.getItem('cc-adm-mini') === '1'; } catch (e) { return false; } }
 function admNavTira() { var n = $('admNav'); if (n) n.parentNode.removeChild(n); var v = $('admVeu'); if (v) v.parentNode.removeChild(v); document.body.classList.remove('admnav', 'admnav-mini', 'admnav-open'); }
@@ -3013,6 +3016,10 @@ function admNav() {
 }
 function admIr(k) {
   document.body.classList.remove('admnav-open');
+  if (k === 'liquida-res' || k === 'liquida-ges') {      /* as duas partes da tela da Liquida: trocar de parte não refaz a consulta */
+    ui.liqParte = k.slice(8); k = 'liquida';
+    if (ui.admAba === 'liquida' && ui.liqA) { rLiqAdm(); window.scrollTo(0, 0); return; }
+  }
   var era = ui.admAba || 'painel';
   if (!ADM_ABA[k]) {
     ui.admAba = 'painel'; ui.admSec = k;
@@ -3043,7 +3050,7 @@ function admSecAplica() {
   if ($('admTit')) $('admTit').textContent = admTitulo(sec);
   admSubPinta();
   if (sec === 'lojas') { admClassePinta(); admAssocPinta(); }
-  if (sec === 'inicio') admNaPinta();
+  if (sec === 'inicio') { admNaPinta(); liqCardPinta(); }
   if (bl && sec !== juntas[0]) { var alvo = view.querySelector('[data-sec="' + sec + '"]'); if (alvo && alvo.scrollIntoView) try { alvo.scrollIntoView({ block: 'start' }); } catch (e) {} }   /* atalho para uma seção do meio do bloco */
   limitarLinhas(12);   /* as tabelas só têm altura para medir depois de aparecer */
 }
@@ -3057,6 +3064,7 @@ function admAtencao() {
   l(P.experiencias, '1 experiência para aceitar', 'experiências para aceitar', 'r', 'experiencias', 'Ver');
   l(P.recados, '1 mensagem de loja sem leitura', 'mensagens de lojas sem leitura', 'y', 'recados', 'Responder');
   l(P.alertas, '1 alerta para conferir', 'alertas para conferir', 'y', 'alertas', 'Ver alertas');
+  l(P.liquida, '1 item da Liquida para conferir', 'itens da Liquida para conferir', 'y', 'liquida-ges', 'Conferir');
   l(sem, '1 item aceito ainda fora dos prêmios', 'itens aceitos ainda fora dos prêmios', 'g', 'premios', 'Montar prêmio');
   return '<h2>Precisa da sua atenção</h2>' + (ls.length ? ls.join('') : '<p class="muted" style="margin:0">Tudo em dia. Nada esperando por você agora.</p>');
 }
@@ -4013,6 +4021,7 @@ function abrirOferta(id, semHistorico) {
 function igCarrega(forcar) {
   var pinta = function () {
     Array.prototype.forEach.call(document.querySelectorAll('[data-lig]'), function (b) { b.hidden = !ui.ig || !!ui.ig.pedidos; });   /* com a fila de pedidos (script 70), publica-se só a partir dos pedidos */
+    if (admOnde() === 'liquida') { admSubPinta(); admNav(); }      /* os pedidos de post entram na conta da aba Gestão e do menu */
     var box = $('igBox'); if (!box || !ui.ig) return;
     var g = ui.ig, ate = g.token_ate ? dataBr(String(g.token_ate).slice(0, 10)) : '';
     box.innerHTML = '<div class="card"><div class="headrow" style="margin-bottom:8px"><h2 style="margin-bottom:0">Instagram</h2><span class="tag ' + (g.conectado ? 'a">Conectado' + (g.usuario ? ' como @' + esc(g.usuario) : '') : 'p">Ainda não conectado') + '</span></div>' +
@@ -4721,45 +4730,213 @@ function rTestes() {
 }
 
 /* ---------- administração: aba Liquida ---------- */
-function rLiqAdm() {
-  if (!ui.liqA) {
-    if (!ui.liqACarregando) {
-      ui.liqACarregando = true;
-      rpc('adm_liquida').then(function (r) { ui.liqACarregando = false; ui.liqA = r; if (ui.admAba === 'liquida') rLiqAdm(); })
-        .catch(function (x) { ui.liqACarregando = false; toast(x.message, 'bad'); });
-    }
+/* ---------- Liquida no painel da organização ----------
+   A tela tem duas partes. "Resultados": só números, o que a vitrine registrou. "Gestão": o que pede ação (conferência, avisos, lojas, ajustes).
+   Os números são os que o banco já guarda: nada aqui depende de digitação da entidade. */
+/* Qual parte abrir. Vale a última que a pessoa escolheu nesta visita. Sem escolha: antes de a campanha começar, o trabalho é na Gestão; depois, o que interessa é o resultado.
+   Enquanto os ajustes não chegaram do banco, ainda não dá para saber (devolve vazio). */
+function liqParte() {
+  if (ui.liqParte) return ui.liqParte === 'ges' ? 'ges' : 'res';
+  var A = ui.liqA || (ui.liqK && ui.liqK.A); if (!A) return '';
+  var k = liqFase(A.ajustes).k; return k === 'antes' || k === 'sem' ? 'ges' : 'res';
+}
+function liqPendN() {      /* o que espera uma ação: ofertas em conferência e avisos do público; para a plataforma, também os pedidos de post das lojas */
+  return (ui.liqN || 0) + (ehPlataforma() && ui.ig && ui.ig.pedidos ? ui.ig.pedidos.length : 0);
+}
+function liqSubHtml() {
+  var p = liqParte(), n = liqPendN();
+  return '<button type="button" data-ir="liquida-res"' + (p === 'res' ? ' aria-current="page"' : '') + '>Resultados</button>' +
+    '<button type="button" data-ir="liquida-ges"' + (p === 'ges' ? ' aria-current="page"' : '') + '>Gestão' + (n ? ' <i class="amn">' + n + '</i>' : '') + '</button>';
+}
+function hojeBr() {
+  try { var p = {}; new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; }); return p.year + '-' + p.month + '-' + p.day; }
+  catch (e) { return hojeISO(); }
+}
+function diasEntre(a, b) { var u = function (s) { s = String(s); return Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)); }; return Math.round((u(b) - u(a)) / 864e5); }
+/* Momento da campanha, pelas datas dos ajustes (horário de Brasília). Cidade que ainda não salvou os ajustes vem sem datas. */
+function liqFase(c) {
+  if (!c || !c.id || !c.d1 || !c.d2) return { k: 'sem', txt: 'Sem datas definidas', cor: 'o' };
+  var h = hojeBr(), n;
+  if (h < c.d1) { n = diasEntre(h, c.d1); return { k: 'antes', txt: n === 1 ? 'Começa amanhã' : 'Começa em ' + n + ' dias', cor: 'y' }; }
+  if (h <= c.d2) return { k: 'durante', txt: 'Em andamento · dia ' + (diasEntre(c.d1, h) + 1) + ' de ' + (diasEntre(c.d1, c.d2) + 1), cor: 'pine' };
+  return { k: 'depois', txt: 'Encerrada em ' + dataBr(c.d2).slice(0, 5), cor: '', ha: diasEntre(c.d2, h) };
+}
+function liqQuando(c, f) { return (f.k === 'sem' ? '' : 'De ' + dataBr(c.d1) + ' a ' + dataBr(c.d2) + ' · ') + (c.publica ? 'Vitrine aberta ao público' : 'Vitrine fechada, só a prévia'); }
+function liqNum(v) { return (+v || 0).toLocaleString('pt-BR'); }
+function liqReais(v) { return brl(Math.round(Number(v) || 0)).replace(/,00$/, '').replace(/\u00a0/g, ' '); }   /* nos quadros de resumo: sem centavos, para caber */
+/* O que as lojas declararam: vendas informadas no botão "Vendi" + reservas retiradas. */
+function liqMovimento(R, M) { return M ? Number(M.valor) + Number(M.reservas) : R ? Number(R.valor_retirado) : 0; }
+/* Cartão da Liquida no Início do painel: aparece na cidade com o módulo, da preparação até uma semana depois do fim da campanha. */
+function liqCardPinta() {
+  var box = $('liqCard'); if (!box) return;
+  var some = function () { box.hidden = true; box.innerHTML = ''; };
+  var vale = !!MODS && (MODS.modulos || []).some(function (m) { return m.id === 'liquida' && m.valendo; });      /* só na cidade que tem o módulo: a plataforma enxerga todos, mas o cartão é da cidade */
+  if (ADM_EXTRAS || ED_VISTA || !vale) return some();
+  var pinta = function (K) {
+    var c = K.A.ajustes, t = K.A.totais, f = liqFase(c), pend = K.A.pendentes.length + K.A.avisos.length, prep = f.k === 'antes' || f.k === 'sem';      /* prep: campanha ainda em preparação */
+    if (f.k === 'depois' && f.ha > 7) return some();
+    box.innerHTML = '<p class="eyebrow" style="margin:0">Liquida · vitrine de ofertas</p>' +
+      '<div class="headrow"><h2 style="font-size:20px;margin-bottom:0">' + esc(c.nome) + '</h2><span class="pill ' + f.cor + '">' + f.txt + '</span></div>' +
+      '<p class="muted" style="margin:0">' + liqQuando(c, f) + '</p>' +
+      '<div class="tiles"><div class="tile"><b>' + liqNum(t.lojas) + '</b><span>' + (t.lojas === 1 ? 'loja com ofertas' : 'lojas com ofertas') + '</span></div><div class="tile"><b>' + liqNum(t.aprovadas) + '</b><span>' + (t.aprovadas === 1 ? 'oferta na vitrine' : 'ofertas na vitrine') + '</span></div>' +
+      '<div class="tile"><b>' + liqNum(t.ver) + '</b><span>visualizações</span></div>' + (K.R ? '<div class="tile"><b>' + liqNum(K.R.total) + '</b><span>' + (K.R.total === 1 ? 'reserva' : 'reservas') + '</span></div>' : '') +
+      (K.R || K.M ? '<div class="tile din"><b>' + liqReais(liqMovimento(K.R, K.M)) + '</b><span>movimentado</span></div>' : '') + '</div>' +
+      '<div class="btns"><button class="btn sm' + (prep ? ' ghost' : '') + '" type="button" data-ir="liquida-res">Ver resultados</button><button class="btn sm' + (prep ? '' : ' ghost') + '" type="button" data-ir="liquida-ges">' + (pend ? pend + (pend === 1 ? ' item para conferir' : ' itens para conferir') : 'Gestão da Liquida') + '</button></div>';
+    box.hidden = false;
+    Array.prototype.forEach.call(box.querySelectorAll('[data-ir]'), function (b) { b.onclick = function () { admIr(b.dataset.ir); }; });
+  };
+  if (ui.liqK && Date.now() - ui.liqK.em < 60000) return pinta(ui.liqK);
+  if (ui.liqKPed) return; ui.liqKPed = true;
+  var nada = function () { return null; };
+  Promise.all([rpc('adm_liquida'), rpc('adm_reservas').catch(nada), rpc('adm_vendas').catch(nada)]).then(function (v) {
+    ui.liqKPed = false; ui.liqK = { em: Date.now(), A: v[0], R: v[1], M: v[2] };
+    var n = v[0].pendentes.length + v[0].avisos.length; if (n !== (ui.liqN || 0)) { ui.liqN = n; admNav(); }
+    if ($('liqCard')) liqCardPinta();
+  }, function () { ui.liqKPed = false; some(); });
+}
+/* Reservas e vendas vêm do banco só com o nome da loja: a tabela junta as três consultas pelo nome. */
+function liqPorLoja(A, R, M) {
+  var m = {}, ord = [];
+  var de = function (nome) { var k = String(nome || '').trim(); if (!m[k]) { m[k] = { nome: k, ofertas: 0, ver: 0, whatsapp: 0, rota: 0, reservas: 0, retiradas: 0, sem_resposta: 0, recusadas: 0, nao_veio: 0, registros: 0, unidades: 0, vendas: 0, retirado: 0, total: 0 }; ord.push(m[k]); } return m[k]; };
+  (A.lojas || []).forEach(function (l) { if (!(l.aprovadas || l.ver || l.whatsapp || l.rota)) return; var x = de(l.nome); x.ofertas += l.aprovadas; x.ver += l.ver; x.whatsapp += l.whatsapp; x.rota += l.rota; });
+  ((R && R.lojas) || []).forEach(function (l) { var x = de(l.nome); x.reservas += l.total; x.retiradas += l.retiradas; x.sem_resposta += l.sem_resposta; x.recusadas += l.recusadas; x.nao_veio += l.nao_veio; if (!M) { x.retirado += Number(l.valor); x.total += Number(l.valor); } });
+  ((M && M.lojas) || []).forEach(function (l) { var x = de(l.nome); x.registros += l.registros; x.unidades += l.unidades; x.vendas += Number(l.valor); x.retirado += Number(l.reservas); x.total += Number(l.total); });
+  return ord.sort(function (a, b) { return b.total - a.total || b.reservas - a.reservas || b.ver - a.ver || a.nome.localeCompare(b.nome, 'pt-BR'); });
+}
+function liqResHtml(A, R, M, O, Q) {
+  var c = A.ajustes, t = A.totais, f = liqFase(c), mov = liqMovimento(R, M);
+  var vendas = (M ? M.registros : 0) + (R ? R.retiradas : 0), contatos = t.whatsapp + t.rota, abertas = R ? R.aguardando + R.confirmadas : 0;
+  var vazio = !t.aprovadas && !t.ver && !(R && R.total) && !vendas;
+  var h = '<div class="card stack"><div class="headrow"><h2 style="margin-bottom:0">' + esc(c.nome) + '</h2><span class="pill ' + f.cor + '">' + f.txt + '</span></div>' +
+    '<p class="muted" style="margin:0">' + liqQuando(c, f) + '. Os números são acumulados desde o início da vitrine. A Liquida não mexe no passaporte: carimbos, cupons e prêmios ficam à parte.</p>' +
+    '<div class="btns"><a class="btn sm ghost" href="' + BASE + '/liquida/" target="_blank" rel="noopener" style="text-decoration:none">Abrir a vitrine</a></div></div>';
+  if (vazio) return h + '<div class="card stack" id="lqVazio"><h2 style="margin-bottom:0">Ainda não há números</h2><p class="muted" style="margin:0">A vitrine ainda não tem ofertas. Os resultados aparecem aqui quando as lojas cadastrarem ofertas e a vitrine receber visitas. O cadastro das lojas e das ofertas fica em Gestão.</p>' +
+    '<button class="btn sm" type="button" data-ir="liquida-ges" style="align-self:flex-start">Ir para Gestão</button></div>' + liqOriHtml(O);
+  h += '<div class="tiles" id="lqResumo"><div class="tile"><b>' + liqNum(t.lojas) + '</b><span>' + (t.lojas === 1 ? 'loja com ofertas' : 'lojas com ofertas') + '</span></div><div class="tile"><b>' + liqNum(t.aprovadas) + '</b><span>' + (t.aprovadas === 1 ? 'oferta na vitrine' : 'ofertas na vitrine') + '</span></div>' +
+    '<div class="tile"><b>' + liqNum(t.ver) + '</b><span>visualizações</span></div><div class="tile"><b>' + liqNum(contatos) + '</b><span>contatos com as lojas</span></div>' +
+    (R ? '<div class="tile"><b>' + liqNum(R.total) + '</b><span>' + (R.total === 1 ? 'reserva' : 'reservas') + '</span></div>' : '') + (R || M ? '<div class="tile din"><b>' + liqReais(mov) + '</b><span>movimentado</span></div>' : '') + '</div>';
+  /* do interesse à venda: uma barra por etapa, na mesma escala */
+  var topo = Math.max(t.ver, contatos, R ? R.total : 0, vendas, 1);
+  var etapa = function (rot, n, nota) { return '<div class="lf"><span>' + rot + '</span><b>' + liqNum(n) + '</b><div class="slbar"><i style="width:' + (n ? Math.max(1, Math.round(n / topo * 1000) / 10) : 0) + '%"></i></div><small>' + nota + '</small></div>'; };
+  h += '<div class="card" id="lqFunil"><h2>Do interesse à venda</h2><div class="liqfun">' +
+    etapa('Visualizações de ofertas', t.ver, 'Vezes em que uma oferta foi aberta na vitrine.') +
+    etapa('Contatos com as lojas', contatos, liqNum(t.whatsapp) + (t.whatsapp === 1 ? ' clique' : ' cliques') + ' no WhatsApp e ' + liqNum(t.rota) + ' em Como chegar' + (t.ver ? ' · ' + indNum(contatos / t.ver * 100, 1) + ' a cada 100 visualizações' : '') + '.') +
+    (R ? etapa('Reservas', R.total, liqNum(R.retiradas) + (R.retiradas === 1 ? ' retirada' : ' retiradas') + ' e ' + liqNum(abertas) + ' em aberto.') : '') +
+    (R || M ? etapa('Vendas registradas', vendas, (M ? liqNum(M.registros) + (M.registros === 1 ? ' informada' : ' informadas') + ' pelas lojas no botão "Vendi" e ' : '') + liqNum(R ? R.retiradas : 0) + (R && R.retiradas === 1 ? ' reserva retirada' : ' reservas retiradas') + ' · ' + reais(mov) + '.') : '') +
+    '</div><p class="muted" style="margin:14px 0 0">São ações contadas pelo sistema, não pessoas: a mesma pessoa pode abrir várias ofertas. Visualizações e cliques só contam com a vitrine aberta ao público; a prévia da organização não entra. Venda feita no balcão só aparece quando a loja informa.</p></div>';
+  /* por loja */
+  var L = liqPorLoja(A, R, M), sem = (A.lojas || []).length - (A.lojas || []).filter(function (l) { return l.aprovadas > 0; }).length;
+  h += '<div class="card" id="lqLojas"><div class="headrow" style="margin-bottom:8px"><h2 style="margin-bottom:0">Resultado por loja</h2>' + (L.length ? '<button class="btn sm ghost" type="button" id="lqCsv">Baixar CSV</button>' : '') + '</div>' +
+    (L.length ? '<div class="tw rol"><table><thead><tr><th>Loja</th><th class="n">Ofertas</th><th class="n">Visualizações</th><th class="n">WhatsApp</th><th class="n">Como chegar</th><th class="n">Reservas</th><th class="n">Retiradas</th><th class="n">Movimentado</th></tr></thead><tbody>' +
+      L.map(function (l) { return '<tr><td>' + esc(l.nome) + '</td><td class="n">' + l.ofertas + '</td><td class="n">' + liqNum(l.ver) + '</td><td class="n">' + liqNum(l.whatsapp) + '</td><td class="n">' + liqNum(l.rota) + '</td><td class="n">' + l.reservas + '</td><td class="n">' + l.retiradas + '</td><td class="n"><b>' + reais(l.total) + '</b></td></tr>'; }).join('') +
+      '</tbody></table></div><p class="muted rolinfo" style="margin:8px 0 0"></p>' : '<p class="muted" style="margin:0">Nenhuma loja com ofertas ainda.</p>') +
+    '<p class="muted" style="margin:8px 0 0">Movimentado: vendas informadas pela loja mais reservas retiradas. São valores declarados pelas lojas, sem conferência com o caixa.' + (sem > 0 ? ' ' + sem + (sem === 1 ? ' loja ativa ainda está sem oferta na vitrine.' : ' lojas ativas ainda estão sem oferta na vitrine.') : '') + '</p></div>';
+  /* vendas informadas e reservas retiradas */
+  if (M) h += '<div class="card" id="admVen"><h2>Movimento da vitrine</h2><p class="muted">Soma das vendas que as lojas informaram no botão "Vendi" com as reservas retiradas.</p>' +
+    '<div class="tiles din"><div class="tile"><b>' + reais(mov) + '</b><span>movimentado no total</span></div><div class="tile"><b>' + reais(M.valor) + '</b><span>em vendas informadas</span></div><div class="tile"><b>' + reais(M.reservas) + '</b><span>em reservas retiradas</span></div>' +
+    '<div class="tile"><b>' + liqNum(M.unidades) + '</b><span>' + (M.unidades === 1 ? 'unidade' : 'unidades') + ' em ' + M.registros + (M.registros === 1 ? ' registro' : ' registros') + '</span></div><div class="tile"><b>' + reais(M.hoje) + '</b><span>informado hoje</span></div><div class="tile"><b>' + reais(M.semana) + '</b><span>informado em 7 dias</span></div></div>' +
+    (M.recentes.length ? '<details class="recant" style="margin-top:12px"><summary>Ver os últimos registros (' + M.recentes.length + ')</summary>' + M.recentes.map(function (r) { return '<div class="pend"><div class="who"><b style="font-size:15px">' + esc(r.produto) + ' · ' + r.quantidade + ' un. · ' + brl(r.valor) + '</b><span class="muted">' + esc(r.loja) + ' · ' + dia(r.em) + ' ' + hhmm(r.em) + '</span></div></div>'; }).join('') + '</details>' : '') + '</div>';
+  /* reservas: em aberto e o desfecho das encerradas. O arquivo não traz nome nem WhatsApp do cliente. */
+  if (R) {
+    var d = function (k) { return (Q && Q.desfechos && Q.desfechos[k]) || { n: 0, unidades: 0, valor: 0 }; }, rs = (Q && Q.reservas) || [];
+    var DES = { comprada: ['a', 'Comprada'], cancelada: ['d', 'Cancelada pelo cliente'], nao_retirada: ['d', 'Não retirada'], recusada: ['d', 'A loja não tinha'], sem_resposta: ['d', 'Sem resposta da loja'] };
+    var fim = function (k, um, varios) { var x = d(k); return '<div class="tile"><b>' + x.n + '</b><span>' + (x.n === 1 ? um : varios) + ' · ' + reais(x.valor) + '</span></div>'; };
+    h += '<div class="card" id="admRes"><div class="headrow" style="margin-bottom:8px"><h2 style="margin-bottom:0">Reservas</h2>' + (rs.length ? '<button class="btn sm ghost" type="button" id="arqCsv">Baixar CSV</button>' : '') + '</div>' +
+      '<p class="muted">O cliente reserva pela vitrine e paga na loja. "Compradas" são as reservas que a loja confirmou como retiradas. A lista não traz nome nem WhatsApp do cliente.</p>' +
+      '<div class="tiles"><div class="tile"><b>' + R.total + '</b><span>' + (R.total === 1 ? 'reserva feita' : 'reservas feitas') + '</span></div><div class="tile"><b>' + R.aguardando + '</b><span>aguardando a loja</span></div><div class="tile"><b>' + R.confirmadas + '</b><span>' + (R.confirmadas === 1 ? 'separada, a retirar' : 'separadas, a retirar') + '</span></div>' +
+      (Q ? fim('comprada', 'comprada', 'compradas') + fim('cancelada', 'cancelada pelo cliente', 'canceladas pelo cliente') + fim('nao_retirada', 'não retirada', 'não retiradas') + fim('recusada', 'a loja não tinha', 'a loja não tinha') + fim('sem_resposta', 'sem resposta da loja', 'sem resposta da loja')
+        : '<div class="tile"><b>' + R.retiradas + '</b><span>' + (R.retiradas === 1 ? 'retirada' : 'retiradas') + ' · ' + reais(R.valor_retirado) + '</span></div><div class="tile"><b>' + R.sem_resposta + '</b><span>sem resposta da loja</span></div>') + '</div>' +
+      (rs.length ? '<details class="recant" style="margin-top:12px"><summary>Ver as reservas encerradas (' + rs.length + ')</summary>' + rs.slice(0, 100).map(function (r) { var g = DES[r.desfecho] || ['p', r.desfecho];
+        return '<div class="pend"><div class="who"><b style="font-size:15px">' + (r.quantidade > 1 ? r.quantidade + ' x ' : '') + esc(r.produto) + (r.preco != null ? ' · ' + brl(r.valor) : '') + '</b><span class="muted">' + esc(r.loja) + ' · pedida em ' + dia(r.em) + ' ' + hhmm(r.em) + (r.fim ? ' · encerrada em ' + dia(r.fim) + ' ' + hhmm(r.fim) : '') + ' · nº ' + esc(r.codigo) + '</span></div><span class="tag ' + g[0] + '">' + g[1] + '</span></div>'; }).join('') +
+        (rs.length > 100 ? '<p class="muted" style="margin:8px 0 0">Mostrando as 100 mais recentes. O CSV traz todas.</p>' : '') + '</details>' : '') + '</div>';
   }
-  var A = ui.liqA, head = '<div class="stack"><div class="headrow"><h2>Administração da Liquida</h2><span class="pill">Organizador</span><button class="link" type="button" id="out">Sair</button></div>' + admAbas('liquida');
-  if (!A) { view.innerHTML = head + '<p class="spin">Carregando…</p></div>'; $('out').onclick = sair; ligaAdmAbas(); return; }
-  var c = A.ajustes, t = A.totais;
-  view.innerHTML = head +
-    '<div class="card stack"><div class="headrow"><h2 style="margin-bottom:0">' + esc(c.nome) + ' <span class="pill tst">em testes</span></h2><span class="tag ' + (c.publica ? 'a">Vitrine aberta ao público' : 'p">Vitrine fechada (só prévia)') + '</span><a class="btn sm ghost" href="/liquida/" target="_blank" rel="noopener" style="text-decoration:none">Abrir a vitrine</a></div>' +
-    '<p class="muted" style="margin:0">Independe da edição de Natal: carimbos, cupons e prêmios não mudam.</p>' +
+  h += liqOriHtml(O);
+  /* ofertas mais vistas */
+  var top = (A.aprovadas || []).filter(function (o) { return o.ver > 0; }).sort(function (a, b) { return b.ver - a.ver || b.whatsapp - a.whatsapp; }).slice(0, 10);
+  if (top.length) h += '<div class="card" id="lqTop"><h2>Ofertas mais vistas</h2>' + top.map(function (o) {
+    return '<div class="pend liq-item">' + ofFoto(o, 'ofmini') + '<div class="who"><b>' + esc(o.produto) + '</b><span class="muted">' + esc(o.loja.nome) + ' · ' + precoTexto(o) + '</span></div><span class="liq-vend">' + liqNum(o.ver) + (o.ver === 1 ? ' visualização' : ' visualizações') + ' · ' + liqNum(o.whatsapp) + ' WhatsApp</span></div>'; }).join('') + '</div>';
+  return h;
+}
+/* De onde vêm as visitas: um link marcado por canal de divulgação e o total de chegadas por cada um. Só aparece com o script 77 no banco. */
+function liqOriHtml(O) {
+  if (!O) return '';
+  var por = {}; (O.canais || []).forEach(function (x) { por[x.origem] = x; });
+  return '<div class="card" id="admOri"><h2>De onde vêm as visitas</h2><p class="muted">Use em cada canal o link dele: Instagram, WhatsApp do Circuito, divulgação das lojas, QR Code e cartazes, telão e Facebook. Quem chega pelo link é contado uma vez por dia, por aparelho. O sistema guarda só o total por canal, sem nenhum dado de quem chegou. Quem entra sem link marcado não aparece aqui.</p>' +
+    '<div class="tw" style="margin-top:12px"><table class="orit"><thead><tr><th>Canal</th><th>Link</th><th class="n">Hoje</th><th class="n">7 dias</th><th class="n">Total</th></tr></thead><tbody>' +
+    VIAS.map(function (v) { var x = por[v[0]] || {}; return '<tr><td>' + v[1] + '</td><td><button class="link" type="button" data-via="' + v[0] + '" style="padding:0">Copiar</button></td><td class="n">' + (x.hoje || 0) + '</td><td class="n">' + (x.semana || 0) + '</td><td class="n"><b>' + (x.total || 0) + '</b></td></tr>'; }).join('') +
+    '</tbody></table></div><p class="muted" style="margin:12px 0 0">' + (O.total ? O.total + (O.total === 1 ? ' chegada contada' : ' chegadas contadas') + ' desde ' + dataBr(O.desde) + '.' : 'Nenhuma chegada contada ainda.') + ' A mesma marca funciona no endereço do passaporte: é só terminar o link com <b>?via=</b> e o código do canal.</p></div>';
+}
+function liqGesHtml(A) {
+  var c = A.ajustes;
+  return (ehPlataforma() ? '<div id="igBox"></div>' : '') +       /* pedidos de post das lojas: no alto, para não passarem despercebidos */
+    '<div class="card" id="lqConf"><h2>Em conferência</h2><p class="muted">Só as exceções: desconto acima de 80%, texto com telefone, link ou pedido de pagamento adiantado, loja com recusa recente, oferta recusada editada e oferta suspensa por 3 avisos de clientes. O resto entra direto na vitrine.</p>' + (A.pendentes.length ? A.pendentes.map(function (o) {
+      return '<div class="pend liq-item">' + ofFoto(o, 'ofmini') + '<div class="who"><b>' + esc(o.produto) + (o.destaque ? ' <span class="tag p">Destaque</span>' : '') + (o.tipo === 'servico' ? ' <span class="tag">Serviço</span>' : '') + '</b><span class="muted">' + esc(o.loja.nome) + ' · ' + esc(o.segmento) + '</span><span class="muted">' + precoTexto(o) + (o.pix_desconto ? ' · -' + o.pix_desconto + '% no Pix' : '') + (o.valida_ate ? ' · até ' + dataBr(o.valida_ate) : '') + (o.pagamento ? ' · ' + esc(o.pagamento) : '') + (o.quantidade ? ' · ' + o.quantidade + ' unid.' : '') + (o.relampago_inicio ? ' · relâmpago ' + dia(o.relampago_inicio) + ' ' + hhmm(o.relampago_inicio) + '–' + hhmm(o.relampago_fim) : '') + '</span>' + (o.motivo ? '<span class="muted"><b>Por quê:</b> ' + esc(o.motivo) + '</span>' : '') + '</div>' +
+        '<button class="link" type="button" data-lhist="' + o.id + '" data-nome="' + esc(o.produto) + '">Histórico</button><button class="btn sm" type="button" data-lap="' + o.id + '">Aprovar</button><button class="btn sm ghost" type="button" data-lrec="' + o.id + '">Recusar</button></div>'; }).join('') : '<p class="muted" style="margin:0">Nada aguardando.</p>') + '</div>' +
+    '<div class="card" id="lqAvisos"><h2>Avisos do público</h2>' + (A.avisos.length ? A.avisos.map(function (a) {
+      return '<div class="pend"><div class="who"><b>' + esc(a.produto) + ' · ' + esc(a.loja) + '</b><span class="muted">' + (a.preco_antes != null ? brl(a.preco_antes) + ' → ' : '') + (a.preco != null ? brl(a.preco) : 'sob orçamento') + ' · ' + dia(a.em) + ' ' + hhmm(a.em) + '</span><span>"' + esc(a.texto) + '"</span></div>' +
+        '<button class="link" type="button" data-lhist="' + a.oferta + '" data-nome="' + esc(a.produto) + '">Histórico</button>' + (a.situacao === 'aprovada' ? '<button class="btn sm ghost" type="button" data-lret="' + a.oferta + '">Retirar oferta</button>' : '') + '<button class="link" type="button" data-lavr="' + a.id + '">Ignorar</button></div>'; }).join('') : '<p class="muted" style="margin:0">Nenhum aviso.</p>') + '</div>' +
+    '<div class="card stack" id="lqAjustes"><div class="headrow"><h2 style="margin-bottom:0">Ajustes da campanha</h2><span class="tag ' + (c.publica ? 'a">Vitrine aberta ao público' : 'p">Vitrine fechada (só prévia)') + '</span><a class="btn sm ghost" href="' + BASE + '/liquida/" target="_blank" rel="noopener" style="text-decoration:none">Abrir a vitrine</a></div>' +
     '<form class="stack" id="lqf" style="gap:12px" novalidate><label class="f" for="lqn">Nome da campanha<input type="text" id="lqn" value="' + esc(c.nome) + '"></label>' +
     '<div class="frow"><label class="f" for="lq1">Primeiro dia<input type="date" id="lq1" value="' + esc(c.d1) + '"></label><label class="f" for="lq2">Último dia<input type="date" id="lq2" value="' + esc(c.d2) + '"></label></div>' +
     '<label class="f" for="lqm">Mínimo de ofertas por loja<input type="text" id="lqm" inputmode="numeric" value="' + c.min_ofertas + '"></label>' +
     '<label class="chk" for="lqp"><input type="checkbox" id="lqp"' + (c.publica ? ' checked' : '') + '><span><b>Vitrine aberta ao público</b> · desligado, só você vê a prévia</span></label>' +
     '<label class="chk" for="lqt"><input type="checkbox" id="lqt"' + (c.todas_lojas ? ' checked' : '') + '><span><b>Todas as lojas ativas podem cadastrar ofertas</b> · desligado, só as liberadas para teste</span></label>' +
     '<div class="err" id="lqErr" role="alert"></div><button class="btn sm" type="submit" style="align-self:flex-start">Salvar ajustes</button></form></div>' +
-    '<div class="tiles"><div class="tile"><b>' + t.aprovadas + '</b><span>ofertas na vitrine</span></div><div class="tile"><b>' + t.pendentes + '</b><span>em conferência</span></div><div class="tile"><b>' + t.lojas + '</b><span>lojas com ofertas</span></div><div class="tile"><b>' + t.ver + '</b><span>visualizações</span></div><div class="tile"><b>' + t.whatsapp + '</b><span>cliques no WhatsApp</span></div><div class="tile"><b>' + t.rota + '</b><span>cliques em Como chegar</span></div></div>' +
-    (ehPlataforma() ? '<div id="igBox"></div>' : '') +       /* pedidos de post das lojas: no alto, para não passarem despercebidos */
-    '<div id="admRes"></div><div id="admArq"></div><div id="admVen"></div><div id="admOri"></div>' +
-    '<div class="card"><h2>Em conferência</h2><p class="muted">Só as exceções: desconto acima de 80%, texto com telefone, link ou pedido de pagamento adiantado, loja com recusa recente, oferta recusada editada e oferta suspensa por 3 avisos de clientes. O resto entra direto na vitrine.</p>' + (A.pendentes.length ? A.pendentes.map(function (o) {
-      return '<div class="pend liq-item">' + ofFoto(o, 'ofmini') + '<div class="who"><b>' + esc(o.produto) + (o.destaque ? ' <span class="tag p">Destaque</span>' : '') + (o.tipo === 'servico' ? ' <span class="tag">Serviço</span>' : '') + '</b><span class="muted">' + esc(o.loja.nome) + ' · ' + esc(o.segmento) + '</span><span class="muted">' + precoTexto(o) + (o.pix_desconto ? ' · -' + o.pix_desconto + '% no Pix' : '') + (o.valida_ate ? ' · até ' + dataBr(o.valida_ate) : '') + (o.pagamento ? ' · ' + esc(o.pagamento) : '') + (o.quantidade ? ' · ' + o.quantidade + ' unid.' : '') + (o.relampago_inicio ? ' · relâmpago ' + dia(o.relampago_inicio) + ' ' + hhmm(o.relampago_inicio) + '–' + hhmm(o.relampago_fim) : '') + '</span>' + (o.motivo ? '<span class="muted"><b>Por quê:</b> ' + esc(o.motivo) + '</span>' : '') + '</div>' +
-        '<button class="link" type="button" data-lhist="' + o.id + '" data-nome="' + esc(o.produto) + '">Histórico</button><button class="btn sm" type="button" data-lap="' + o.id + '">Aprovar</button><button class="btn sm ghost" type="button" data-lrec="' + o.id + '">Recusar</button></div>'; }).join('') : '<p class="muted" style="margin:0">Nada aguardando.</p>') + '</div>' +
-    '<div class="card"><h2>Avisos do público</h2>' + (A.avisos.length ? A.avisos.map(function (a) {
-      return '<div class="pend"><div class="who"><b>' + esc(a.produto) + ' · ' + esc(a.loja) + '</b><span class="muted">' + (a.preco_antes != null ? brl(a.preco_antes) + ' → ' : '') + (a.preco != null ? brl(a.preco) : 'sob orçamento') + ' · ' + dia(a.em) + ' ' + hhmm(a.em) + '</span><span>"' + esc(a.texto) + '"</span></div>' +
-        '<button class="link" type="button" data-lhist="' + a.oferta + '" data-nome="' + esc(a.produto) + '">Histórico</button>' + (a.situacao === 'aprovada' ? '<button class="btn sm ghost" type="button" data-lret="' + a.oferta + '">Retirar oferta</button>' : '') + '<button class="link" type="button" data-lavr="' + a.id + '">Ignorar</button></div>'; }).join('') : '<p class="muted" style="margin:0">Nenhum aviso.</p>') + '</div>' +
-    '<div class="card"><div class="headrow" style="margin-bottom:8px"><h2 style="margin-bottom:0">Lojas</h2><button class="btn sm ghost" type="button" id="lqCsv">Baixar CSV</button></div><p class="muted">Libere para teste as lojas que vão cadastrar antes da abertura geral.</p><div class="tw"><table><thead><tr><th>Loja</th><th class="n">Na vitrine</th><th class="n">Em conferência</th><th class="n">Visualizações</th><th class="n">WhatsApp</th><th class="n">Como chegar</th><th>Teste</th></tr></thead><tbody>' +
-    A.lojas.map(function (l) { return '<tr><td>' + esc(l.nome) + (l.compromisso ? '' : ' <span class="tag d" title="A loja ainda não aceitou o compromisso da vitrine">sem compromisso</span>') + '</td><td class="n">' + l.aprovadas + '</td><td class="n">' + l.pendentes + '</td><td class="n">' + l.ver + '</td><td class="n">' + l.whatsapp + '</td><td class="n">' + l.rota + '</td><td><button class="btn sm ' + (l.teste ? 'ghost' : '') + '" type="button" data-lteste="' + l.id + '" data-on="' + (l.teste ? 0 : 1) + '">' + (l.teste ? 'Tirar liberação' : 'Liberar teste') + '</button> <button class="btn sm ghost" type="button" data-lqcad="' + l.id + '" data-nome="' + esc(l.nome) + '" data-ok="' + (l.compromisso ? 1 : 0) + '">Cadastrar oferta</button> <button class="link" type="button" data-lhistl="' + l.id + '" data-nome="' + esc(l.nome) + '">Histórico</button></td></tr>'; }).join('') + '</tbody></table></div><p class="muted" style="margin:8px 0 0">Cadastrar oferta: para a loja que mandou fotos e preços pelo WhatsApp. A oferta entra no nome da loja, e só depois que a loja aceitar o compromisso da vitrine no painel dela. Histórico: tudo o que a loja criou, alterou e removeu, com data e hora.</p></div>' +
-    '<div class="card"><h2>Na vitrine</h2>' + (A.aprovadas.length ? A.aprovadas.map(function (o) {
+    '<div class="card" id="lqGesLojas"><h2>Lojas</h2><p class="muted">Libere para teste as lojas que vão cadastrar antes da abertura geral.</p><div class="tw"><table><thead><tr><th>Loja</th><th class="n">Na vitrine</th><th class="n">Em conferência</th><th></th></tr></thead><tbody>' +
+    A.lojas.map(function (l) { return '<tr><td>' + esc(l.nome) + (l.compromisso ? '' : ' <span class="tag d" title="A loja ainda não aceitou o compromisso da vitrine">sem compromisso</span>') + '</td><td class="n">' + l.aprovadas + '</td><td class="n">' + l.pendentes + '</td><td><button class="btn sm ' + (l.teste ? 'ghost' : '') + '" type="button" data-lteste="' + l.id + '" data-on="' + (l.teste ? 0 : 1) + '">' + (l.teste ? 'Tirar liberação' : 'Liberar teste') + '</button> <button class="btn sm ghost" type="button" data-lqcad="' + l.id + '" data-nome="' + esc(l.nome) + '" data-ok="' + (l.compromisso ? 1 : 0) + '">Cadastrar oferta</button> <button class="link" type="button" data-lhistl="' + l.id + '" data-nome="' + esc(l.nome) + '">Histórico</button></td></tr>'; }).join('') + '</tbody></table></div><p class="muted" style="margin:8px 0 0">Cadastrar oferta: para a loja que mandou fotos e preços pelo WhatsApp. A oferta entra no nome da loja, e só depois que a loja aceitar o compromisso da vitrine no painel dela. Histórico: tudo o que a loja criou, alterou e removeu, com data e hora.</p></div>' +
+    '<div class="card" id="lqNaVitrine"><h2>Na vitrine</h2>' + (A.aprovadas.length ? A.aprovadas.map(function (o) {
       return '<div class="pend liq-item">' + ofFoto(o, 'ofmini') + '<div class="who"><b>' + esc(o.produto) + '</b><span class="muted">' + esc(o.loja.nome) + ' · ' + precoTexto(o) + (o.vencida ? ' · vencida' : '') + ' · ' + o.ver + (o.ver === 1 ? ' visualização · ' : ' visualizações · ') + o.whatsapp + ' WhatsApp</span></div>' + (ehPlataforma() ? '<button class="btn sm" type="button" data-lig="' + o.id + '"' + (ui.ig ? '' : ' hidden') + '>Instagram</button>' : '') + '<button class="btn sm ghost" type="button" data-lret="' + o.id + '">Retirar</button></div>'; }).join('') : '<p class="muted" style="margin:0">Nenhuma oferta aprovada ainda.</p>') + '</div>' +
-
-    (AMB_TESTES ? '<div class="card stack"><h2 style="margin-bottom:0">Limpeza (só no ambiente de testes)</h2><p class="muted" style="margin:0">Apaga todas as ofertas, fotos, avisos e contagens da Liquida. Não mexe no Circuito. Não pode ser desfeito.</p><button class="btn sm ghost" type="button" id="lqZ" style="align-self:flex-start">Apagar todas as ofertas</button></div>' : '') + '</div>';
-  $('out').onclick = sair; ligaAdmAbas();
+    (AMB_TESTES && ehPlataforma() ? '<div class="card stack" id="lqLimpeza"><h2 style="margin-bottom:0">Limpeza (só no ambiente de testes)</h2><p class="muted" style="margin:0">Para recomeçar um teste do zero. Não mexe no Circuito. Não pode ser desfeito.</p>' +
+      '<div class="btns"><button class="btn sm ghost" type="button" id="lqZ">Apagar todas as ofertas</button><button class="btn sm ghost" type="button" id="admVenZ">Apagar os registros de venda</button></div></div>' : '');
+}
+function rLiqAdm() {
+  if (!ui.liqA) {
+    ui.liqX = null;
+    if (!ui.liqACarregando) {
+      ui.liqACarregando = true;
+      rpc('adm_liquida').then(function (r) { ui.liqACarregando = false; ui.liqA = r; ui.liqK = null; ui.liqN = r.pendentes.length + r.avisos.length; if (ui.admAba === 'liquida') rLiqAdm(); })
+        .catch(function (x) { ui.liqACarregando = false; toast(x.message, 'bad'); });
+    }
+  }
+  var A = ui.liqA, parte = liqParte(), head = '<div class="stack"><div class="headrow"><h2>Administração da Liquida</h2><span class="pill">Organizador</span><button class="link" type="button" id="out">Sair</button></div>' + admAbas('liquida');
+  if (!A) { view.innerHTML = head + '<p class="spin">Carregando…</p></div>'; $('out').onclick = sair; ligaAdmAbas(); return; }
+  ui.liqParte = parte;      /* a parte aberta fica valendo até a pessoa trocar: salvar os ajustes não muda de tela */
   var each = function (sel, fn) { Array.prototype.forEach.call(view.querySelectorAll(sel), fn); };
   var recarrega = function (msg) { return function () { if (msg) toast(msg, 'ok'); ui.liqA = null; rLiqAdm(); }; };
   var falha = function (x) { toast(x.message, 'bad'); };
+  if (parte === 'res') {
+    /* Resultados: as quatro consultas são pedidas uma vez por visita e a tela é montada de uma vez, quando todas respondem. A que o banco não tem volta vazia. */
+    var X = ui.liqX || (ui.liqX = {}), nada = function () { return null; };
+    if (!X.p) X.p = Promise.all([rpc('adm_reservas').catch(nada), rpc('adm_vendas').catch(nada), rpc('adm_origens').catch(nada), rpc('adm_reservas_arquivo').catch(nada)]);
+    view.innerHTML = head + '<div class="stack" id="lqRes">' + (X.v ? '' : '<p class="spin">Carregando…</p>') + '</div></div>';
+    $('out').onclick = sair; ligaAdmAbas();
+    if (ehPlataforma()) igCarrega();      /* aqui só para a conta da aba Gestão: os pedidos de post das lojas */
+    var pinta = function (v) {
+      var el = $('lqRes'); if (!el || ui.liqX !== X || ui.liqA !== A || liqParte() !== 'res') return;
+      var R = v[0], M = v[1], O = v[2], Q = v[3];
+      el.innerHTML = liqResHtml(A, R, M, O, Q);
+      Array.prototype.forEach.call(el.querySelectorAll('[data-ir]'), function (b) { b.onclick = function () { admIr(b.dataset.ir); }; });
+      if ($('lqCsv')) $('lqCsv').onclick = function () { var dec = function (n) { return Number(n).toFixed(2).replace('.', ','); };
+        csv('liquida-resultado-por-loja', [['Loja', 'Ofertas na vitrine', 'Visualizações', 'WhatsApp', 'Como chegar', 'Reservas', 'Retiradas', 'Sem resposta da loja', 'Recusadas pela loja', 'Cliente não veio', 'Vendas informadas', 'Unidades', 'Vendas informadas (R$)', 'Reservas retiradas (R$)', 'Movimentado (R$)']].concat(liqPorLoja(A, R, M).map(function (l) {
+          return [l.nome, l.ofertas, l.ver, l.whatsapp, l.rota, l.reservas, l.retiradas, l.sem_resposta, l.recusadas, l.nao_veio, l.registros, l.unidades, dec(l.vendas), dec(l.retirado), dec(l.total)]; }))); };
+      if ($('arqCsv')) $('arqCsv').onclick = function () { var DES = { comprada: 'Comprada', cancelada: 'Cancelada pelo cliente', nao_retirada: 'Não retirada', recusada: 'A loja não tinha', sem_resposta: 'Sem resposta da loja' };
+        csv('arquivo-de-reservas', [['Reserva', 'Loja', 'Produto', 'Quantidade', 'Preço unitário', 'Valor', 'Pedida em', 'Encerrada em', 'Desfecho']].concat(Q.reservas.map(function (r) {
+          return [r.codigo, r.loja, r.produto, r.quantidade, r.preco != null ? Number(r.preco).toFixed(2).replace('.', ',') : '', r.preco != null ? Number(r.valor).toFixed(2).replace('.', ',') : '', dia(r.em) + ' ' + hhmm(r.em), r.fim ? dia(r.fim) + ' ' + hhmm(r.fim) : '', DES[r.desfecho] || r.desfecho]; }))); };
+      var base = (cfg.site || location.origin) + BASE + '/liquida/?via=';
+      Array.prototype.forEach.call(el.querySelectorAll('[data-via]'), function (b) { b.onclick = function () {
+        var url = base + b.dataset.via, ok = function () { toast('Link copiado.', 'ok'); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok).catch(function () { prompt('Copie o link:', url); });
+        else prompt('Copie o link:', url);
+      }; });
+      limitarLinhas(12);
+    };
+    if (X.v) pinta(X.v); else X.p.then(function (v) { X.v = v; pinta(v); });
+    return;
+  }
+  /* Gestão */
+  view.innerHTML = head + liqGesHtml(A) + '</div>';
+  $('out').onclick = sair; ligaAdmAbas();
+  if (ehPlataforma()) igCarrega();
   $('lqf').addEventListener('submit', function (e) { e.preventDefault(); var m = parseInt($('lqm').value, 10);
     rpc('adm_liquida_salvar', { p_nome: $('lqn').value.trim(), p_d1: $('lq1').value || null, p_d2: $('lq2').value || null, p_publica: $('lqp').checked, p_todas: $('lqt').checked, p_min: isNaN(m) ? null : m })
       .then(recarrega('Ajustes salvos.')).catch(function (x) { $('lqErr').textContent = x.message; }); });
@@ -4772,70 +4949,14 @@ function rLiqAdm() {
   each('[data-lrec]', function (b) { b.onclick = function () { motivo(+b.dataset.lrec, 'recusada', 'Recusar oferta'); }; });
   each('[data-lret]', function (b) { b.onclick = function () { motivo(+b.dataset.lret, 'retirada', 'Retirar da vitrine'); }; });
   each('[data-lig]', function (b) { b.onclick = function () { abrirInstagram(+b.dataset.lig); }; });
-  if (ehPlataforma()) igCarrega();
   each('[data-lavr]', function (b) { b.onclick = function () { b.disabled = true; rpc('adm_aviso_resolver', { p_id: +b.dataset.lavr }).then(recarrega('Aviso arquivado.')).catch(falha); }; });
-  rpc('adm_reservas').then(function (R) {
-    var el = $('admRes'); if (!el) return;
-    el.innerHTML = '<div class="card"><h2>Reservas</h2><p class="muted">O cliente reserva pela vitrine e paga na loja. "Retiradas" são as vendas que a loja confirmou.</p>' +
-      '<div class="tiles"><div class="tile"><b>' + R.total + '</b><span>reservas feitas</span></div><div class="tile"><b>' + R.retiradas + '</b><span>retiradas</span></div><div class="tile"><b>' + reais(R.valor_retirado) + '</b><span>em vendas retiradas</span></div>' +
-      '<div class="tile"><b>' + R.aguardando + '</b><span>aguardando a loja</span></div><div class="tile"><b>' + R.confirmadas + '</b><span>separadas, a retirar</span></div><div class="tile"><b>' + R.sem_resposta + '</b><span>sem resposta da loja</span></div></div>' +
-      (R.lojas.length ? '<div class="tw rol" style="margin-top:12px"><table><thead><tr><th>Loja</th><th class="n">Reservas</th><th class="n">Retiradas</th><th class="n">Valor</th><th class="n">Sem resposta</th><th class="n">Recusadas</th><th class="n">Cliente não veio</th></tr></thead><tbody>' +
-        R.lojas.map(function (l) { return '<tr><td>' + esc(l.nome) + '</td><td class="n">' + l.total + '</td><td class="n">' + l.retiradas + '</td><td class="n">' + reais(l.valor) + '</td><td class="n">' + l.sem_resposta + '</td><td class="n">' + l.recusadas + '</td><td class="n">' + l.nao_veio + '</td></tr>'; }).join('') + '</tbody></table></div>' : '') + '</div>';
-  }).catch(function () {});
-  /* Arquivo de reservas: toda reserva encerrada, com o desfecho, sem nome nem WhatsApp do cliente. Só aparece com o script 50 no banco. */
-  rpc('adm_reservas_arquivo').then(function (Q) {
-    var el = $('admArq'); if (!el) return;
-    var DES = { comprada: ['a', 'Comprada'], cancelada: ['d', 'Cancelada pelo cliente'], nao_retirada: ['d', 'Não retirada'], recusada: ['d', 'A loja não tinha'], sem_resposta: ['d', 'Sem resposta da loja'] };
-    var d = function (k) { return Q.desfechos[k] || { n: 0, unidades: 0, valor: 0 }; }, rs = Q.reservas || [];
-    el.innerHTML = '<div class="card"><div class="headrow" style="margin-bottom:8px"><h2 style="margin-bottom:0">Arquivo de reservas</h2>' + (rs.length ? '<button class="btn sm ghost" type="button" id="arqCsv">Baixar CSV</button>' : '') + '</div>' +
-      '<p class="muted">Toda reserva encerrada fica guardada, com o desfecho. O arquivo não traz nome nem WhatsApp do cliente.</p>' +
-      '<div class="tiles din"><div class="tile"><b>' + reais(d('comprada').valor) + '</b><span>em ' + d('comprada').n + (d('comprada').n === 1 ? ' comprada' : ' compradas') + '</span></div>' +
-      '<div class="tile"><b>' + d('cancelada').n + '</b><span>' + (d('cancelada').n === 1 ? 'cancelada pelo cliente' : 'canceladas pelo cliente') + ' · ' + reais(d('cancelada').valor) + '</span></div>' +
-      '<div class="tile"><b>' + d('nao_retirada').n + '</b><span>' + (d('nao_retirada').n === 1 ? 'não retirada' : 'não retiradas') + ' · ' + reais(d('nao_retirada').valor) + '</span></div>' +
-      '<div class="tile"><b>' + d('recusada').n + '</b><span>a loja não tinha · ' + reais(d('recusada').valor) + '</span></div>' +
-      '<div class="tile"><b>' + d('sem_resposta').n + '</b><span>sem resposta da loja · ' + reais(d('sem_resposta').valor) + '</span></div></div>' +
-      (rs.length ? '<details class="recant" style="margin-top:12px"><summary>Ver as reservas encerradas (' + rs.length + ')</summary>' + rs.slice(0, 100).map(function (r) { var t = DES[r.desfecho] || ['p', r.desfecho];
-        return '<div class="pend"><div class="who"><b style="font-size:15px">' + (r.quantidade > 1 ? r.quantidade + ' x ' : '') + esc(r.produto) + (r.preco != null ? ' · ' + brl(r.valor) : '') + '</b><span class="muted">' + esc(r.loja) + ' · pedida em ' + dia(r.em) + ' ' + hhmm(r.em) + (r.fim ? ' · encerrada em ' + dia(r.fim) + ' ' + hhmm(r.fim) : '') + ' · nº ' + esc(r.codigo) + '</span></div><span class="tag ' + t[0] + '">' + t[1] + '</span></div>'; }).join('') +
-        (rs.length > 100 ? '<p class="muted" style="margin:8px 0 0">Mostrando as 100 mais recentes. O CSV traz todas.</p>' : '') + '</details>'
-        : '<p class="muted" style="margin:12px 0 0">Nenhuma reserva encerrada ainda.</p>') + '</div>';
-    if ($('arqCsv')) $('arqCsv').onclick = function () { csv('arquivo-de-reservas', [['Reserva', 'Loja', 'Produto', 'Quantidade', 'Preço unitário', 'Valor', 'Pedida em', 'Encerrada em', 'Desfecho']].concat(rs.map(function (r) {
-      return [r.codigo, r.loja, r.produto, r.quantidade, r.preco != null ? Number(r.preco).toFixed(2).replace('.', ',') : '', r.preco != null ? Number(r.valor).toFixed(2).replace('.', ',') : '', dia(r.em) + ' ' + hhmm(r.em), r.fim ? dia(r.fim) + ' ' + hhmm(r.fim) : '', (DES[r.desfecho] || ['', r.desfecho])[1]]; }))); };
-  }).catch(function () {});
-  /* De onde vêm as visitas: um link marcado por canal de divulgação e o total de chegadas por cada um. Só aparece com o script 77 no banco. */
-  rpc('adm_origens').then(function (O) {
-    var el = $('admOri'); if (!el) return;
-    var base = (cfg.site || location.origin) + BASE + '/liquida/?via=', por = {};
-    (O.canais || []).forEach(function (x) { por[x.origem] = x; });
-    el.innerHTML = '<div class="card"><h2>De onde vêm as visitas</h2><p class="muted">Use em cada canal o link dele: Instagram, WhatsApp do Circuito, divulgação das lojas, QR Code e cartazes, telão e Facebook. Quem chega pelo link é contado uma vez por dia, por aparelho. O sistema guarda só o total por canal, sem nenhum dado de quem chegou. Quem entra sem link marcado não aparece aqui.</p>' +
-      '<div class="tw" style="margin-top:12px"><table class="orit"><thead><tr><th>Canal</th><th>Link</th><th class="n">Hoje</th><th class="n">7 dias</th><th class="n">Total</th></tr></thead><tbody>' +
-      VIAS.map(function (v) { var x = por[v[0]] || {}; return '<tr><td>' + v[1] + '</td><td><button class="link" type="button" data-via="' + v[0] + '" style="padding:0">Copiar</button></td><td class="n">' + (x.hoje || 0) + '</td><td class="n">' + (x.semana || 0) + '</td><td class="n"><b>' + (x.total || 0) + '</b></td></tr>'; }).join('') +
-      '</tbody></table></div><p class="muted" style="margin:12px 0 0">' + (O.total ? O.total + (O.total === 1 ? ' chegada contada' : ' chegadas contadas') + ' desde ' + dataBr(O.desde) + '.' : 'Nenhuma chegada contada ainda.') + ' A mesma marca funciona no endereço do passaporte: é só terminar o link com <b>?via=</b> e o código do canal.</p></div>';
-    Array.prototype.forEach.call(el.querySelectorAll('[data-via]'), function (b) { b.onclick = function () {
-      var url = base + b.dataset.via, ok = function () { toast('Link copiado.', 'ok'); };
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok).catch(function () { prompt('Copie o link:', url); });
-      else prompt('Copie o link:', url);
-    }; });
-  }).catch(function () {});
-  /* Movimento da vitrine: vendas informadas pelas lojas ("Vendi") + reservas retiradas. Só aparece com o script 49 no banco. */
-  rpc('adm_vendas').then(function (M) {
-    var el = $('admVen'); if (!el) return;
-    el.innerHTML = '<div class="card"><h2>Movimento da vitrine</h2><p class="muted">Soma das vendas que as lojas informaram no botão "Vendi" com as reservas retiradas. São valores declarados pelas lojas, sem conferência com o caixa.</p>' +
-      '<div class="tiles din"><div class="tile"><b>' + reais(Number(M.valor) + Number(M.reservas)) + '</b><span>movimentado no total</span></div><div class="tile"><b>' + reais(M.valor) + '</b><span>em vendas informadas</span></div><div class="tile"><b>' + reais(M.reservas) + '</b><span>em reservas retiradas</span></div>' +
-      '<div class="tile"><b>' + M.unidades + '</b><span>' + (M.unidades === 1 ? 'unidade' : 'unidades') + ' em ' + M.registros + (M.registros === 1 ? ' registro' : ' registros') + '</span></div><div class="tile"><b>' + reais(M.hoje) + '</b><span>informado hoje</span></div><div class="tile"><b>' + reais(M.semana) + '</b><span>informado em 7 dias</span></div></div>' +
-      (M.lojas.length ? '<div class="tw rol" style="margin-top:12px"><table><thead><tr><th>Loja</th><th class="n">Registros</th><th class="n">Unidades</th><th class="n">Vendas informadas</th><th class="n">Reservas retiradas</th><th class="n">Total</th></tr></thead><tbody>' +
-        M.lojas.map(function (l) { return '<tr><td>' + esc(l.nome) + '</td><td class="n">' + l.registros + '</td><td class="n">' + l.unidades + '</td><td class="n">' + reais(l.valor) + '</td><td class="n">' + reais(l.reservas) + '</td><td class="n"><b>' + reais(l.total) + '</b></td></tr>'; }).join('') + '</tbody></table></div>' : '') +
-      (M.recentes.length ? '<h3 style="margin:16px 0 0;font-size:16px">Últimos registros</h3>' + M.recentes.map(function (r) { return '<div class="pend"><div class="who"><b style="font-size:15px">' + esc(r.produto) + ' · ' + r.quantidade + ' un. · ' + brl(r.valor) + '</b><span class="muted">' + esc(r.loja) + ' · ' + dia(r.em) + ' ' + hhmm(r.em) + '</span></div></div>'; }).join('') : '') +
-      (M.registros && AMB_TESTES ? '<p style="margin:12px 0 0"><button class="link" type="button" id="admVenZ">Apagar os registros de venda (testes)</button></p>' : '') + '</div>';
-    var vzArm = false;
-    if ($('admVenZ')) $('admVenZ').onclick = function () { if (!vzArm) { vzArm = true; $('admVenZ').textContent = 'Confirmar: apagar todos os registros de venda'; return; } $('admVenZ').disabled = true; rpc('adm_vendas_zerar').then(recarrega('Registros de venda apagados.')).catch(falha); };
-  }).catch(function () {});
   each('[data-lqcad]', function (b) { b.onclick = function () { if (b.dataset.ok !== '1') { toast('Esta loja ainda não aceitou o compromisso da vitrine. Peça para ela entrar no painel da loja e clicar em Nova oferta.', 'bad'); return; } cadastroAssistido(b.dataset.lqcad, b.dataset.nome); }; });
   each('[data-lhist]', function (b) { b.onclick = function () { abrirHistorico({ p_oferta: +b.dataset.lhist }, b.dataset.nome); }; });
   each('[data-lhistl]', function (b) { b.onclick = function () { abrirHistorico({ p_loja: b.dataset.lhistl }, b.dataset.nome); }; });
   each('[data-lteste]', function (b) { b.onclick = function () { b.disabled = true; rpc('adm_loja_liquida', { p_loja: b.dataset.lteste, p_on: b.dataset.on === '1' }).then(recarrega(b.dataset.on === '1' ? 'Loja liberada para cadastrar ofertas.' : 'Liberação retirada.')).catch(falha); }; });
-  $('lqCsv').onclick = function () { csv('liquida-lojas', [['Loja', 'Na vitrine', 'Em conferência', 'Visualizações', 'WhatsApp', 'Como chegar', 'Liberada para teste']].concat(A.lojas.map(function (l) { return [l.nome, l.aprovadas, l.pendentes, l.ver, l.whatsapp, l.rota, l.teste ? 'sim' : 'não']; }))); };
-  var zArm = false;
+  var zArm = false, vzArm = false;
   if ($('lqZ')) $('lqZ').onclick = function () { if (!zArm) { zArm = true; $('lqZ').textContent = 'Confirmar: apagar todas as ofertas'; return; } $('lqZ').disabled = true; rpc('adm_liquida_zerar').then(recarrega('Ofertas apagadas.')).catch(falha); };
+  if ($('admVenZ')) $('admVenZ').onclick = function () { if (!vzArm) { vzArm = true; $('admVenZ').textContent = 'Confirmar: apagar todos os registros de venda'; return; } $('admVenZ').disabled = true; rpc('adm_vendas_zerar').then(recarrega('Registros de venda apagados.')).catch(falha); };
 }
 
 /* ---------- partida ---------- */

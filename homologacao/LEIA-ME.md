@@ -46,3 +46,16 @@ Depois de montar, me mande a **URL** e a **Publishable key** do projeto de teste
 As partes 1 a 4 são os mesmos scripts do banco real (do 1 ao 60), na ordem em que foram testados, com os dados fictícios de demonstração. A única diferença: no script 30 fica de fora a limpeza que foi feita para o Natal real.
 
 Se no banco real você rodou o `51-desfazer-voltar-para-5-minutos.sql`, rode-o também na homologação, para os dois ficarem iguais.
+
+---
+
+## Scripts que são só da homologação
+
+Nunca rodam no banco real. Cada um confere isso antes e para sozinho se estiver no lugar errado.
+
+| Arquivo | Para que serve |
+|---|---|
+| `marcar-ambiente-de-testes.sql` | Marca este banco como de testes: é o que deixa as limpezas funcionarem aqui. |
+| `teste-entidade-ficticia.sql` | Cria uma entidade fictícia para testar o painel da entidade. |
+| `demonstracao-lab-fecomercio.sql` | Cria a "Cidade Exemplo" (`/exemplo/`), usada na demonstração para o Lab Fecomércio. |
+| `demonstracao-liquida.sql` | Enche a Liquida de São Borja com ofertas, visitas, reservas e vendas de exemplo, para ver a tela de Resultados com números. Rode depois do script 78. |

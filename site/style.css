@@ -880,3 +880,13 @@ form.slcfg input[type=number]{padding:11px 12px;border:1.5px solid var(--line);b
 
 /* De onde vêm as visitas (aba Liquida): cinco colunas que cabem no celular */
 table.orit th, table.orit td { padding-left: 6px; padding-right: 6px; }
+
+/* Liquida no painel: cartão do Início e, em Resultados, uma barra por etapa (do interesse à venda) */
+.card.liqcard{border-left:6px solid var(--pine)}
+.tile.din b{font-size:22px;line-height:35px;overflow-wrap:anywhere}      /* valor em reais num quadro comum: letra menor para caber, na mesma altura dos vizinhos */
+.liqfun{display:grid;gap:14px}
+.liqfun .lf{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:baseline}
+.liqfun .lf span{font-weight:700}
+.liqfun .lf b{font-family:var(--display);font-weight:900;font-size:22px;font-variant-numeric:tabular-nums;line-height:1.1}
+.liqfun .lf .slbar,.liqfun .lf small{grid-column:1/-1}
+.liqfun .lf small{color:var(--soft);font-size:13px}
