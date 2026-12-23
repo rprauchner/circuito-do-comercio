@@ -2117,7 +2117,6 @@ function rAdm() {
   var sit = { pendente: ['p', 'Aguardando aprovação'], ativa: ['a', 'Ativa'], desativada: ['d', 'Desativada'] };
   view.innerHTML = '<div class="stack"><div class="headrow"><h2>Administração do Circuito</h2><span class="pill">Organizador</span><button class="link" type="button" id="out">Sair</button></div>' + admAbas('painel') +
     (t.lojas_pendentes ? '<div class="wait" data-sec="lojas"><div><b>' + t.lojas_pendentes + (t.lojas_pendentes === 1 ? ' loja aguardando' : ' lojas aguardando') + ' sua aprovação.</b><br><span class="muted">Veja na tabela abaixo.</span></div></div>' : '') +
-    '<div class="card naobox" data-sec="inicio" id="naBox" hidden></div>' +
     '<div class="grid2" data-sec="inicio"><div class="card admat" id="admAt">' + admAtencao() + '</div>' +
       '<div class="card stack"><div class="headrow"><h2 style="font-size:20px;margin-bottom:0">' + esc(e.nome) + '</h2><span class="pill ' + (e.aberta ? 'pine' : 'o') + '">' + (e.aberta ? 'Carimbos liberados' : 'Carimbos bloqueados') + '</span></div>' +
       '<p class="muted" style="margin:0">' + ({ fechado: 'Ninguém carimba. Clientes e lojas podem se cadastrar antes do evento.', auto: 'Abre e fecha sozinho: só carimba ' + edDays(e) + ' (horário de Brasília).', aberto: 'Carimbos liberados até você bloquear, mesmo fora das datas.' }[e.modo]) + '</p>' +
@@ -2134,7 +2133,9 @@ function rAdm() {
     '<label class="f" for="nn">Nome da edição<input type="text" id="nn" placeholder="Ex.: Dia das Mães 2027"></label><div class="frow"><label class="f" for="n1">Primeiro dia<input type="date" id="n1"></label><label class="f" for="n2">Último dia<input type="date" id="n2"></label></div>' +
     '<div class="err" id="nErr" role="alert"></div><button class="btn hot" type="button" id="nGo">Encerrar a atual e criar nova edição</button></div></div>' +
     regrasCardHtml(e, t) +
-    '<div class="stack" data-sec="inicio" id="modOferta" hidden></div>' +
+    '<div class="stack opsec" data-sec="inicio" id="opSec" hidden><div><h2 style="margin-bottom:4px">Oportunidades disponíveis</h2><p class="muted" style="margin:0">O que a entidade pode aproveitar agora, a partir dos dados do Circuito.</p></div>' +
+      '<div class="card naobox" data-sec="inicio" id="naBox" hidden></div>' +
+      '<div class="stack" data-sec="inicio" id="modOferta" hidden></div></div>' +
     '<div class="tiles" data-sec="inicio"><div class="tile"><b>' + t.clientes + '</b><span>clientes cadastrados</span></div><div class="tile"><b>' + t.lojas_ativas + '</b><span>lojas ativas</span></div>' + (regra(e).visita ? '<div class="tile"><b>' + t.carimbos + '</b><span>carimbos</span></div><div class="tile"><b>' + t.compras + '</b><span>compras</span></div>' : '<div class="tile"><b>' + (t.carimbos - t.compras) + '</b><span>visitas registradas</span></div><div class="tile"><b>' + t.compras + '</b><span>carimbos de compra</span></div>') + '<div class="tile"><b>' + t.cupons + '</b><span>cupons</span></div><div class="tile"><b>' + t.leituras + '</b><span>leituras aguardando</span></div></div>' +
     '<div class="card stack" data-sec="experiencias"><h2 style="margin-bottom:0">Experiências das lojas</h2>' +
       '<div class="stack" id="expBox" style="gap:12px"><p class="spin">Carregando…</p></div></div>' +
@@ -2305,7 +2306,7 @@ function modTem(id) { return !!MODS && (MODS.modulos || []).some(function (m) { 
    Só a entidade vê; a plataforma não. "Agora não" esconde até o fim da visita. */
 function modOfertaPinta() {
   var box = $('modOferta'); if (!box) return;
-  var some = function () { box.hidden = true; box.innerHTML = ''; };
+  var some = function () { box.hidden = true; box.innerHTML = ''; opSecPinta(); };
   if (ehPlataforma() || !MODS || ED_VISTA || CIDX.demo) return some();
   var fora = {}; try { fora = JSON.parse(sessionStorage.getItem('cc-mod-depois' + BASE) || '{}'); } catch (e) {}
   var L = (MODS.modulos || []).filter(function (m) { return !m.valendo && m.chamada && !fora[m.id]; });
@@ -2319,7 +2320,7 @@ function modOfertaPinta() {
       '<div class="btns"><a class="btn sm hot" style="text-decoration:none" target="_blank" rel="noopener" data-modquero="' + esc(m.id) + '" href="https://wa.me/' + FAQ_ZAP + '?text=' + encodeURIComponent(msg) + '">' + (venc ? 'Quero renovar' : m.interesse_em ? 'Falar no WhatsApp' : 'Quero saber mais') + '</a>' +
       '<button class="btn sm ghost" type="button" data-moddepois="' + esc(m.id) + '">Agora não</button></div></div>';
   }).join('');
-  box.hidden = false;
+  box.hidden = false; opSecPinta();
   [].forEach.call(box.querySelectorAll('[data-modquero]'), function (a) { a.addEventListener('click', function () {      /* o link abre o WhatsApp; aqui só fica o registro do interesse */
     var id = a.getAttribute('data-modquero'); rpc('adm_modulo_interesse', { p_modulo: id }).then(function () { MODS = null; modCarrega(); }, function () {});
   }); });
@@ -2417,6 +2418,8 @@ function admAssocPinta(forcar) {
   Array.prototype.forEach.call(box.querySelectorAll('[data-asno]'), function (b) { b.onclick = function () { resolve(+b.dataset.asno, 'descartado'); }; });
 }
 /* Tela inicial: lojas que ainda não são associadas, das que mais trouxeram clientes para as demais (script 73). Em banco sem o script, não aparece. */
+/* "Oportunidades disponíveis" no Início: só aparece quando há pelo menos uma oportunidade dentro */
+function opSecPinta() { var s = $('opSec'); if (s) s.hidden = !['naBox', 'modOferta'].some(function (i) { var e = $(i); return e && !e.hidden; }); }
 function admNaPinta(forcar) {
   var box = $('naBox'); if (!box || ED_VISTA) return;
   if (ui.na === undefined || forcar) {
@@ -2425,7 +2428,7 @@ function admNaPinta(forcar) {
     rpc('adm_nao_associadas').then(function (g) { ui.na = g; admNaPinta(); }).catch(function () { ui.na = null; });
     return;
   }
-  var g = ui.na; if (!g || !g.ativas) { box.hidden = true; return; }
+  var g = ui.na; if (!g || !g.ativas) { box.hidden = true; opSecPinta(); return; }
   var ls = g.lojas, com = ls.filter(function (l) { return l.clientes > 0; });
   var zap = function (l) {
     var d = digits(l.contato || ''); if (d.length > 11 && d.indexOf('55') === 0) d = d.slice(2);
@@ -2436,7 +2439,7 @@ function admNaPinta(forcar) {
     return '<a class="btn sm ghost" href="https://wa.me/55' + d + '?text=' + encodeURIComponent(msg) + '" target="_blank" rel="noopener">Convidar pelo WhatsApp</a>';
   };
   var mostra = (com.length ? com : ls).slice(0, 6);
-  box.hidden = false;
+  box.hidden = false; opSecPinta();
   box.innerHTML = '<div class="headrow" style="margin-bottom:6px"><h2 style="margin-bottom:0">Lojas ainda não associadas</h2><span class="pill o">' + ls.length + '</span></div>' +
     (!g.associadas ? '<p class="ofseguro" style="margin:0 0 10px"><span><b>Nenhuma loja está marcada como associada.</b> Marque as associadas em Lojas, em "Segmento e associação", para esta lista ficar certa.</span></p>' : '') +
     '<p style="margin:0 0 10px"><b>' + ls.length + ' de ' + g.ativas + '</b> lojas participantes ainda não são associadas' + (g.entidade === 'a entidade' ? '' : ' (' + esc(g.entidade) + ')') + '.' +
