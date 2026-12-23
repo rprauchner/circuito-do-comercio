@@ -907,3 +907,4 @@ table.orit th, table.orit td { padding-left: 6px; padding-right: 6px; }
 .liqed b{font-family:var(--display);font-weight:900;font-size:18px;line-height:1.2}
 .liqed span{font-size:15px;line-height:1.45}
 .seg button[disabled]{opacity:.45;cursor:not-allowed}
+.pass-foot a.btn{display:block}
