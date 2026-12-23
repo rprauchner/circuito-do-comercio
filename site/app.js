@@ -2367,7 +2367,7 @@ function admClassePinta(forcar) {
     return;
   }
   var g = ui.lcl; if (!g) return;
-  lojaSegPinta();
+  admLojaSegPinta();
   var ativas = g.lojas.filter(function (l) { return l.situacao === 'ativa'; });
   var resumo = function () { return '<b>' + ativas.filter(function (x) { return x.associada; }).length + '</b> de ' + ativas.length + ' lojas ativas marcadas como associadas · <b>' + ativas.filter(function (x) { return !x.segmento; }).length + '</b> sem segmento'; };
   box.hidden = false;
@@ -3488,7 +3488,7 @@ var LOJA_SEG_ICONE = {
 function lojaSegIcone(seg) {
   return '<span class="ljico' + (seg ? '' : ' vazio') + '" title="' + esc(seg || 'Sem segmento') + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" aria-hidden="true">' + (LOJA_SEG_ICONE[seg] || LOJA_SEG_ICONE.Outros) + '</svg></span>';
 }
-function lojaSegPinta() {
+function admLojaSegPinta() {
   var g = ui.lcl; if (!g || !g.lojas) return;
   var m = {}; g.lojas.forEach(function (l) { m[l.id] = l.segmento || ''; });
   Array.prototype.forEach.call(view.querySelectorAll('[data-lseg]'), function (td) { td.innerHTML = lojaSegIcone(m[td.dataset.lseg] || ''); });
