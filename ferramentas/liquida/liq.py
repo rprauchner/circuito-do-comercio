@@ -171,7 +171,7 @@ async def main():
         for k in ('lojas', 'participantes', 'premios', 'indicadores', 'comparativo', 'resultados', 'relatorios', 'datas', 'alertas', 'recados', 'sorteio', 'historico', 'inicio'):
             await pg.evaluate("k => { const b = document.querySelector('#admNav [data-ir=\"' + k + '\"]') || document.querySelector('[data-ir=\"' + k + '\"]'); if (b) b.click(); else window.__semBotao = k; }", k); await pg.wait_for_timeout(600)
         c('outras telas do painel abrem sem erro', er == [], er)
-        c('Início: abas do Início voltam ao normal', (await T(pg, '#admSub')).startswith('Início Alertas'), await T(pg, '#admSub'))
+        c('Início: as abas da Liquida somem ao voltar', 'Resultados' not in (await T(pg, '#admSub')) and 'Gestão' not in (await T(pg, '#admSub')), await T(pg, '#admSub'))      # a entidade não tem mais abas no Início (Alertas é só da plataforma)
         await ctx.close()
         # ---------- celular ----------
         h.sq(D, "update liquida set nome = 'Liquida São Borja 2027' where cidade = 'sao-borja'")
