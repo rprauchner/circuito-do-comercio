@@ -3831,6 +3831,14 @@ function carregarVitrine(mais) {
       render();
     }).catch(function (e) { V.carregando = false; V.erro = e.message; render(); });
 }
+/* No alto da vitrine cabem até 4 ofertas-relâmpago: primeiro uma de cada loja (a que termina antes), depois as demais. O resto abre no botão. */
+var REL_TOPO = 4;
+function relTopo(lista, todas) {
+  if (todas || lista.length <= REL_TOPO) return lista;
+  var visto = {}, a = [], b = [];
+  lista.forEach(function (o) { var k = o.loja && (o.loja.id || o.loja.nome); if (k != null && visto[k]) b.push(o); else { visto[k] = 1; a.push(o); } });
+  return a.concat(b).slice(0, REL_TOPO);
+}
 function rLiquida() {
   var V = ui.v;
   if (!V || (!V.dados && !V.erro)) return carregando();
@@ -3861,7 +3869,8 @@ function rLiquida() {
     '<div class="chips chips-min" role="group" aria-label="Filtros">' +
       '<button type="button" data-seg="__lojas" aria-pressed="' + (V.seg === '__lojas') + '">Por loja (' + r.total_lojas + ')</button>' +
       '<button type="button" id="lfiltros" aria-pressed="' + !!filtroAtivo(V) + '">Filtros' + (filtroAtivo(V) ? ' · ' + esc(filtroNome(V)) : '') + '</button></div>' +
-    (r.relampago.length && !V.seg && !V.busca && !V.loja ? '<section class="stack" style="gap:12px"><div class="headrow"><h2>Ofertas-relâmpago</h2><span class="muted">Valem por poucas horas ou até acabar o estoque.</span></div><div class="ofgrid">' + r.relampago.map(ofCard).join('') + '</div></section>' : '') +
+    (r.relampago.length && !V.seg && !V.busca && !V.loja ? '<section class="stack" style="gap:12px"><div class="headrow"><h2>Ofertas-relâmpago</h2><span class="muted">Valem por poucas horas ou até acabar o estoque.</span></div><div class="ofgrid">' + relTopo(r.relampago, V.relTodas).map(ofCard).join('') + '</div>' +
+      (!V.relTodas && r.relampago.length > REL_TOPO ? '<button class="btn ghost" type="button" id="lrelTodas" style="align-self:center;width:auto">Ver todas as ' + r.relampago.length + ' ofertas-relâmpago</button>' : '') + '</section>' : '') +
     '<section class="stack" style="gap:12px"><div class="headrow"><h2>' + titulo + '</h2>' +
     (V.seg === '__fav' || V.seg === '__lojas' ? '' : '<label class="liq-ord">Ordenar <select id="lo">' + ordOpcoes(V) + '</select></label>') + '</div>' +
     (V.aviso ? '<p class="liq-nota">' + esc(V.aviso) + '</p>' : '') +
@@ -3912,6 +3921,7 @@ function rLiquida() {
     $('lb').blur(); carregarVitrine();
   });
   if ($('lo')) $('lo').onchange = function () { V.ordem = $('lo').value; carregarVitrine(); };
+  if ($('lrelTodas')) $('lrelTodas').onclick = function () { V.relTodas = true; render(); };
   if ($('lmais')) $('lmais').onclick = function () { $('lmais').disabled = true; V.pag++; carregarVitrine(true); };
 }
 /* deixa a tabela com N linhas visíveis e o resto na rolagem */
@@ -4695,7 +4705,7 @@ function abrirOfertaForm(o, opts) {
     '<div class="frow"><label class="f" for="lfv">Válida até (opcional)<input type="date" id="lfv" value="' + (o.valida_ate && !venc ? esc(o.valida_ate) : '') + '"></label><label class="f" for="lfq" id="lfQ">' + (esg ? 'Quantidade disponível' : 'Quantidade (opcional)') + '<input type="text" id="lfq" inputmode="numeric" value="' + (o.quantidade || '') + '" placeholder="' + (esg ? 'Quantas há agora' : 'Enquanto durar') + '"></label></div>' +
     '<div class="hint" id="lfQh">' + (esg ? '<b>Oferta esgotada.</b> Informe quantas unidades há agora para ela voltar à vitrine.' : 'Com <b>3 unidades ou menos</b>, a oferta ganha o aviso "Últimas unidades" na vitrine. A quantidade baixa sozinha quando você registra a venda no botão "Vendi".') + '</div>' +
     '<div id="lfExtras"><label class="chk" for="lfx"><input type="checkbox" id="lfx"' + (o.destaque ? ' checked' : '') + '><span><b>Oferta de destaque</b> · preço excepcional, uma por loja</span></label>' +
-    '<label class="chk" for="lfr" style="margin-top:12px"><input type="checkbox" id="lfr"' + (o.relampago_inicio ? ' checked' : '') + '><span><b>Oferta-relâmpago</b> · vale por algumas horas (até 24 h)</span></label>' +
+    '<label class="chk" for="lfr" style="margin-top:12px"><input type="checkbox" id="lfr"' + (o.relampago_inicio ? ' checked' : '') + '><span><b>Oferta-relâmpago</b> · vale por algumas horas (até 24 h). Até 2 por loja ao mesmo tempo.</span></label>' +
     '<div class="frow" id="lfrb" style="margin-top:12px"' + (o.relampago_inicio ? '' : ' hidden') + '><label class="f" for="lfr1">Começa<input type="datetime-local" id="lfr1" value="' + dtLocal(o.relampago_inicio) + '"></label><label class="f" for="lfr2">Termina<input type="datetime-local" id="lfr2" value="' + dtLocal(o.relampago_fim) + '"></label></div></div>' +
     '</div></details>' +
     '<div class="err" id="lfErr" role="alert"></div>' +
