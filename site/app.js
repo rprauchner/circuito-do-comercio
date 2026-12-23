@@ -1923,7 +1923,8 @@ function lPainel() {
   $('admMenu').onclick = function () { document.body.classList.add('admnav-open'); };
   $('lPendVai').onclick = function () { lojaIr('inicio'); };
   Array.prototype.forEach.call(view.querySelectorAll('[data-ent]'), function (b) { b.onclick = function () { b.disabled = true; act(function () { return crpc('registrar_entrega', { p_premio: +b.dataset.ent, p_entregue: b.dataset.on === '1' }); }, b.dataset.on === '1' ? 'Entrega registrada.' : 'Entrega desfeita.'); }; });
-  Array.prototype.forEach.call(view.querySelectorAll('[data-ok]'), function (b) { b.onclick = function () { b.disabled = true; crpc('confirmar_leitura', { p_id: +b.dataset.ok, p_tipo: b.dataset.k }).then(function (r) { toast((r.carimbos === 2 ? '2 carimbos para ' : r.carimbos === 1 ? '1 carimbo para ' : 'Visita registrada para ') + r.cliente + '.', 'ok'); return refresh(true); }).catch(function (x) { toast(x.message, 'bad'); refresh(true); }); }; });
+  Array.prototype.forEach.call(view.querySelectorAll('[data-ok]'), function (b) { b.onclick = function () { b.disabled = true; crpc('confirmar_leitura', { p_id: +b.dataset.ok, p_tipo: b.dataset.k }).then(function (r) { if (r && r.espera) { toast(r.espera, 'bad'); b.disabled = false; return; }   /* freio automático: a loja espera uns segundos e confirma de novo */
+    toast((r.carimbos === 2 ? '2 carimbos para ' : r.carimbos === 1 ? '1 carimbo para ' : 'Visita registrada para ') + r.cliente + '.', 'ok'); return refresh(true); }).catch(function (x) { toast(x.message, 'bad'); refresh(true); }); }; });
   Array.prototype.forEach.call(view.querySelectorAll('[data-no]'), function (b) { b.onclick = function () { act(function () { return crpc('recusar_leitura', { p_id: +b.dataset.no }); }, 'Leitura recusada.'); }; });
 }
 
@@ -2101,6 +2102,7 @@ function rAdm() {
   if (!ADM_EXTRAS && (ui.admAba === 'testes' || (ui.admAba === 'liquida' && !modTem('liquida')))) ui.admAba = 'painel';
   if (ADM_EXTRAS && ui.admAba === 'resultados') ui.admAba = 'liquida';
   if (ui.admAba === 'relatorios') return rRelatorios();
+  if (ui.admAba === 'alertas' && !ehPlataforma()) return admIr('inicio');
   if (ui.admAba === 'alertas') return rAlertas();
   if (ui.admAba === 'historico') return rHistorico();
   if (ui.admAba === 'sorteio') return rSorteio();
@@ -2344,7 +2346,8 @@ function admSubHtml() {
   var onde = admOnde(), g = admGrupo(onde), b = admBloco(onde), P = admPend();
   var aba = function (k, rot, on, n) { return '<button type="button" data-ir="' + k + '"' + (on ? ' aria-current="page"' : '') + '>' + rot + (n ? ' <i class="amn">' + n + '</i>' : '') + '</button>'; };
   if ((onde === 'plataforma' || onde === 'comparageral') && ehPlataforma()) return aba('plataforma', 'Cidades e entidades', onde === 'plataforma', 0) + aba('comparageral', ADM_TIT.comparageral, onde === 'comparageral', 0);
-  if (g && g[2].length > 1) return g[2].map(function (k) { return aba(k, ADM_TIT[k], k === onde, P[k]); }).join('');
+  var secs = g ? g[2].filter(function (k) { return k !== 'alertas' || ehPlataforma(); }) : [];      /* Alertas é só da plataforma: para a entidade, os freios automáticos cuidam disso */
+  if (secs.length > 1) return secs.map(function (k) { return aba(k, ADM_TIT[k], k === onde, P[k]); }).join('');
   if (b) return ADM_BLOCOS.filter(function (x) { return admBlocoSecs(x).length; }).map(function (x) { return aba(admBlocoSecs(x)[0], x[1], x === b, 0); }).join('');
   return '';
 }
@@ -2988,7 +2991,7 @@ function admOnde() { var a = ui.admAba || 'painel'; return a === 'painel' ? (ui.
 function admPend() {
   if (ADM_EXTRAS || !data || !data.totais) return {};
   var ps = data.premios || [];
-  return { lojas: (data.totais.lojas_pendentes || 0) + (ui.dadosPed || []).length + (ui.senhaPed || []).length, recados: ui.recN || 0, alertas: ui.alN || 0, experiencias: ui.expPend || 0,
+  return { lojas: (data.totais.lojas_pendentes || 0) + (ui.dadosPed || []).length + (ui.senhaPed || []).length, recados: ui.recN || 0, alertas: ehPlataforma() ? ui.alN || 0 : 0, experiencias: ui.expPend || 0,
     premios: ps.filter(function (p) { return p.situacao === 'pendente'; }).length + ps.filter(function (p) { return p.alteracao_em; }).length,
     liquida: modTem('liquida') ? liqPendN() : 0 };
 }
@@ -3130,7 +3133,7 @@ function ligaAdmAbas() {
   if ($('admMenu')) $('admMenu').onclick = function () { document.body.classList.add('admnav-open'); };
   Array.prototype.forEach.call(view.querySelectorAll('[data-ir]'), function (b) { b.onclick = function () { admIr(b.dataset.ir); }; });
   if ($('admAt')) $('admAt').onclick = function (e) { var b = e.target.closest ? e.target.closest('[data-ir]') : null; if (b) admIr(b.dataset.ir); };
-  if (!ADM_EXTRAS && session && (!ui.alNEm || Date.now() - ui.alNEm > 60000)) { ui.alNEm = Date.now();
+  if (!ADM_EXTRAS && session && ehPlataforma() && (!ui.alNEm || Date.now() - ui.alNEm > 60000)) { ui.alNEm = Date.now();
     rpc('adm_alertas').then(function (l) { var n = alNovos(l).filter(function (x) { return x.nivel !== 'baixo'; }).length; if (n !== (ui.alN || 0)) { ui.alN = n; admNav(); } }).catch(function () {}); }
 }
 
@@ -3334,6 +3337,18 @@ function abrirBoletim(l, R, medCli) {
   $('shX').onclick = closeSheet; $('bolPrint').onclick = function () { printEl($('bolet')); }; $('sheetBg').classList.add('on');
 }
 
+/* Freios automáticos (script 79 do banco): quantas vezes a espera atuou em cada loja nos últimos 30 dias. Só a plataforma consulta. */
+function frPinta() {
+  var box = $('frBox'); if (!box) return;
+  if (ui.freios === undefined) { ui.freios = null; rpc('adm_freios').then(function (l) { ui.freios = l || []; frPinta(); }).catch(function () { ui.freios = []; }); return; }   /* banco sem o script 79: fica sem o quadro */
+  var L = ui.freios; if (!L) return;
+  var NOME = { rajada: 'Carimbos em rajada', compras_hora: 'Muitas compras em uma hora' };
+  box.hidden = false;
+  box.innerHTML = '<h2 style="margin-bottom:0">Freios automáticos</h2><p class="muted" style="margin:0">Quando uma loja confirma carimbos rápido demais, o sistema pede alguns segundos de espera, sem bloquear nada. Aqui fica quantas vezes isso aconteceu nos últimos 30 dias.</p>' +
+    (L.length ? '<div class="tw"><table><thead><tr><th>Loja</th><th>Freio</th><th class="n">Vezes</th><th>Última vez</th></tr></thead><tbody>' + L.map(function (x) {
+      return '<tr><td>' + esc(x.loja) + '</td><td>' + esc(NOME[x.tipo] || x.tipo) + '</td><td class="n">' + x.vezes + '</td><td>' + dia(x.ultimo) + '</td></tr>'; }).join('') + '</tbody></table></div>'
+      : '<p class="muted" style="margin:0">Nenhum freio atuou nos últimos 30 dias.</p>');
+}
 var NIVEL_ALERTA = { alto: ['d', 'Urgente'], medio: ['p', 'Conferir'], baixo: ['', 'Informativo'] };
 /* Alertas arquivados pelo adm depois de conferir. Guardado só neste navegador; a chave é o texto do alerta,
    então ele volta sozinho para a lista se a situação mudar (mais tentativas, outro horário). */
@@ -3359,12 +3374,14 @@ function rAlertas() {
       (ativos.length ? '<div>' + ativos.map(function (a) { return '<div class="prize"><div><b>' + esc(a.titulo) + '</b><br><span class="muted">' + esc(a.detalhe) + '</span></div><span class="tag ' + NIVEL_ALERTA[a.nivel][0] + '">' + NIVEL_ALERTA[a.nivel][1] + '</span><button class="link" type="button" data-alarq="' + esc(alChave(a)) + '">Arquivar</button></div>'; }).join('') + '</div>'
         : '<p class="muted" style="margin:0">' + (arqs.length ? 'Nenhum alerta novo.' : 'Nenhum alerta por enquanto.') + '</p>') +
       (arqs.length ? '<details class="recant"><summary>Arquivados (' + arqs.length + ')</summary>' + arqs.map(function (a) { return '<div class="prize"><div><b>' + esc(a.titulo) + '</b><br><span class="muted">' + esc(a.detalhe) + '</span></div><button class="link" type="button" data-aldes="' + esc(alChave(a)) + '">Desarquivar</button></div>'; }).join('') +
-        '<p class="muted" style="margin:8px 0 0">O alerta arquivado volta para a lista se a situação mudar (por exemplo, mais tentativas). O arquivo fica guardado só neste navegador.</p></details>' : '')) + '</div></div>';
+        '<p class="muted" style="margin:8px 0 0">O alerta arquivado volta para a lista se a situação mudar (por exemplo, mais tentativas). O arquivo fica guardado só neste navegador.</p></details>' : '')) + '</div>' +
+    '<div class="card stack" id="frBox" hidden></div></div>';
+  frPinta();
   each('[data-alarq]', function (b) { b.onclick = function () { var m = alArq(); m[b.dataset.alarq] = Date.now(); alArqGrava(m); conta(); rAlertas(); admNav(); }; });
   each('[data-aldes]', function (b) { b.onclick = function () { var m = alArq(); delete m[b.dataset.aldes]; alArqGrava(m); conta(); rAlertas(); admNav(); }; });
   $('out').onclick = sair;
   ligaAdmAbas();
-  $('alRef').onclick = function () { ui.alertas = null; render(); };
+  $('alRef').onclick = function () { ui.alertas = null; ui.freios = undefined; render(); };
 }
 
 /* Histórico de ações da administração (script 60): quem alterou o quê e quando. Só leitura. */

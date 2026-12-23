@@ -29,7 +29,7 @@ async def main():
                     c('%s: aba %s' % (caminho, s), atual == s and len(limpa(await pg.inner_text('#view'))) > 60, atual)
             c('%s: nenhuma tela com erro' % caminho, er == [], er)
             return pg, er
-        ent = [('inicio', 'Início', ['alertas', 'inicio']), ('lojas', 'Lojas', ['recados', 'experiencias', 'lojas']), ('participantes', 'Participantes', []),
+        ent = [('inicio', 'Início', []), ('lojas', 'Lojas', ['recados', 'experiencias', 'lojas']), ('participantes', 'Participantes', []),
                ('premios', 'Prêmios e sorteio', ['sorteio', 'sorteiolojas', 'premios']), ('indicadores', 'Resultados', ['comparativo', 'resultados', 'relatorios', 'indicadores']),
                ('liquida', 'Liquida', ['liquida-ges', 'liquida-res']), ('datas', 'Configuração', [])]
         pg, er = await painel('/entidade/', seed.ENT, 'acisb@teste.com', ent)
@@ -50,7 +50,7 @@ async def main():
                ('premios', 'Prêmios e sorteio', ['sorteio', 'sorteiolojas', 'premios']), ('indicadores', 'Resultados', ['comparativo', 'resultados', 'relatorios', 'indicadores']),
                ('liquida', 'Liquida', ['liquida-ges', 'liquida-res']), ('datas', 'Configuração', [])]
         pg, er = await painel('/adm/', seed.ADM, 'dono@teste.com', adm); await pg.context.close()
-        pg, er = await painel('/itaqui/entidade/', seed.ITA, 'acii@teste.com', [('inicio', 'Início', ['alertas', 'inicio']), ('lojas', 'Lojas', []), ('liquida', 'Liquida', ['liquida-ges', 'liquida-res']), ('datas', 'Configuração', [])]); await pg.context.close()
+        pg, er = await painel('/itaqui/entidade/', seed.ITA, 'acii@teste.com', [('inicio', 'Início', []), ('lojas', 'Lojas', []), ('liquida', 'Liquida', ['liquida-ges', 'liquida-res']), ('datas', 'Configuração', [])]); await pg.context.close()
         # páginas públicas
         for caminho, marca in (('/', 'Passaporte'), ('/loja/', 'Entrar'), ('/sobre/', 'Circuito do Comércio'), ('/itaqui/', 'Itaqui'), ('/entidade/', 'Painel da entidade'), ('/adm/', 'Administração')):
             pg, er = await h.abre(br, BASE, caminho, None, 390, 844, 1200)
