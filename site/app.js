@@ -2948,6 +2948,9 @@ function rPlataforma() {
       .catch(function (x) { ui.plat.l = []; ui.plat.erro = /adm_plataforma|schema cache|function/i.test(x.message) ? 'A visão geral ainda não está ativa no banco. Rode o script 62-visao-geral-da-plataforma.sql.' : x.message; if (ui.admAba === 'plataforma') rPlataforma(); });
   }
   var L = ui.plat.l, n = function (v) { return Number(v || 0).toLocaleString('pt-BR'); }, tag = function (t) { return '<span class="tag ' + t[0] + '">' + esc(t[1]) + '</span>'; };
+  /* Cidade com a Liquida contratada e edição sem carimbos nem prêmios: a edição é a vitrine de ofertas, então os números esperados são os dela. */
+  var soLiq = function (c) { var e = c.edicao; return (c.modulos || []).some(function (m) { return m.id === 'liquida' && m.valendo; }) && !(e && (Number(e.carimbos) || Number(e.premios))); };
+  var liqLin = function (c) { return c.id === CID ? '<span id="platLiq">Vitrine de ofertas: carregando…</span>' : 'Edição com a vitrine de ofertas: os números estão no painel da cidade.'; };
   var corpo = '';
   if (ui.plat.erro) corpo = '<div class="card"><div class="wait"><div>' + esc(ui.plat.erro) + '</div></div></div>';
   else if (!L) corpo = '<div class="card"><p class="muted" style="margin:0">Carregando…</p></div>';
@@ -2965,9 +2968,10 @@ function rPlataforma() {
               '<br>' + c.acessos + (c.acessos === 1 ? ' pessoa com acesso' : ' pessoas com acesso') + '</span>'
             : platAvisos(null).map(tag).join(' ') + '<br><span class="muted">Abra o painel da cidade e vá em Configuração > Cadastro da entidade.</span>') + '</div>' +
           '<div><h3 style="margin:0 0 4px">Edição em andamento</h3>' + (e ? '<b>' + esc(e.nome) + '</b> ' + tag(platEdicao(e)) + '<br><span class="muted">' + dm(e.d1) + ' a ' + dm(e.d2) + ' · ' + n(c.lojas) + (c.lojas === 1 ? ' loja ativa' : ' lojas ativas') + (c.lojas_pendentes ? ' (' + c.lojas_pendentes + ' aguardando aprovação)' : '') +
-              '<br>' + n(e.circularam) + ' pessoas circularam · ' + n(e.carimbos) + ' carimbos · ' + n(e.compras) + ' compras · ' + n(e.cupons) + ' cupons' +
-              '<br>Sorteio: ' + (e.premios ? e.sorteados + ' de ' + e.premios + (e.premios === 1 ? ' prêmio sorteado' : ' prêmios sorteados') : 'nenhum prêmio montado') + '</span>'
-            : tag(platEdicao(null)) + '<br><span class="muted">' + n(c.lojas) + (c.lojas === 1 ? ' loja ativa' : ' lojas ativas') + '</span>') +
+              (soLiq(c) ? '<br>' + liqLin(c)
+                : '<br>' + n(e.circularam) + ' pessoas circularam · ' + n(e.carimbos) + ' carimbos · ' + n(e.compras) + ' compras · ' + n(e.cupons) + ' cupons' +
+                  '<br>Sorteio: ' + (e.premios ? e.sorteados + ' de ' + e.premios + (e.premios === 1 ? ' prêmio sorteado' : ' prêmios sorteados') : 'nenhum prêmio montado')) + '</span>'
+            : tag(platEdicao(null)) + '<br><span class="muted">' + n(c.lojas) + (c.lojas === 1 ? ' loja ativa' : ' lojas ativas') + (soLiq(c) ? '<br>' + liqLin(c) : '') + '</span>') +
             '<br><span class="muted">' + n(c.participantes) + (c.participantes === 1 ? ' participante cadastrado' : ' participantes cadastrados') + ' · ' + c.encerradas + (c.encerradas === 1 ? ' edição encerrada' : ' edições encerradas') + '</span></div></div>' +
           (c.modulos && c.modulos.length ? '<div><h3 style="margin:0 0 4px">Módulos</h3>' + c.modulos.map(function (m) { var t = modSit(m); return '<b>' + esc(m.nome) + '</b> <span class="tag ' + t[0] + '">' + t[1] + '</span>' + (m.interesse_em && !m.valendo ? ' <span class="tag p">Pediu informações em ' + entData(String(m.interesse_em).slice(0, 10)) + '</span>' : ''); }).join(' &nbsp; ') + '</div>' : '') + '</div>';
       }).join('');
@@ -2975,7 +2979,24 @@ function rPlataforma() {
   view.innerHTML = '<div class="stack"><div class="headrow"><h2>Administração do Circuito</h2><span class="pill">Organizador</span><button class="link" type="button" id="out">Sair</button></div>' + admAbas('plataforma') +
     '<div class="headrow"><p class="muted" style="margin:0">Todas as cidades da plataforma. Só você vê esta tela.</p><button class="btn sm ghost" type="button" id="platRef">Atualizar</button></div>' + corpo + '</div>';
   $('out').onclick = sair; ligaAdmAbas();
-  $('platRef').onclick = function () { ui.plat = null; rPlataforma(); };
+  $('platRef').onclick = function () { ui.plat = null; ui.liqK = null; rPlataforma(); };
+  platLiqPinta();
+}
+/* Visão geral: números da vitrine de ofertas (Liquida) da cidade aberta, os mesmos do cartão da Liquida no Início. */
+function platLiqPinta() {
+  var el = $('platLiq'); if (!el) return;
+  var pinta = function (K) {
+    var t = K.A.totais, f = liqFase(K.A.ajustes), p = [liqNum(t.lojas) + (t.lojas === 1 ? ' loja com ofertas' : ' lojas com ofertas'), liqNum(t.aprovadas) + (t.aprovadas === 1 ? ' oferta na vitrine' : ' ofertas na vitrine'), liqNum(t.ver) + ' visualizações'];
+    if (K.R) p.push(liqNum(K.R.total) + (K.R.total === 1 ? ' reserva' : ' reservas'));
+    if (K.R || K.M) p.push(liqReais(liqMovimento(K.R, K.M)) + ' movimentado');
+    el.innerHTML = 'Vitrine de ofertas <span class="pill ' + f.cor + '">' + f.txt + '</span><br>' + p.join(' · ');
+  };
+  if (ui.liqK && Date.now() - ui.liqK.em < 60000) return pinta(ui.liqK);
+  if (ui.liqKPed) return; ui.liqKPed = true;
+  var nada = function () { return null; };
+  Promise.all([rpc('adm_liquida'), rpc('adm_reservas').catch(nada), rpc('adm_vendas').catch(nada)]).then(function (v) {
+    ui.liqKPed = false; ui.liqK = { em: Date.now(), A: v[0], R: v[1], M: v[2] }; if ($('platLiq')) pinta(ui.liqK);
+  }, function () { ui.liqKPed = false; if ($('platLiq')) $('platLiq').textContent = 'Vitrine de ofertas: os números estão no painel da cidade, em Liquida.'; });
 }
 /* Lista das cidades (só a plataforma vê). Se o banco ainda não tiver o script 55, o cartão fica escondido. */
 function cidadesLiga() {
