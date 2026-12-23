@@ -890,3 +890,14 @@ table.orit th, table.orit td { padding-left: 6px; padding-right: 6px; }
 .liqfun .lf b{font-family:var(--display);font-weight:900;font-size:22px;font-variant-numeric:tabular-nums;line-height:1.1}
 .liqfun .lf .slbar,.liqfun .lf small{grid-column:1/-1}
 .liqfun .lf small{color:var(--soft);font-size:13px}
+
+/* tabela de Lojas do painel: ícone do segmento e cor da linha pela situação */
+.ljt td.ljseg{width:40px;padding-right:0}
+.ljico{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:10px;background:#e8f1ec;color:var(--pine)}
+.ljico.vazio{background:#f1ece0;color:#b3ab98}
+.ljt tr.lj-pendente td{background:#fff4d6}
+.ljt tr.lj-desativada td{background:#f1ece0;color:var(--soft)}
+.ljt tr.lj-desativada .ljico{background:#e6dfcf;color:#9a927f}
+.ljleg{margin:8px 0 0;font-size:13px}
+.ljc{display:inline-block;width:12px;height:12px;border-radius:3px;margin:0 4px 0 10px;vertical-align:-1px;border:1px solid var(--line)}
+.ljc.pen{background:#fff4d6;margin-left:0}.ljc.des{background:#f1ece0}

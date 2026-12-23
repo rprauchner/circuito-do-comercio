@@ -543,7 +543,8 @@ function ajudaLoja(l) {
   var nome = String(l.responsavel || '').trim().split(/[\s\/]+/)[0], sem = !(l.visitas + l.compras);
   var msg = 'Olá' + (nome ? ', ' + nome.charAt(0).toUpperCase() + nome.slice(1).toLowerCase() : '') + '! Aqui é o Renato, da organização do Circuito do Comércio. ' +
     (sem ? 'Vi que a ' + l.nome + ' ainda não registrou carimbos. Está tudo certo com o cartaz do QR Code no balcão e com o painel da loja? Se precisar de ajuda para entrar ou confirmar os carimbos, é só me chamar por aqui.'
-      : 'Passando para saber se está tudo certo com os carimbos na ' + l.nome + '. Se precisar de qualquer ajuda com o painel, é só me chamar por aqui.');
+      : 'Passando para saber se está tudo certo com os carimbos na ' + l.nome + '. Se precisar de qualquer ajuda com o painel, é só me chamar por aqui.') +
+    (l.codigo ? ' O código da sua loja é ' + l.codigo + '.' : '');
   var u = waLink(l.contato, msg); if (!u) return '';
   return ' <a class="link" href="' + esc(u) + '"' + (u.indexOf('tel:') === 0 ? '' : ' target="_blank" rel="noopener"') + ' data-ajuda="' + l.id + '" style="white-space:nowrap">' + (u.indexOf('tel:') === 0 ? 'Ligar' : 'Oferecer ajuda') + '</a>';
 }
@@ -2142,9 +2143,9 @@ function rAdm() {
     '<div class="card stack" data-sec="experiencias"><h2 style="margin-bottom:0">Experiências das lojas</h2>' +
       '<div class="stack" id="expBox" style="gap:12px"><p class="spin">Carregando…</p></div></div>' +
     '<div id="admSenhas" data-sec="lojas"></div><div id="admDados" data-sec="lojas"></div>' +
-    '<div class="card" data-sec="lojas"><div class="headrow" style="margin-bottom:8px"><h2 style="margin-bottom:0">Lojas</h2><button class="btn sm ghost" type="button" id="czTodos">Cartazes de balcão (PDF)</button></div><p class="muted" style="margin:0 0 8px">O botão gera uma folha A4 por loja ativa, com a logo e o QR Code dela, para imprimir e pôr no balcão.</p><div class="tw rol"><table><thead><tr><th>Loja</th><th>Código</th><th class="n">Visitas</th><th class="n">Compras</th><th>Vale-compras</th><th>Situação</th><th></th></tr></thead><tbody>' +
-    data.lojas.map(function (l) { return '<tr><td>' + esc(l.nome) + (l.demo ? ' <span class="tag">exemplo</span>' : '') + (l.no_mapa ? '' : ' <span class="tag p">fora do mapa</span>') + '</td><td>' + esc(l.codigo) + '</td><td class="n">' + l.visitas + '</td><td class="n">' + l.compras + '</td><td><button class="link" type="button" data-vales="' + l.id + '" style="padding-left:0;white-space:nowrap">' + (l.vales ? l.vales + (l.vales === 1 ? ' item' : ' itens') + (l.vales_pend ? ' · ' + l.vales_pend + ' a aceitar' : '') : 'Nenhum') + '</button></td><td><span class="tag ' + sit[l.situacao][0] + '">' + sit[l.situacao][1] + '</span></td><td>' +
-      (l.situacao === 'ativa' ? '<button class="btn sm ghost" type="button" data-loja="' + l.id + '" data-s="desativada">Desativar</button>' : '<button class="btn sm" type="button" data-loja="' + l.id + '" data-s="ativa" style="background:var(--pine)">' + (l.situacao === 'pendente' ? 'Aprovar' : 'Reativar') + '</button>') + (l.cnpj ? ' <button class="link" type="button" data-senha="' + l.id + '" data-nome="' + esc(l.nome) + '">Nova senha</button>' : '') + ajudaLoja(l) + '</td></tr>'; }).join('') + '</tbody></table></div><p class="rolinfo"></p></div>' +
+    '<div class="card" data-sec="lojas"><div class="headrow" style="margin-bottom:8px"><h2 style="margin-bottom:0">Lojas</h2><button class="btn sm ghost" type="button" id="czTodos">Cartazes de balcão (PDF)</button></div><p class="muted" style="margin:0 0 8px">O botão gera uma folha A4 por loja ativa, com a logo e o QR Code dela, para imprimir e pôr no balcão.</p><div class="tw rol"><table class="ljt"><thead><tr><th></th><th>Loja</th><th class="n">Visitas</th><th class="n">Compras</th><th>Vale-compras</th><th></th></tr></thead><tbody>' +
+    data.lojas.slice().sort(function (a, b) { var o = { pendente: 0, ativa: 1, desativada: 2 }; return o[a.situacao] - o[b.situacao]; }).map(function (l) { return '<tr class="lj-' + l.situacao + '" title="' + sit[l.situacao][1] + ' · código ' + esc(l.codigo) + '"><td class="ljseg" data-lseg="' + l.id + '">' + lojaSegIcone('') + '</td><td>' + esc(l.nome) + (l.demo ? ' <span class="tag">exemplo</span>' : '') + (l.no_mapa ? '' : ' <span class="tag p">fora do mapa</span>') + '</td><td class="n">' + l.visitas + '</td><td class="n">' + l.compras + '</td><td><button class="link" type="button" data-vales="' + l.id + '" style="padding-left:0;white-space:nowrap">' + (l.vales ? l.vales + (l.vales === 1 ? ' item' : ' itens') + (l.vales_pend ? ' · ' + l.vales_pend + ' a aceitar' : '') : 'Nenhum') + '</button></td><td>' +
+      (l.situacao === 'ativa' ? '<button class="btn sm ghost" type="button" data-loja="' + l.id + '" data-s="desativada">Desativar</button>' : '<button class="btn sm" type="button" data-loja="' + l.id + '" data-s="ativa" style="background:var(--pine)">' + (l.situacao === 'pendente' ? 'Aprovar' : 'Reativar') + '</button>') + (l.cnpj ? ' <button class="link" type="button" data-senha="' + l.id + '" data-nome="' + esc(l.nome) + '">Nova senha</button>' : '') + ajudaLoja(l) + '</td></tr>'; }).join('') + '</tbody></table></div><p class="rolinfo"></p><p class="muted ljleg"><span class="ljc pen"></span>aguardando aprovação <span class="ljc des"></span>desativada. O ícone mostra o segmento da loja.</p></div>' +
     '<div class="card" data-sec="lojas" id="asBox" hidden></div><div class="card" data-sec="lojas" id="lcBox" hidden></div>' +
     '<div class="grid2 gsec"><div class="card stack" data-sec="premios"><h2 style="margin-bottom:0">Prêmios do sorteio</h2><p class="muted" style="margin:0">' + data.premios.length + ' brindes e vale-compras cadastrados pelas lojas, ' + data.sorteios.length + (data.sorteios.length === 1 ? ' prêmio montado. ' : ' prêmios montados. ') + 'As lojas cadastram; você aceita, exclui e agrupa em prêmios.</p>' +
     (function () { var ps = data.premios.filter(function (p) { return p.situacao === 'pendente'; }); if (!ps.length) return '';
@@ -2366,6 +2367,7 @@ function admClassePinta(forcar) {
     return;
   }
   var g = ui.lcl; if (!g) return;
+  lojaSegPinta();
   var ativas = g.lojas.filter(function (l) { return l.situacao === 'ativa'; });
   var resumo = function () { return '<b>' + ativas.filter(function (x) { return x.associada; }).length + '</b> de ' + ativas.length + ' lojas ativas marcadas como associadas · <b>' + ativas.filter(function (x) { return !x.segmento; }).length + '</b> sem segmento'; };
   box.hidden = false;
@@ -3463,6 +3465,34 @@ function lerFoto(file, cb) {
   fr.readAsDataURL(file);
 }
 /* ícone do segmento no lugar da foto que ainda não veio */
+/* Ícone do segmento da loja (script 71), na tabela de Lojas. Sem segmento, ou em banco sem o script, fica o ícone de "Outros" apagado. */
+var LOJA_SEG_ICONE = {
+  'Moda e calçados': '<path d="M8 4l4 2 4-2 4 3-2 4-2-1v10H8V10l-2 1-2-4z"/>',
+  'Infantil e brinquedos': '<rect x="4" y="12" width="7" height="7" rx="1"/><rect x="13" y="12" width="7" height="7" rx="1"/><rect x="8.5" y="4" width="7" height="7" rx="1"/>',
+  'Casa e decoração': '<path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-6h4v6"/>',
+  'Móveis e eletrodomésticos': '<path d="M5 11V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v4"/><path d="M3 12a2 2 0 0 1 4 0v3h10v-3a2 2 0 0 1 4 0v5H3z"/><path d="M6 17v2M18 17v2"/>',
+  'Supermercado e alimentos': '<path d="M3 4h2l2.5 11h10L20 7H6.5"/><circle cx="9" cy="19" r="1.5"/><circle cx="16" cy="19" r="1.5"/>',
+  'Bares, restaurantes e cafés': '<path d="M7 3v8a2 2 0 0 0 2 2v8"/><path d="M5 3v6M9 3v6"/><path d="M17 3c-2 2-2 6 0 8v10"/>',
+  'Farmácia e saúde': '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/>',
+  'Beleza e estética': '<circle cx="7" cy="17" r="3"/><circle cx="17" cy="17" r="3"/><path d="M9 15L18 4M15 15L6 4"/>',
+  'Papelaria e livraria': '<path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/>',
+  'Ótica, joias e relógios': '<circle cx="7" cy="14" r="3.5"/><circle cx="17" cy="14" r="3.5"/><path d="M10.5 14h3M3.5 13L6 6M20.5 13L18 6"/>',
+  'Informática e celulares': '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>',
+  'Materiais de construção': '<path d="M12 8l4-4 4 4-4 4z"/><path d="M13 9L4 18l2 2 9-9"/>',
+  'Veículos e autopeças': '<path d="M5 13l1.5-5h11L19 13"/><rect x="3" y="13" width="18" height="5" rx="1.5"/><circle cx="7.5" cy="18" r="1.5"/><circle cx="16.5" cy="18" r="1.5"/>',
+  'Esporte e lazer': '<circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16M6.5 6.5c3 3 3 8 0 11M17.5 6.5c-3 3-3 8 0 11"/>',
+  'Pet e agropecuária': '<circle cx="7" cy="9" r="1.6"/><circle cx="12" cy="6.5" r="1.6"/><circle cx="17" cy="9" r="1.6"/><path d="M12 12c-3 0-5 3-4.5 5.2.4 1.8 2.6 1.3 4.5 1.3s4.1.5 4.5-1.3C17 15 15 12 12 12z"/>',
+  'Serviços': '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
+  'Outros': '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>'
+};
+function lojaSegIcone(seg) {
+  return '<span class="ljico' + (seg ? '' : ' vazio') + '" title="' + esc(seg || 'Sem segmento') + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" aria-hidden="true">' + (LOJA_SEG_ICONE[seg] || LOJA_SEG_ICONE.Outros) + '</svg></span>';
+}
+function lojaSegPinta() {
+  var g = ui.lcl; if (!g || !g.lojas) return;
+  var m = {}; g.lojas.forEach(function (l) { m[l.id] = l.segmento || ''; });
+  Array.prototype.forEach.call(view.querySelectorAll('[data-lseg]'), function (td) { td.innerHTML = lojaSegIcone(m[td.dataset.lseg] || ''); });
+}
 var SEG_ICONE = {
   'Moda e calçados': '<path d="M8 4l4 2 4-2 4 3-2 4-2-1v10H8V10l-2 1-2-4z"/>',
   'Casa e decoração': '<path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-6h4v6"/>',
