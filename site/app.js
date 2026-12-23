@@ -60,6 +60,8 @@ var brl = function (v) { return Number(v || 0).toLocaleString('pt-BR', { style: 
 var horaTxt = function (h) { h = String(h || '').split(':'); return (+h[0]) + 'h' + (h[1] && h[1] !== '00' ? h[1] : ''); };
 var edDays = function (e) { return (e.d1 === e.d2 ? 'em ' + dm(e.d1) : 'de ' + dm(e.d1) + ' a ' + dm(e.d2)) + (e.hora_abre && e.hora_fecha ? ', das ' + horaTxt(e.hora_abre) + ' às ' + horaTxt(e.hora_fecha) : ''); };
 /* A edição já terminou? Carimbos fechados e o último dia já passou (ou já passou a hora de fechar no último dia), no horário de Brasília. */
+/* Tipo da edição (script 81 do banco): 'circuito' usa os carimbos; 'liquida' acontece na vitrine de ofertas e não tem carimbos. */
+function edLiquida(e) { return !!e && e.tipo === 'liquida'; }
 function edEncerrada(e) {
   try {
     if (!e || e.aberta || !e.d2) return false;
@@ -199,6 +201,8 @@ var ES = {
   'Sessão expirada. Entre de novo com seu WhatsApp e senha.': 'Sesión vencida. Entrá de nuevo con tu celular y clave.', 'Entre na sua conta para continuar.': 'Entrá a tu cuenta para continuar.',
   'Crie seu passaporte para carimbar.': 'Creá tu pasaporte para sellar.', 'Esta loja não está participando desta edição.': 'Este comercio no participa de esta edición.',
   'Os carimbos só são liberados nos dias do Circuito.': 'Los sellos solo se habilitan en los días del Circuito.',
+  'Nesta edição não há carimbos.': 'En esta edición no hay sellos.', 'Ver as ofertas': 'Ver las ofertas', 'Liquida · vitrine de ofertas': 'Liquida · vidriera de ofertas', 'aproveite as ofertas': 'aprovechá las ofertas',
+  'Ofertas das lojas da cidade': 'Ofertas de los comercios de la ciudad', 'Veja as ofertas': 'Mirá las ofertas', 'Cada loja participante mostra as suas na vitrine.': 'Cada comercio participante muestra las suyas en la vidriera.', 'Fale com a loja': 'Hablá con el comercio', 'Pelo WhatsApp, direto da oferta. Nada é pago pelo site.': 'Por WhatsApp, directo desde la oferta. Nada se paga por el sitio.', 'Compre na loja': 'Comprá en el comercio', 'Você retira e paga na própria loja.': 'Retirás y pagás en el mismo comercio.',
   'Muitos pedidos de carimbo em pouco tempo. Tente de novo mais tarde.': 'Demasiados pedidos de sello en poco tiempo. Intentá de nuevo más tarde.',
   'Carimbos bloqueados. A administração libera nos dias do Circuito.': 'Sellos bloqueados. La organización los habilita en los días del Circuito.',
   'QR Code ou código de loja não reconhecido.': 'Código QR o código de comercio no reconocido.', 'Você já tem os dois carimbos desta loja.': 'Ya tenés los dos sellos de este comercio.', 'Você já tem os dois carimbos desta loja hoje.': 'Ya tenés los dos sellos de este comercio hoy.',
@@ -1259,7 +1263,7 @@ function proxLiga() {
 function proxPoe() { var p = proxPartes(); if ($('proxFaixa')) $('proxFaixa').innerHTML = p.card; if ($('proxAtalho')) $('proxAtalho').innerHTML = p.atalho; proxLiga(); }
 function cPass() {
   var me = data.cliente, ed = data.edicao, mine = data.carimbos, RG = regra(ed), N = RG.n, val = carimbosQueValem(mine, RG), done = Math.floor(val.length / N), slots = val.slice(done * N);
-  var px = proxPartes(), fim = edEncerrada(ed);
+  var px = proxPartes(), fim = edEncerrada(ed), LQ = edLiquida(ed) && !fim;      /* LQ: edição da Liquida, sem carimbos; o passaporte dá lugar ao convite para a vitrine */
   var h = '<div class="cols"><div class="stack">' + appConviteHtml();   /* convite para instalar: primeira coisa da tela */
   if (fim) h += fimClienteHtml(val.length, data.cupons.length, data.premios, data.ganhos, N);
   h += (data.ganhos || []).map(function (g, i) { return '<div class="won"><div><small>Parabéns!</small><b>Você ganhou o ' + ord(g.ordem) + '</b><span>' + g.vales.length + ' vale-compras · cupom nº ' + pad(g.numero) + '</span></div><button class="btn sm" type="button" data-ganho="' + i + '">Ver comprovante</button></div>'; }).join('');
@@ -1267,9 +1271,12 @@ function cPass() {
   if (ui.cTeste === undefined) { ui.cTeste = null; crpc('cliente_teste').then(function (v) { ui.cTeste = !!(v && v.teste); if (ui.cTeste) render(); }).catch(function () {}); }
   if (ui.cTeste) h += '<div class="wait"><div><b>Passaporte de teste</b><br><span class="muted">Este cadastro é de teste e não carimba no Circuito. Use para ver a vitrine de ofertas das lojas de teste.</span></div><a class="btn sm" href="' + BASE + '/liquida/" style="text-decoration:none">Abrir vitrine</a></div>';
   var premR = premiosResumoDe(data.premios), premF = premiosFrase(premR), premA = premiosAlvo(premR), falta = N - slots.length;
-  if (premF && !(fim && !data.cupons.length)) h += '<button class="premio" type="button" id="premVer">' + PREMIO_ICO + premiosTxt(premF) + '<span class="premv">Ver prêmios</span></button>';
-  h += '<div id="expFaixa">' + expFaixaHtml() + '</div>';
-  h += '<div class="pass"><div class="pass-head"><div><p class="eyebrow" style="margin:0 0 4px">Passaporte nº ' + (done + 1) + '</p><h2>' + esc(me.nome.split(' ')[0]) + ', <i>siga a rota</i></h2></div><span class="pill pine">' + esc(ed.nome) + '</span></div>' +
+  if (!LQ && premF && !(fim && !data.cupons.length)) h += '<button class="premio" type="button" id="premVer">' + PREMIO_ICO + premiosTxt(premF) + '<span class="premv">Ver prêmios</span></button>';
+  if (LQ) h += '<div class="pass"><div class="pass-head"><div><p class="eyebrow" style="margin:0 0 4px">Liquida · vitrine de ofertas</p><h2>' + esc(me.nome.split(' ')[0]) + ', <i>aproveite as ofertas</i></h2></div><span class="pill pine">' + esc(ed.nome) + '</span></div>' +
+    '<div class="liqed"><b>Nesta edição não há carimbos.</b><span>As lojas participantes estão com ofertas na vitrine, ' + edDays(ed) + '. Seu passaporte volta na próxima edição do Circuito.</span></div>' +
+    '<div class="pass-foot"><a class="btn hot" href="' + BASE + '/liquida/" style="text-decoration:none;text-align:center">Ver as ofertas</a></div></div>';
+  if (!LQ) h += '<div id="expFaixa">' + expFaixaHtml() + '</div>';
+  if (!LQ) h += '<div class="pass"><div class="pass-head"><div><p class="eyebrow" style="margin:0 0 4px">Passaporte nº ' + (done + 1) + '</p><h2>' + esc(me.nome.split(' ')[0]) + ', <i>siga a rota</i></h2></div><span class="pill pine">' + esc(ed.nome) + '</span></div>' +
     '<div id="proxAtalho">' + px.atalho + '</div>' +
     routeSvg(slots, ui.fresh, N) +
     '<div class="progress"><div><b>' + slots.length + ' de ' + N + '</b><div class="muted">' + (fim ? 'Edição encerrada' : slots.length ? (premA ? (falta === 1 ? 'Falta 1 carimbo para concorrer ' : 'Faltam ' + falta + ' carimbos para concorrer ') + premA : 'Faltam ' + falta + ' para o cupom') : premA ? 'Junte ' + N + ' carimbos e concorra ' + premA : 'Leia o QR de uma loja para começar') + '</div></div></div>' +
@@ -1278,16 +1285,20 @@ function cPass() {
       : fim ? '<button class="btn" type="button" disabled>Edição encerrada</button>'
       : '<button class="btn" type="button" disabled>Carimbos liberados ' + edDays(ed) + '</button>') + '</div></div>';
   if (data.cupons.length) h += '<div class="stack" style="gap:8px">' + data.cupons.map(function (k) { return '<div class="ticket"><div><small>Cupom do sorteio</small><b>Nº ' + pad(k.numero) + '</b></div><span style="margin-left:auto;font-size:13px;font-weight:600;text-align:right">Concorrendo<br>desde ' + hhmm(k.em) + '</span></div>'; }).join('') + '</div>';
-  h += '<div id="proxFaixa">' + px.card + '</div>';
-  h += '<div class="card"><h3>Seus carimbos</h3>' + (RG.visita ? '' : '<p class="muted" style="margin:0 0 8px">Nesta edição só a compra vale carimbo. As visitas ficam registradas.</p>') + (mine.length ? '<ul class="log">' + mine.slice().reverse().map(function (x) { return '<li>' + sigEl(x, x.tipo) + '<span class="who">' + esc(x.loja) + '</span><span class="pill ' + (x.tipo === 'compra' ? 'o' : '') + '">' + x.tipo + '</span><time>' + hhmm(x.em) + '</time></li>'; }).join('') + '</ul>' : '<p class="muted" style="margin:0">Nenhum carimbo ainda.</p>') + '</div>' +
+  if (!LQ) h += '<div id="proxFaixa">' + px.card + '</div>';
+  h += (LQ ? '' : '<div class="card"><h3>Seus carimbos</h3>' + (RG.visita ? '' : '<p class="muted" style="margin:0 0 8px">Nesta edição só a compra vale carimbo. As visitas ficam registradas.</p>') + (mine.length ? '<ul class="log">' + mine.slice().reverse().map(function (x) { return '<li>' + sigEl(x, x.tipo) + '<span class="who">' + esc(x.loja) + '</span><span class="pill ' + (x.tipo === 'compra' ? 'o' : '') + '">' + x.tipo + '</span><time>' + hhmm(x.em) + '</time></li>'; }).join('') + '</ul>' : '<p class="muted" style="margin:0">Nenhum carimbo ainda.</p>') + '</div>') +
     '<div class="btns" style="gap:16px"><button class="link" type="button" id="meusDados">Meus dados</button><button class="link" type="button" id="out">Sair de ' + esc(fone(me.whatsapp)) + '</button></div></div>' +
-    '<aside class="stack"><div class="card"><p class="eyebrow">Como funciona</p><h2>' + NUM_EXT[N] + ' carimbos, um cupom</h2><ol class="steps">' +
+    '<aside class="stack">' + (LQ ? '<div class="card"><p class="eyebrow">Como funciona</p><h2>Ofertas das lojas da cidade</h2><ol class="steps">' +
+      '<li><div><b>Veja as ofertas</b><span class="muted">Cada loja participante mostra as suas na vitrine.</span></div></li>' +
+      '<li><div><b>Fale com a loja</b><span class="muted">Pelo WhatsApp, direto da oferta. Nada é pago pelo site.</span></div></li>' +
+      '<li><div><b>Compre na loja</b><span class="muted">Você retira e paga na própria loja.</span></div></li></ol>' +
+      '<button class="link" type="button" id="vt" style="padding-left:0;margin-top:8px">Ver termo de uso</button></div>' : '<div class="card"><p class="eyebrow">Como funciona</p><h2>' + NUM_EXT[N] + ' carimbos, um cupom</h2><ol class="steps">' +
     '<li><div><b>Leia o QR da loja</b><span class="muted">Cada loja participante tem um cartaz com QR Code.</span></div></li>' +
     '<li><div><b>A loja confirma</b><span class="muted">Seu nome aparece no painel da loja, que confirma com um clique.</span></div></li>' +
     (RG.visita ? '<li><div><b>Comprou, carimbo em dobro</b><span class="muted">Visita vale 1 carimbo. Visita com compra vale 2.</span></div></li>'
       : '<li><div><b>Comprou, carimbou</b><span class="muted">Só a compra vale carimbo. A visita fica registrada, mas não conta.</span></div></li>') +
     '<li><div><b>Completou, está concorrendo</b><span class="muted">Com ' + N + ' carimbos o cupom numerado sai na hora e vai para o sorteio da entidade da cidade.</span></div></li></ol></div>' +
-    '<div class="card"><h3>Regras</h3><p class="muted" style="margin:0">' + regraFrase(RG) + ' Os carimbos só funcionam nos dias do Circuito. Carimbos que passam de ' + N + ' já contam para o passaporte seguinte.</p><button class="link" type="button" id="vt" style="padding-left:0;margin-top:8px">Ver termo de uso</button></div>' +
+    '<div class="card"><h3>Regras</h3><p class="muted" style="margin:0">' + regraFrase(RG) + ' Os carimbos só funcionam nos dias do Circuito. Carimbos que passam de ' + N + ' já contam para o passaporte seguinte.</p><button class="link" type="button" id="vt" style="padding-left:0;margin-top:8px">Ver termo de uso</button></div>') +
     '<div class="card"><h3>Novidades e ofertas</h3><label class="chk" for="cpub"><input type="checkbox" id="cpub"><span>Quero receber no WhatsApp novidades, ofertas e promoções do Circuito. É opcional e não muda em nada a sua participação. Pode desmarcar quando quiser.</span></label><p class="muted" id="cpubm" style="margin:6px 0 0" aria-live="polite"></p></div></aside></div>';
   view.innerHTML = h; ui.fresh = 0;
   $('out').onclick = sair; $('vt').onclick = function () { showTerm('cliente'); };
@@ -1448,6 +1459,7 @@ function abrirPremioEdit(o) {
 }
 function sugestoesLoja(s) {
   if (s.situacao !== 'ativa' || /^TESTE\d/.test(s.codigo || '')) return '';
+  if (edLiquida(data.edicao)) return '';      /* vale no sorteio e experiência são do Circuito com carimbos */
   var vale = !PREMIOS_FECHADOS && !(data.ofertas || []).length && !sugFechada('vale'), exp = !s.experiencia && !sugFechada('exp');
   if (!vale && !exp) return '';
   var tit = vale && exp ? 'Traga mais clientes para a sua loja' : vale ? 'Que tal oferecer um vale-compras?' : 'Conte a experiência da sua loja';
@@ -1844,7 +1856,9 @@ function lPainel() {
   var aviso = s.situacao === 'pendente' ? '<div class="wait"><div><b>Cadastro em análise.</b><br><span class="muted">A administração do Circuito precisa aprovar sua loja. Assim que aprovar, os clientes já podem ler seu QR Code.</span></div></div>'
     : s.situacao === 'desativada' ? '<div class="wait"><div><b>Loja desativada pela administração.</b><br><span class="muted">Os clientes não conseguem pedir carimbo aqui nesta edição.</span></div></div>'
     : fim ? '<div class="fimed"><h2>Edição encerrada</h2><p>Obrigado por participar do Circuito do Comércio, ' + esc(ed.nome) + '. Veja abaixo o boletim de participação da sua loja.</p><p class="fimprox">Nos vemos na próxima edição!</p></div><div id="lBolet">' + boletimLojaHtml() + '</div>'
+    : edLiquida(ed) ? '<div class="wait"><div><b>Nesta edição não há carimbos.</b><br><span class="muted">A ' + esc(ed.nome) + ' acontece na vitrine de ofertas, ' + edDays(ed) + '.' + (lojaTemVitrine() ? ' Cadastre suas ofertas para aparecer para os clientes.' : '') + '</span></div>' + (lojaTemVitrine() ? '<button class="btn sm hot" type="button" id="edLiqVit">Minhas ofertas</button>' : '') + '</div>'
     : !ed.aberta ? '<div class="wait"><div><b>Carimbos bloqueados.</b><br><span class="muted">Eles abrem sozinhos nos dias do Circuito, ' + edDays(ed) + '. Você já pode imprimir o cartaz.</span></div></div>' : '';
+  var LQL = edLiquida(ed) && !fim;      /* edição da Liquida: sem pedidos de carimbo; o QR fica só em "Cartaz e QR Code" */
   lojaNav();
   view.innerHTML = '<div class="stack" id="lRaiz"><div class="headrow">' + sigEl(s) + '<h2>' + esc(s.nome) + '</h2><span class="pill">' + esc(ed.nome) + '</span><button class="link" type="button" id="meusDados">Meus dados</button><button class="link" type="button" id="out">Sair</button></div>' +
     '<div class="admtop"><button type="button" id="admMenu" aria-label="Abrir o menu">☰</button><h2 id="admTit">' + lojaTitulo(ui.lSec || 'inicio') + '</h2></div>' +
@@ -1852,14 +1866,14 @@ function lPainel() {
     '<div class="wait sec-off" id="lPendBar"><div><b></b><br><span class="muted">O cliente está no balcão esperando.</span></div><button class="btn sm hot" type="button" id="lPendVai">Confirmar agora</button></div>' +
     (aviso ? '<div class="stack" data-sec="inicio">' + aviso + '</div>' : '') +
     /* Tela inicial: os pedidos de carimbo de um lado e o QR da loja do outro, sempre à vista (no celular, o QR vem logo abaixo). */
-    '<div class="grid2 gsec lhome"><div class="stack" data-sec="inicio">' +
+    '<div class="grid2 gsec lhome"><div class="stack" data-sec="inicio"' + (LQL ? ' hidden' : '') + '>' +
     '<div class="card' + (pend.length ? ' alert' : '') + '"><h2>Aguardando sua confirmação' + (pend.length ? ' <span class="pill o">' + pend.length + '</span>' : '') + '</h2>' +
     (pend.length ? pend.map(function (p) { return '<div class="pend"><div class="who"><b>' + esc(p.nome) + '</b><span class="muted">Leu o QR às ' + hhmm(p.em) + haMin(p.em) + (p.tem_visita ? ' · já tem a visita' : '') + '</span></div>' + (p.tem_visita ? '' : '<button class="btn sm" type="button" data-ok="' + p.id + '" data-k="visita">' + (regra().visita ? 'Visita' : 'Só visita') + '</button>') + '<button class="btn sm hot" type="button" data-ok="' + p.id + '" data-k="compra">' + (p.tem_visita || !regra().visita ? 'Compra' : 'Visita + compra') + '</button><button class="link" type="button" data-no="' + p.id + '">Recusar</button></div>'; }).join('') + '<p class="muted" style="margin:10px 0 0">Confirme só quem está na sua frente. O pedido some sozinho depois de 10 minutos.' + (regra().visita ? '' : ' Nesta edição só a compra vale carimbo; a visita fica registrada no seu boletim.') + '</p>'
       : '<p class="muted" style="margin:0">Nenhuma leitura no momento. Deixe esta tela aberta: quando um cliente ler o QR da loja, o nome dele aparece aqui.</p>') + '</div>' +
-    '</div><div class="card lqr" data-sec="inicio cartaz"><h2>QR fixo da loja</h2><p class="muted">É sempre o mesmo. O cliente pode ler daqui da tela ou do cartaz impresso.</p>' +
+    '</div><div class="card lqr" data-sec="' + (LQL ? 'cartaz' : 'inicio cartaz') + '"><h2>QR fixo da loja</h2><p class="muted">É sempre o mesmo. O cliente pode ler daqui da tela ou do cartaz impresso.</p>' +
     '<div class="poster" id="cartaz"><span class="pill">Esta empresa faz parte do</span><h3>CIRCUITO <i>DO COMÉRCIO</i><sup class="tm">™</sup></h3><div class="qr">' + qrSvg(url) + '</div><b>' + esc(s.nome) + '</b><span class="muted">Aponte a câmera e peça seu carimbo</span><span class="muted">Código da loja: <span class="codebig">' + esc(s.codigo) + '</span></span></div>' +
     '<button class="btn ghost" type="button" id="print" style="margin-top:14px">Imprimir cartaz</button></div>' +
-    '<div class="card lult" data-sec="inicio"><h3>Últimos carimbos nesta loja</h3>' + (data.ultimos.length ? '<ul class="log">' + data.ultimos.map(function (x) { return '<li><span class="who">' + esc(x.nome) + '</span><span class="pill ' + (x.tipo === 'compra' ? 'o' : '') + '">' + x.tipo + '</span><time>' + hhmm(x.em) + '</time></li>'; }).join('') + '</ul>' : '<p class="muted" style="margin:0">Nenhum carimbo ainda.</p>') +
+    '<div class="card lult" data-sec="inicio"' + (LQL ? ' hidden' : '') + '><h3>Últimos carimbos nesta loja</h3>' + (data.ultimos.length ? '<ul class="log">' + data.ultimos.map(function (x) { return '<li><span class="who">' + esc(x.nome) + '</span><span class="pill ' + (x.tipo === 'compra' ? 'o' : '') + '">' + x.tipo + '</span><time>' + hhmm(x.em) + '</time></li>'; }).join('') + '</ul>' : '<p class="muted" style="margin:0">Nenhum carimbo ainda.</p>') +
     '<button class="link" type="button" id="vt" style="padding-left:0;margin-top:10px">Ver termo de uso</button></div></div>' +
     /* Avisos e sugestões vêm depois, para o QR fixo não descer quando há muitos. */
     (s.situacao !== 'desativada' && (!s.endereco || s.lat == null) ? '<div class="wait" data-sec="inicio"><div><b>' + (s.endereco ? 'Falta marcar sua loja no mapa.' : 'Complete os dados da loja para aparecer no mapa.') + '</b><br><span class="muted">Os clientes veem no site o endereço, o horário e o contato das lojas participantes.</span></div><button class="btn sm" type="button" data-mapa="1">' + (s.endereco ? 'Marcar no mapa' : 'Completar agora') + '</button></div>' : '') +
@@ -1877,11 +1891,12 @@ function lPainel() {
           (F ? '' : '<p class="muted" style="margin:10px 0 0">A administração aceita cada item e monta os prêmios do sorteio. Você pode editar: antes do aceite a mudança vale na hora; depois do aceite, ela passa pela administração e o item continua valendo como está até lá. Depois de aceito, só a administração pode retirar.</p>')
           : (F ? '<p class="muted" style="margin:0">Nenhum item cadastrado nesta edição.</p>' : '<p class="muted" style="margin:0">Nenhum item cadastrado. Ofereça um brinde ou um vale-compras para o sorteio do Circuito.</p>')) + '</div>'; })() +
     '</div><div id="lMeus" data-sec="vitrine"></div><div id="liqBox" data-sec="vitrine"></div><div class="card stack" data-sec="equipe" id="lEquipe"></div>' +
-    '<div class="tiles" data-sec="inicio"><div class="tile"><b>' + data.visitas + '</b><span>visitas carimbadas</span></div><div class="tile"><b>' + data.compras + '</b><span>compras carimbadas</span></div><div class="tile"><b>' + (data.visitas ? Math.round(data.compras / data.visitas * 100) : 0) + '%</b><span>das visitas viraram compra</span></div></div>' +
+    '<div class="tiles" data-sec="inicio"' + (LQL ? ' hidden' : '') + '><div class="tile"><b>' + data.visitas + '</b><span>visitas carimbadas</span></div><div class="tile"><b>' + data.compras + '</b><span>compras carimbadas</span></div><div class="tile"><b>' + (data.visitas ? Math.round(data.compras / data.visitas * 100) : 0) + '%</b><span>das visitas viraram compra</span></div></div>' +
 
     '<div class="card" data-sec="loja" id="lsegCad" hidden></div><div class="card so-mais" data-sec="loja"><div class="headrow" style="margin-bottom:8px"><h2 style="font-size:20px;margin-bottom:0">Sua loja no mapa e experiência</h2><button class="btn sm ghost" type="button" data-mapa="1">Editar</button></div>' +
     '<div class="exp">' + (s.experiencia ? '<b>Experiência no Circuito</b> ' + esc(s.experiencia) + (s.experiencia_ok ? '' : '<br><span class="tag p">Aguardando a organização</span> <span class="muted">Aparece para os clientes depois de aceita.</span>') : '<b>Nenhuma experiência cadastrada.</b> Conte o que a loja oferece ao cliente nos dias do Circuito. Aparece para todos no mapa.') + '</div>' +
     (s.endereco ? '<p style="margin:0 0 4px"><b>Endereço</b> ' + esc(s.endereco) + '</p><p style="margin:0 0 4px"><b>Horário</b> ' + esc(s.horario || '') + '</p><p style="margin:0 0 4px"><b>Contato</b> ' + esc(s.contato || '') + '</p><p class="muted" style="margin:6px 0 0">' + (s.lat != null ? 'Ponto marcado no mapa.' : 'Ainda sem ponto no mapa.') + '</p>' : '<p class="muted" style="margin:0">Endereço, horário e contato ainda não informados.</p>') + '</div><div class="card stack" data-sec="dados" id="lDados"></div></div>';
+  if ($('edLiqVit')) $('edLiqVit').onclick = function () { lojaIr('vitrine'); };
   if ($('sugValeVai')) $('sugValeVai').onclick = function () { $('ofAdd').click(); };
   if ($('sugExpVai')) $('sugExpVai').onclick = function () { var b = view.querySelector('[data-mapa]'); if (b) { b.click(); setTimeout(function () { if ($('lexp')) { $('lexp').focus(); $('lexp').scrollIntoView({ block: 'center' }); } }, 400); } };
   Array.prototype.forEach.call(view.querySelectorAll('[data-sugnao]'), function (b) { b.onclick = function () {
@@ -2120,29 +2135,36 @@ function rAdm() {
   if (ui.admAba === 'liquida') return rLiqAdm();
   if (ui.admAba === 'testes') return rTestes();
   var e = data.edicao, t = data.totais, modes = [['fechado', 'Bloqueado'], ['auto', 'Automático nas datas'], ['aberto', 'Liberado agora']];
+  /* Tipo da edição (script 81): Circuito usa carimbos; Liquida acontece na vitrine. Em banco sem o script, e.tipo não vem e tudo fica como antes. */
+  var LQ = edLiquida(e), TIPO = e.tipo !== undefined;
+  var edPill = LQ ? '<span class="pill pine">Vitrine de ofertas</span>' : '<span class="pill ' + (e.aberta ? 'pine' : 'o') + '">' + (e.aberta ? 'Carimbos liberados' : 'Carimbos bloqueados') + '</span>';
+  var tipoSeg = function (id, atual) { return '<div class="seg" id="' + id + '"><button type="button" data-tipo="circuito" aria-pressed="' + (atual === 'circuito') + '">Circuito · carimbos</button><button type="button" data-tipo="liquida" aria-pressed="' + (atual === 'liquida') + '">Liquida · vitrine de ofertas</button></div>'; };
   var sit = { pendente: ['p', 'Aguardando aprovação'], ativa: ['a', 'Ativa'], desativada: ['d', 'Desativada'] };
   view.innerHTML = '<div class="stack"><div class="headrow"><h2>Administração do Circuito</h2><span class="pill">Organizador</span><button class="link" type="button" id="out">Sair</button></div>' + admAbas('painel') +
     (t.lojas_pendentes ? '<div class="wait" data-sec="lojas"><div><b>' + t.lojas_pendentes + (t.lojas_pendentes === 1 ? ' loja aguardando' : ' lojas aguardando') + ' sua aprovação.</b><br><span class="muted">Veja na tabela abaixo.</span></div></div>' : '') +
     '<div class="grid2" data-sec="inicio"><div class="card admat" id="admAt">' + admAtencao() + '</div>' +
-      '<div class="card stack"><div class="headrow"><h2 style="font-size:20px;margin-bottom:0">' + esc(e.nome) + '</h2><span class="pill ' + (e.aberta ? 'pine' : 'o') + '">' + (e.aberta ? 'Carimbos liberados' : 'Carimbos bloqueados') + '</span></div>' +
-      '<p class="muted" style="margin:0">' + ({ fechado: 'Ninguém carimba. Clientes e lojas podem se cadastrar antes do evento.', auto: 'Abre e fecha sozinho: só carimba ' + edDays(e) + ' (horário de Brasília).', aberto: 'Carimbos liberados até você bloquear, mesmo fora das datas.' }[e.modo]) + '</p>' +
-      '<button class="btn sm ghost" type="button" data-ir="datas" style="align-self:flex-start">Mudar datas e horários</button></div></div>' +
+      '<div class="card stack"><div class="headrow"><h2 style="font-size:20px;margin-bottom:0">' + esc(e.nome) + '</h2>' + edPill + '</div>' +
+      '<p class="muted" style="margin:0">' + (LQ ? 'Edição da Liquida: acontece na vitrine de ofertas, ' + edDays(e) + '. Não há carimbos nesta edição.' : { fechado: 'Ninguém carimba. Clientes e lojas podem se cadastrar antes do evento.', auto: 'Abre e fecha sozinho: só carimba ' + edDays(e) + ' (horário de Brasília).', aberto: 'Carimbos liberados até você bloquear, mesmo fora das datas.' }[e.modo]) + '</p>' +
+      '<button class="btn sm ghost" type="button" data-ir="datas" style="align-self:flex-start">' + (LQ ? 'Mudar datas' : 'Mudar datas e horários') + '</button></div></div>' +
     '<div class="card stack liqcard" data-sec="inicio" id="liqCard" hidden></div>' +
-    '<div class="grid2 gsec"><div class="card stack" data-sec="datas"><div class="headrow"><h2 style="font-size:20px;margin-bottom:0">Edição atual: ' + esc(e.nome) + '</h2><span class="pill ' + (e.aberta ? 'pine' : 'o') + '">' + (e.aberta ? 'Carimbos liberados' : 'Carimbos bloqueados') + '</span></div>' +
-    '<div><h3>Liberação dos carimbos</h3><div class="seg">' + modes.map(function (m) { return '<button type="button" data-mode="' + m[0] + '" aria-pressed="' + (e.modo === m[0]) + '">' + m[1] + '</button>'; }).join('') + '</div>' +
-    '<p class="muted" style="margin:8px 0 0">' + ({ fechado: 'Ninguém carimba. Clientes e lojas podem se cadastrar antes do evento.', auto: 'Abre e fecha sozinho: só carimba ' + edDays(e) + ' (horário de Brasília).', aberto: 'Carimbos liberados até você bloquear, mesmo fora das datas.' }[e.modo]) + '</p></div>' +
+    '<div class="grid2 gsec"><div class="card stack" data-sec="datas"><div class="headrow"><h2 style="font-size:20px;margin-bottom:0">Edição atual: ' + esc(e.nome) + '</h2>' + edPill + '</div>' +
+    (TIPO && e.id != null ? '<div><h3>Tipo da edição</h3>' + (t.carimbos ? '<p class="muted" style="margin:0">' + (LQ ? 'Liquida · vitrine de ofertas' : 'Circuito · carimbos') + '. Como a edição já tem carimbos, o tipo não muda mais.</p>' : tipoSeg('edTipo', e.tipo) +
+      '<p class="muted" style="margin:8px 0 0">' + (LQ ? 'Acontece na vitrine de ofertas. Não há carimbos, cupons nem sorteio, e as datas abaixo são as mesmas da vitrine.' : 'O cliente junta carimbos nas lojas e concorre ao sorteio.') + '</p>') + '</div>' : '') +
+    (LQ ? '' : '<div><h3>Liberação dos carimbos</h3><div class="seg">' + modes.map(function (m) { return '<button type="button" data-mode="' + m[0] + '" aria-pressed="' + (e.modo === m[0]) + '">' + m[1] + '</button>'; }).join('') + '</div>' +
+    '<p class="muted" style="margin:8px 0 0">' + ({ fechado: 'Ninguém carimba. Clientes e lojas podem se cadastrar antes do evento.', auto: 'Abre e fecha sozinho: só carimba ' + edDays(e) + ' (horário de Brasília).', aberto: 'Carimbos liberados até você bloquear, mesmo fora das datas.' }[e.modo]) + '</p></div>') +
     '<div class="frow"><label class="f" for="ed1">Primeiro dia<input type="date" id="ed1" value="' + e.d1 + '"></label><label class="f" for="ed2">Último dia<input type="date" id="ed2" value="' + e.d2 + '"></label></div>' +
-    '<div class="frow"><label class="f" for="edh1">Carimbos abrem às<input type="time" id="edh1" value="' + (e.hora_abre || '') + '"></label><label class="f" for="edh2">Fecham às<input type="time" id="edh2" value="' + (e.hora_fecha || '') + '"></label></div>' +
-    '<p class="muted" style="margin:0">Vale para cada dia, no modo "Automático nas datas", pelo horário de Brasília. Em branco, vale o dia inteiro. Depois de fechar, a loja ainda tem 30 minutos para confirmar quem já leu o QR Code.</p>' +
-    '<button class="btn ghost" type="button" id="edSave">Salvar datas e horários</button></div>' +
+    (LQ ? '' : '<div class="frow"><label class="f" for="edh1">Carimbos abrem às<input type="time" id="edh1" value="' + (e.hora_abre || '') + '"></label><label class="f" for="edh2">Fecham às<input type="time" id="edh2" value="' + (e.hora_fecha || '') + '"></label></div>' +
+    '<p class="muted" style="margin:0">Vale para cada dia, no modo "Automático nas datas", pelo horário de Brasília. Em branco, vale o dia inteiro. Depois de fechar, a loja ainda tem 30 minutos para confirmar quem já leu o QR Code.</p>') +
+    '<button class="btn ghost" type="button" id="edSave">' + (LQ ? 'Salvar datas' : 'Salvar datas e horários') + '</button></div>' +
     '<div class="card stack" data-sec="edicoes"><h2 style="margin-bottom:0">Nova edição</h2><p class="muted" style="margin:0">Encerra a edição atual e guarda os números dela. Clientes e lojas continuam cadastrados; carimbos, cupons e prêmios começam do zero. A nova edição começa bloqueada.</p>' +
+    (TIPO ? tipoSeg('nTipo', 'circuito') : '') +
     '<label class="f" for="nn">Nome da edição<input type="text" id="nn" placeholder="Ex.: Dia das Mães 2027"></label><div class="frow"><label class="f" for="n1">Primeiro dia<input type="date" id="n1"></label><label class="f" for="n2">Último dia<input type="date" id="n2"></label></div>' +
     '<div class="err" id="nErr" role="alert"></div><button class="btn hot" type="button" id="nGo">Encerrar a atual e criar nova edição</button></div></div>' +
-    regrasCardHtml(e, t) +
+    (LQ ? '<div class="card stack" data-sec="regras"><h2 style="font-size:20px;margin-bottom:0">Regras da edição: ' + esc(e.nome) + '</h2><p class="muted" style="margin:0">Esta é uma edição da Liquida: não há carimbos, cupons nem sorteio. As ofertas e os ajustes ficam em Liquida.</p></div>' : regrasCardHtml(e, t)) +
     '<div class="stack opsec" data-sec="inicio" id="opSec" hidden><div><h2 style="margin-bottom:4px">Oportunidades disponíveis</h2><p class="muted" style="margin:0">O que a entidade pode aproveitar agora, a partir dos dados do Circuito.</p></div>' +
       '<div class="card naobox" data-sec="inicio" id="naBox" hidden></div>' +
       '<div class="stack" data-sec="inicio" id="modOferta" hidden></div></div>' +
-    '<div class="tiles" data-sec="inicio"><div class="tile"><b>' + t.clientes + '</b><span>clientes cadastrados</span></div><div class="tile"><b>' + t.lojas_ativas + '</b><span>lojas ativas</span></div>' + (regra(e).visita ? '<div class="tile"><b>' + t.carimbos + '</b><span>carimbos</span></div><div class="tile"><b>' + t.compras + '</b><span>compras</span></div>' : '<div class="tile"><b>' + (t.carimbos - t.compras) + '</b><span>visitas registradas</span></div><div class="tile"><b>' + t.compras + '</b><span>carimbos de compra</span></div>') + '<div class="tile"><b>' + t.cupons + '</b><span>cupons</span></div><div class="tile"><b>' + t.leituras + '</b><span>leituras aguardando</span></div></div>' +
+    '<div class="tiles" data-sec="inicio"><div class="tile"><b>' + t.clientes + '</b><span>clientes cadastrados</span></div><div class="tile"><b>' + t.lojas_ativas + '</b><span>lojas ativas</span></div>' + (LQ ? '' : (regra(e).visita ? '<div class="tile"><b>' + t.carimbos + '</b><span>carimbos</span></div><div class="tile"><b>' + t.compras + '</b><span>compras</span></div>' : '<div class="tile"><b>' + (t.carimbos - t.compras) + '</b><span>visitas registradas</span></div><div class="tile"><b>' + t.compras + '</b><span>carimbos de compra</span></div>') + '<div class="tile"><b>' + t.cupons + '</b><span>cupons</span></div><div class="tile"><b>' + t.leituras + '</b><span>leituras aguardando</span></div>') + '</div>' +
     '<div class="card stack" data-sec="experiencias"><h2 style="margin-bottom:0">Experiências das lojas</h2>' +
       '<div class="stack" id="expBox" style="gap:12px"><p class="spin">Carregando…</p></div></div>' +
     '<div id="admSenhas" data-sec="lojas"></div><div id="admDados" data-sec="lojas"></div>' +
@@ -2186,14 +2208,18 @@ function rAdm() {
   $('out').onclick = sair; admSecAplica(); admDados(); admSenhas(); partLiga(); lembretesLiga(); regrasLiga(); edVistaLiga();
   var each = function (sel, fn) { Array.prototype.forEach.call(view.querySelectorAll(sel), fn); };
   each('[data-mode]', function (b) { b.onclick = function () { act(function () { return rpc('adm_modo', { p_modo: b.dataset.mode }); }, b.dataset.mode === 'fechado' ? 'Carimbos bloqueados.' : b.dataset.mode === 'aberto' ? 'Carimbos liberados.' : 'Carimbos automáticos nas datas.'); }; });
-  $('edSave').onclick = function () { act(function () { return rpc('adm_datas', { p_d1: $('ed1').value || null, p_d2: $('ed2').value || null, p_abre: $('edh1').value || null, p_fecha: $('edh2').value || null }); }, 'Datas e horários salvos.'); };
+  $('edSave').onclick = function () { act(function () { return rpc('adm_datas', { p_d1: $('ed1').value || null, p_d2: $('ed2').value || null, p_abre: ($('edh1') || {}).value || null, p_fecha: ($('edh2') || {}).value || null }); }, LQ ? 'Datas salvas. A vitrine usa as mesmas datas.' : 'Datas e horários salvos.'); };
+  var LQ = edLiquida(data.edicao), nTipo = 'circuito';
+  each('#edTipo [data-tipo]', function (b) { b.onclick = function () { if (b.getAttribute('aria-pressed') === 'true') return; ui.liqK = null; act(function () { return rpc('adm_edicao_tipo', { p_tipo: b.dataset.tipo }); }, b.dataset.tipo === 'liquida' ? 'Edição marcada como Liquida: sem carimbos, com as datas da vitrine.' : 'Edição marcada como Circuito, com carimbos.'); }; });
+  each('#nTipo [data-tipo]', function (b) { b.onclick = function () { nTipo = b.dataset.tipo; each('#nTipo [data-tipo]', function (x) { x.setAttribute('aria-pressed', String(x === b)); }); }; });
   var armed = false;
   $('nGo').onclick = function () {
     var n = $('nn').value.trim(), a = $('n1').value, b = $('n2').value;
     var err = n.length < 3 ? 'Informe o nome da nova edição.' : !a || !b ? 'Informe as duas datas.' : a > b ? 'O primeiro dia vem antes do último.' : '';
     $('nErr').textContent = err; if (err) { armed = false; return; }
     if (!armed) { armed = true; $('nGo').textContent = 'Confirmar: encerrar ' + e.nome + ' e começar ' + n; return; }
-    act(function () { return rpc('adm_nova_edicao', { p_nome: n, p_d1: a, p_d2: b }); }, 'Edição ' + n + ' criada. Os carimbos começam bloqueados.');
+    var args = { p_nome: n, p_d1: a, p_d2: b }; if ($('nTipo')) args.p_tipo = nTipo;      /* em banco sem o script 81 o tipo não é enviado */
+    ui.liqK = null; act(function () { return rpc('adm_nova_edicao', args); }, 'Edição ' + n + ' criada. ' + (args.p_tipo === 'liquida' ? 'Ela acontece na vitrine de ofertas, sem carimbos.' : 'Os carimbos começam bloqueados.'));
   };
   each('[data-loja]', function (b) { b.onclick = function () { act(function () { return rpc('adm_loja_situacao', { p_id: b.dataset.loja, p_situacao: b.dataset.s }); }, b.dataset.s === 'ativa' ? 'Loja ativa.' : 'Loja desativada.'); }; });
   each('[data-senha]', function (b) { b.onclick = function () {
@@ -2949,7 +2975,7 @@ function rPlataforma() {
   }
   var L = ui.plat.l, n = function (v) { return Number(v || 0).toLocaleString('pt-BR'); }, tag = function (t) { return '<span class="tag ' + t[0] + '">' + esc(t[1]) + '</span>'; };
   /* Cidade com a Liquida contratada e edição sem carimbos nem prêmios: a edição é a vitrine de ofertas, então os números esperados são os dela. */
-  var soLiq = function (c) { var e = c.edicao; return (c.modulos || []).some(function (m) { return m.id === 'liquida' && m.valendo; }) && !(e && (Number(e.carimbos) || Number(e.premios))); };
+  var soLiq = function (c) { var e = c.edicao; if (c.id === CID && data && data.edicao && data.edicao.tipo) return data.edicao.tipo === 'liquida'; return (c.modulos || []).some(function (m) { return m.id === 'liquida' && m.valendo; }) && !(e && (Number(e.carimbos) || Number(e.premios))); };
   var liqLin = function (c) { return c.id === CID ? '<span id="platLiq">Vitrine de ofertas: carregando…</span>' : 'Edição com a vitrine de ofertas: os números estão no painel da cidade.'; };
   var corpo = '';
   if (ui.plat.erro) corpo = '<div class="card"><div class="wait"><div>' + esc(ui.plat.erro) + '</div></div></div>';

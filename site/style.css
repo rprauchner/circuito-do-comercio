@@ -901,3 +901,9 @@ table.orit th, table.orit td { padding-left: 6px; padding-right: 6px; }
 .ljleg{margin:8px 0 0;font-size:13px}
 .ljc{display:inline-block;width:12px;height:12px;border-radius:3px;margin:0 4px 0 10px;vertical-align:-1px;border:1px solid var(--line)}
 .ljc.pen{background:#fff4d6;margin-left:0}.ljc.des{background:#f1ece0}
+
+/* edição da Liquida no passaporte do cliente: aviso no lugar da rota de carimbos */
+.liqed{display:flex;flex-direction:column;gap:6px;margin:16px 20px;padding:14px 16px;border-radius:14px;background:#fff6dd;border:2px solid var(--yellow);color:var(--navy)}
+.liqed b{font-family:var(--display);font-weight:900;font-size:18px;line-height:1.2}
+.liqed span{font-size:15px;line-height:1.45}
+.seg button[disabled]{opacity:.45;cursor:not-allowed}
