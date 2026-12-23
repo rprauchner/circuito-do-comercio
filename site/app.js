@@ -488,7 +488,7 @@ function lembreteLink(c) {
   return 'https://wa.me/' + (ar ? d : '55' + d) + '?text=' + encodeURIComponent(msg);
 }
 /* Ordenação da tabela de participantes do adm: toque no título da coluna. O índice original de cada cliente é mantido em data-lemb. */
-var PART_COLS = [['nome', 'Nome', ''], ['whatsapp', 'WhatsApp', ''], ['carimbos', 'Carimbos', 'n'], ['cupons', 'Cupons', 'n'], ['termo', 'Termo aceito em', ''], ['lembrete', 'Lembrete', '']];
+var PART_COLS = [['nome', 'Nome', ''], ['whatsapp', 'WhatsApp', ''], ['carimbos', 'Carimbos', 'n'], ['cupons', 'Cupons', 'n'], ['lembrete', 'Lembrete', '']];
 function partOrd() { return ui.partOrd || (ui.partOrd = { k: 'nome', desc: false }); }
 function partCabHtml() {
   var o = partOrd();
@@ -509,7 +509,7 @@ function partLinhasHtml() {
     if (o.desc) r = -r;
     return r || String(data.clientes[a].nome || '').localeCompare(String(data.clientes[b].nome || ''), 'pt-BR', { sensitivity: 'base' }) || a - b;
   });
-  return idx.map(function (i) { var c = data.clientes[i]; return '<tr><td>' + esc(c.nome) + '</td><td>' + esc(fone(c.whatsapp)) + '</td><td class="n">' + c.carimbos + '</td><td class="n">' + c.cupons + '</td><td>' + (c.termo_em ? dia(c.termo_em) + ' · v' + esc(c.termo_versao) : '') + '</td><td data-lemb="' + i + '"></td></tr>'; }).join('');
+  return idx.map(function (i) { var c = data.clientes[i]; return '<tr><td>' + esc(c.nome) + '</td><td>' + esc(fone(c.whatsapp)) + '</td><td class="n">' + c.carimbos + '</td><td class="n">' + c.cupons + '</td><td data-lemb="' + i + '"></td></tr>'; }).join('');
 }
 function partLiga() {
   var cab = $('partCab'); if (!cab) return;
