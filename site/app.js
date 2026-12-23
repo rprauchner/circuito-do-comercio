@@ -488,7 +488,7 @@ function lembreteLink(c) {
   return 'https://wa.me/' + (ar ? d : '55' + d) + '?text=' + encodeURIComponent(msg);
 }
 /* Ordenação da tabela de participantes do adm: toque no título da coluna. O índice original de cada cliente é mantido em data-lemb. */
-var PART_COLS = [['nome', 'Nome', ''], ['whatsapp', 'WhatsApp', ''], ['carimbos', 'Carimbos', 'n'], ['cupons', 'Cupons', 'n'], ['lembrete', 'Lembrete', '']];
+var PART_COLS = [['nome', 'Nome', ''], ['whatsapp', 'WhatsApp', ''], ['carimbos', 'Carimbos', 'n'], ['cupons', 'Cupons', 'n'], ['lembrete', 'Contato', '']];
 function partOrd() { return ui.partOrd || (ui.partOrd = { k: 'nome', desc: false }); }
 function partCabHtml() {
   var o = partOrd();
