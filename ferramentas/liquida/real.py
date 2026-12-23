@@ -43,11 +43,13 @@ async def main():
         c('real /adm/?liquida: abre com as duas partes', limpa(await pg.inner_text('#admSub')).startswith('Resultados Gestão') and er == [], (limpa(await pg.inner_text('#admSub')), er)); await pg.context.close()
         pg, er = await h.abre(br, BASE, '/entidade/', seed.ENT, 390, 844, 1900, 'acisb@teste.com')
         c('real no celular: Início sem rolagem lateral', await pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1") and await pg.is_visible('#liqCard') and er == [], er); await pg.context.close()
-        for caminho in ('/', '/loja/', '/liquida/', '/sobre/', '/itaqui/', '/itaqui/liquida/', '/itaqui/entidade/'):
+        for caminho in ('/', '/loja/', '/liquida/', '/sobre/'):
             pg, er = await h.abre(br, BASE, caminho, None, 390, 844, 1000)
             c('real: %s abre' % caminho, er == [] and len(limpa(await pg.inner_text('body'))) > 40, er); await pg.context.close()
         ctx = await br.new_context(); pg = await ctx.new_page()
         r = await pg.goto(BASE + '/exemplo/'); c('real: não existe /exemplo/', r.status == 404, r.status)
+        r = await pg.goto(BASE + '/itaqui/'); c('real: não existe /itaqui/', r.status == 404, r.status)
+        t = open(PASTA + '/app.js', encoding='utf-8').read().lower(); c('real: app.js sem Itaqui', 'itaqui' not in t)
         r = await pg.goto(BASE + '/robots.txt'); t = await r.text(); c('real: robots do site real', r.status == 200 and 'Sitemap: https://circuitodocomercio.com.br/sitemap.xml' in t and 'Disallow: /\n' not in t, t)
         r = await pg.goto(BASE + '/sitemap.xml'); c('real: sitemap presente', r.status == 200)
         await ctx.close(); await br.close()

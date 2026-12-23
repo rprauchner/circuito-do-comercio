@@ -1,7 +1,7 @@
 # Regressão das outras telas: cada item e aba do painel, a plataforma e as páginas públicas abrem sem erro.
 import asyncio, re, h, seed
 from playwright.async_api import async_playwright
-SITE = h.SITE; PORTA = 8805; BASE = 'http://127.0.0.1:%d' % PORTA
+SITE = h.site_duas_cidades(); PORTA = 8805; BASE = 'http://127.0.0.1:%d' % PORTA
 S78 = h.ler('banco/78-liquida-totais-por-cidade.sql')
 ok = 0; ruim = []
 def c(nome, cond, det=''):

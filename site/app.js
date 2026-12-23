@@ -9,12 +9,11 @@ var PAGINA = MODE;
 /* Ambiente de testes (homologação): o config.js do site de testes traz ambiente: 'testes'. A faixa vermelha evita confundir com o site real. */
 if (cfg.ambiente === 'testes') { try { var fxT = document.createElement('div'); fxT.id = 'ambTeste'; fxT.textContent = 'AMBIENTE DE TESTES · nada aqui vale para o Circuito real'; document.body.appendChild(fxT); document.body.classList.add('amb-teste'); document.title = '[TESTES] ' + document.title; } catch (e) {} }
 /* ---------- cidades ----------
-   Um site e um banco para várias cidades. A pasta do endereço escolhe a cidade: /itaqui/ é Itaqui; sem pasta é São Borja.
+   Um site e um banco para várias cidades. A pasta do endereço escolhe a cidade (/nome-da-cidade/); sem pasta é São Borja. Hoje só São Borja está no ar.
    O site só avisa o banco (cabeçalho x-cidade); quem decide o que cada um vê é o banco.
    Os textos são escritos para São Borja; nas outras cidades as frases abaixo são trocadas na tela (cidNode). */
 var CIDADES = {
   'sao-borja': { nome: 'São Borja', uf: 'RS', centro: [-28.6606, -56.0044] },
-  'itaqui': { nome: 'Itaqui', uf: 'RS', centro: [-29.1253, -56.5531], ent: 'ACII' },
   'exemplo': { nome: 'Cidade Exemplo', uf: 'RS', centro: [-28.6578, -56.0045], ent: 'Entidade Exemplo', demo: true }   /* demonstração: só existe no banco de testes e não oferece módulos */
 };
 var CID = (function () { var p = (location.pathname.split('/')[1] || '').toLowerCase(); return (p !== 'sao-borja' && Object.prototype.hasOwnProperty.call(CIDADES, p)) ? p : 'sao-borja'; })();

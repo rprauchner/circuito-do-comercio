@@ -1,7 +1,8 @@
 # Cria as pastas das cidades no site (cópias das páginas de entrada; app.js, style.css e config.js são os mesmos da raiz).
 import os, re, sys, json
 SITE=sys.argv[1]
-CIDADES={'itaqui':'Itaqui'}
+# uso: monta_site.py PASTA_DO_SITE slug=Nome [slug=Nome ...]; sem cidades, não cria nada (hoje só São Borja está no ar)
+CIDADES=dict(x.split('=',1) for x in sys.argv[2:])
 for slug,nome in CIDADES.items():
     for pasta in ('','loja','entidade','adm'):
         src=os.path.join(SITE,pasta,'index.html'); h=open(src,encoding='utf-8').read()

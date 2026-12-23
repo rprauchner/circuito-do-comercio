@@ -2,6 +2,15 @@
 import subprocess, json, threading, os, re, http.server, socketserver, mimetypes, asyncio
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))      # pasta do repositório
 SITE = os.path.join(RAIZ, 'site'); FOTOS = os.environ.get('LIQ_FOTOS', '/tmp/liq-fotos'); os.makedirs(FOTOS, exist_ok=True)
+def site_duas_cidades(destino='/tmp/site-duas-cidades'):
+    '''Cópia do site com uma segunda cidade de teste (Itaqui), só para os testes de várias cidades. O site real tem só São Borja.'''
+    import shutil, subprocess, sys
+    shutil.rmtree(destino, ignore_errors=True); shutil.copytree(SITE, destino)
+    p = os.path.join(destino, 'app.js'); t = open(p, encoding='utf-8').read(); a = "  'exemplo': { nome: 'Cidade Exemplo'"
+    assert t.count(a) == 1; t = t.replace(a, "  'itaqui': { nome: 'Itaqui', uf: 'RS', centro: [-29.1253, -56.5531], ent: 'ACII' },\n" + a)
+    open(p, 'w', encoding='utf-8', newline='\n').write(t)
+    subprocess.run([sys.executable, os.path.join(RAIZ, 'ferramentas', 'cidades', 'monta_site.py'), destino, 'itaqui=Itaqui'], check=True, capture_output=True)
+    return destino
 def ler(rel): return open(os.path.join(RAIZ, rel), encoding='utf-8').read()
 PS = ['psql', '-h', '/tmp/pgt', '-p', '54329', '-U', 'postgres', '-qAt']
 def sq(db, s):

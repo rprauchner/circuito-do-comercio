@@ -1,7 +1,7 @@
 # Tela da Liquida no painel: Resultados e Gestão, cartão no Início, pendências no menu. Roda no navegador contra o banco local.
 import asyncio, json, re, sys, h, seed
 from playwright.async_api import async_playwright
-SITE = h.SITE; PORTA = 8792; BASE = 'http://127.0.0.1:%d' % PORTA
+SITE = h.site_duas_cidades(); PORTA = 8792; BASE = 'http://127.0.0.1:%d' % PORTA
 S78 = h.ler('banco/78-liquida-totais-por-cidade.sql')
 ok = 0; ruim = []
 def c(nome, cond, det=''):
