@@ -3825,7 +3825,9 @@ function carregarVitrine(mais) {
   return p.then(function (r) {
       V.carregando = false; V.dados = r;
       if (!r.fechada && !V.busca && !V.ordem && V.seg !== '__fav' && V.seg !== '__lojas') V.temRod = r.ordem === 'rodizio';   /* banco sem o script 48 responde "desconto" */
-      if (!r.fechada) { var novas = (V.seg === '__fav' || V.seg === '__lojas') ? r.ofertas : r.ofertas.slice(0, 24); V.lista = mais ? V.lista.concat(novas) : novas; V.mais = V.seg !== '__fav' && V.seg !== '__lojas' && r.ofertas.length > 24; }
+      if (!r.fechada) { var novas = (V.seg === '__fav' || V.seg === '__lojas') ? r.ofertas : r.ofertas.slice(0, 24); V.lista = mais ? V.lista.concat(novas) : novas; V.mais = V.seg !== '__fav' && V.seg !== '__lojas' && r.ofertas.length > 24;
+        /* total do filtro atual: vem do banco (script 83); sem ele, só dá para saber quando não há filtro nenhum */
+        V.total = typeof r.total === 'number' ? r.total : (!V.seg && !V.busca && !V.loja && !V.entrega ? Number(r.total_ofertas) || 0 : 0); }
       render();
     }).catch(function (e) { V.carregando = false; V.erro = e.message; render(); });
 }
@@ -3872,7 +3874,7 @@ function rLiquida() {
         (V.busca ? '<p class="muted" style="margin:0">Confira a escrita, tente uma palavra só ou escolha uma categoria:</p><div class="chips">' + (r.segmentos || LIQ_SEG).map(function (c) { return '<button type="button" data-cat="' + esc(c) + '">' + esc(c) + '</button>'; }).join('') + '</div>' : '') +
         (V.busca || V.seg || V.abertas || V.entrega || V.loja ? '<button class="btn" type="button" id="lzerar" style="align-self:flex-start;width:auto">' + (V.busca ? 'Limpar busca e ver todas as ofertas' : 'Limpar filtros e ver ofertas') + '</button>' : '') +
         (V.busca && (r.sugestoes || []).length ? '<h3 style="margin:8px 0 0">Ofertas com maior desconto</h3><div class="ofgrid">' + r.sugestoes.map(ofCard).join('') + '</div>' : '') + '</div>') +
-    (V.mais ? '<button class="btn ghost" type="button" id="lmais" style="align-self:center;width:auto">Ver mais ofertas</button>' : '') + '</section>' +
+    (V.mais ? '<button class="btn ghost" type="button" id="lmais" style="align-self:center;width:auto">Ver mais ofertas' + (!V.abertas && V.total > V.lista.length ? ' (' + V.lista.length + ' de ' + V.total + ')' : '') + '</button>' : '') + '</section>' +
     '<section class="liq-regra"><div><h3>Oferta de verdade</h3><p>Toda oferta mostra o preço anterior praticado pela loja.</p></div>' +
     (V.temRod !== false ? '<div><h3>Ordem das ofertas</h3><p>Uma oferta de cada loja por vez. A ordem das lojas é sorteada a cada visita, e nenhuma loja paga para aparecer na frente.</p></div>' : '') + '<div><h3>Achou algo errado?</h3><p>Abra a oferta e toque em "Avisar sobre esta oferta". A organização confere e, se for o caso, retira a oferta.</p></div><div><h3>Onde ficam as lojas</h3><p><button class="link" type="button" id="lqMapa" style="padding:0">Ver no mapa as lojas com oferta</button></p></div></section><p class="muted" style="text-align:center;margin:4px 0 0;font-size:14px"><a href="/sobre/" style="color:inherit">Conheça o Circuito do Comércio</a></p></div>';
   var each = function (sel, fn) { Array.prototype.forEach.call(view.querySelectorAll(sel), fn); };
