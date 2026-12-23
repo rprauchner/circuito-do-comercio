@@ -3488,7 +3488,7 @@ function rHistorico() {
 }
 
 /* ====================== LIQUIDA SÃO BORJA: vitrine de ofertas ====================== */
-var LIQ_SEG = ['Moda e calçados', 'Casa e decoração', 'Papelaria', 'Brinquedos', 'Gastronomia', 'Beleza e serviços', 'Outros'];
+var LIQ_SEG = ['Moda e calçados', 'Moda íntima e praia', 'Bolsas e acessórios', 'Joias, relógios e óculos', 'Bebês e infantil', 'Brinquedos', 'Papelaria', 'Livros', 'Casa e decoração', 'Cama, mesa e banho', 'Utilidades domésticas', 'Presentes', 'Móveis e colchões', 'Eletrodomésticos', 'Eletrônicos e celulares', 'Informática e games', 'Perfumaria e cosméticos', 'Beleza e serviços', 'Saúde e bem-estar', 'Esporte e fitness', 'Bicicletas, camping e pesca', 'Pet', 'Jardim e flores', 'Ferramentas e construção', 'Automotivo', 'Alimentos e bebidas', 'Doces e chocolates', 'Gastronomia', 'Festas', 'Artesanato e regionais', 'Instrumentos musicais', 'Outros'];
 var fotoOk = function (s) { return typeof s === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(s); };
 function precoNum(t) { t = String(t || '').replace(/[^0-9.,]/g, ''); if (t.indexOf(',') >= 0) t = t.replace(/\./g, '').replace(',', '.'); else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, ''); var v = parseFloat(t); return v > 0 ? Math.round(v * 100) / 100 : null; }
 function precoTxt(v) { return v == null ? '' : Number(v).toFixed(2).replace('.', ','); }
@@ -3533,6 +3533,30 @@ var LOJA_SEG_ICONE = {
   'Esporte e lazer': '<circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16M6.5 6.5c3 3 3 8 0 11M17.5 6.5c-3 3-3 8 0 11"/>',
   'Pet e agropecuária': '<circle cx="7" cy="9" r="1.6"/><circle cx="12" cy="6.5" r="1.6"/><circle cx="17" cy="9" r="1.6"/><path d="M12 12c-3 0-5 3-4.5 5.2.4 1.8 2.6 1.3 4.5 1.3s4.1.5 4.5-1.3C17 15 15 12 12 12z"/>',
   'Serviços': '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
+  'Moda íntima e praia': '<path d="M12 8V7a2 2 0 1 0-2-2"/><path d="M12 8l8 6H4z"/>',
+  'Bolsas, malas e acessórios': '<path d="M6 8h12l1 12H5z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+  'Tecidos, aviamentos e armarinho': '<rect x="7" y="6" width="10" height="12" rx="1"/><path d="M5 6h14M5 18h14M9 10h6M9 14h6"/>',
+  'Perfumaria e cosméticos': '<rect x="7" y="10" width="10" height="10" rx="2"/><path d="M10 10V7h4v3M10 5h4"/>',
+  'Produtos naturais e suplementos': '<path d="M5 19c0-9 5-14 14-14 0 9-5 14-14 14z"/><path d="M5 19l9-9"/>',
+  'Padaria e confeitaria': '<path d="M5 10a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4c0 1-1 2-2 2v6H7v-6c-1 0-2-1-2-2z"/>',
+  'Açougue, hortifrúti e mercearia': '<path d="M12 8c-2-2-6-1-6 4 0 4 3 8 6 7 3 1 6-3 6-7 0-5-4-6-6-4z"/><path d="M12 8c0-2 1-3 3-4"/>',
+  'Bebidas e conveniência': '<path d="M10 3h4v4l2 3v10a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V10l2-3z"/><path d="M8 14h8"/>',
+  'Doces, chocolates e sorvetes': '<circle cx="12" cy="12" r="4"/><path d="M8 12L4 9v6zM16 12l4-3v6z"/>',
+  'Cama, mesa e banho': '<path d="M3 18V7M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="1.5"/>',
+  'Utilidades domésticas e presentes': '<rect x="4" y="10" width="16" height="10" rx="1"/><path d="M3 10h18M12 10v10M12 10c-3 0-5-1-5-3s4-2 5 3c1-5 5-5 5-3s-2 3-5 3"/>',
+  'Games, eletrônicos e som': '<rect x="3" y="8" width="18" height="9" rx="4"/><path d="M7 12.5h3M8.5 11v3"/><circle cx="16" cy="12.5" r="1"/>',
+  'Instrumentos musicais': '<circle cx="8" cy="17" r="2.5"/><circle cx="17" cy="15" r="2.5"/><path d="M10.5 17V6l9-2v11"/>',
+  'Festas e embalagens': '<path d="M12 3a5 5 0 0 1 5 5c0 3-3 6-5 6s-5-3-5-6a5 5 0 0 1 5-5z"/><path d="M12 14v2c0 2-2 2-2 5"/>',
+  'Artesanato e artigos regionais': '<path d="M12 4a8 8 0 1 0 0 16c1.5 0 2-1 2-2s-.5-2 1-2h2a3 3 0 0 0 3-3c0-4-4-7-8-7z"/><circle cx="8" cy="11" r="1"/><circle cx="12" cy="8" r="1"/><circle cx="16" cy="11" r="1"/>',
+  'Floricultura e jardinagem': '<circle cx="12" cy="8" r="3"/><path d="M12 11v10M12 17c-3 0-5-1-5-4M12 19c3 0 5-1 5-4"/>',
+  'Ferragens e ferramentas': '<path d="M15 4a4 4 0 0 0-3.5 6L4 17.5 6.5 20l7.5-7.5A4 4 0 0 0 20 9l-3 1-2-2z"/>',
+  'Tintas e acabamentos': '<rect x="4" y="4" width="13" height="5" rx="1"/><path d="M17 6.5h3V12h-8v3M11 15h2v6h-2z"/>',
+  'Elétrica e iluminação': '<path d="M9 17h6M10 20h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.5.4.5 1.1.5 1.1h6s0-.7.5-1.1A6 6 0 0 0 12 3z"/>',
+  'Bicicletas e motos': '<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-8h5l3 8M10 8l4 8M9 6h3"/>',
+  'Postos de combustível': '<rect x="5" y="4" width="9" height="16" rx="1"/><path d="M7 8h5M14 11h2a2 2 0 0 1 2 2v3a1.5 1.5 0 0 0 3 0V8l-3-3"/>',
+  'Caça, pesca e camping': '<path d="M3 12c3-5 9-5 13 0-4 5-10 5-13 0z"/><path d="M16 12l5-4v8z"/>',
+  'Uniformes e EPIs': '<path d="M4 16a8 8 0 0 1 16 0z"/><path d="M3 16h18M12 8v4"/>',
+  'Bazar e variedades': '<path d="M4 9l1-5h14l1 5M4 9v11h16V9M4 9h16M9 20v-6h6v6"/>',
   'Outros': '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>'
 };
 function lojaSegIcone(seg) {
@@ -3550,6 +3574,31 @@ var SEG_ICONE = {
   'Brinquedos': '<rect x="4" y="12" width="7" height="7" rx="1"/><rect x="13" y="12" width="7" height="7" rx="1"/><rect x="8.5" y="4" width="7" height="7" rx="1"/>',
   'Gastronomia': '<path d="M7 3v8a2 2 0 0 0 2 2v8"/><path d="M5 3v6M9 3v6"/><path d="M17 3c-2 2-2 6 0 8v10"/>',
   'Beleza e serviços': '<circle cx="7" cy="17" r="3"/><circle cx="17" cy="17" r="3"/><path d="M9 15L18 4M15 15L6 4"/>',
+  'Moda íntima e praia': '<path d="M12 8V7a2 2 0 1 0-2-2"/><path d="M12 8l8 6H4z"/>',
+  'Bolsas e acessórios': '<path d="M6 8h12l1 12H5z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+  'Joias, relógios e óculos': '<circle cx="12" cy="12" r="5"/><path d="M12 9.5V12l1.5 1.5M9 7.5L10 3h4l1 4.5M9 16.5L10 21h4l1-4.5"/>',
+  'Bebês e infantil': '<path d="M9 4h6l4 3-2 3-1-1v4a4 4 0 0 1-8 0V9L7 10 5 7z"/>',
+  'Livros': '<path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v13c-3-1-6-1-8 1-2-2-5-2-8-1z"/><path d="M12 6v13"/>',
+  'Cama, mesa e banho': '<path d="M3 18V7M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="1.5"/>',
+  'Utilidades domésticas': '<path d="M5 10h14v6a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3z"/><path d="M3 12h2M19 12h2M9 7h6"/>',
+  'Presentes': '<rect x="4" y="10" width="16" height="10" rx="1"/><path d="M3 10h18M12 10v10M12 10c-3 0-5-1-5-3s4-2 5 3c1-5 5-5 5-3s-2 3-5 3"/>',
+  'Móveis e colchões': '<path d="M5 11V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v4"/><path d="M3 12a2 2 0 0 1 4 0v3h10v-3a2 2 0 0 1 4 0v5H3z"/><path d="M6 17v2M18 17v2"/>',
+  'Eletrodomésticos': '<rect x="6" y="3" width="12" height="18" rx="1.5"/><path d="M6 10h12M9 6v2M9 13v3"/>',
+  'Eletrônicos e celulares': '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>',
+  'Informática e games': '<rect x="5" y="5" width="14" height="10" rx="1"/><path d="M3 19h18l-2-4H5z"/>',
+  'Perfumaria e cosméticos': '<rect x="7" y="10" width="10" height="10" rx="2"/><path d="M10 10V7h4v3M10 5h4"/>',
+  'Saúde e bem-estar': '<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2 4 4 0 0 1 7 2c0 5.5-7 10-7 10z"/>',
+  'Esporte e fitness': '<path d="M6 8v8M3 10v4M18 8v8M21 10v4M6 12h12"/>',
+  'Bicicletas, camping e pesca': '<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-8h5l3 8M10 8l4 8M9 6h3"/>',
+  'Pet': '<circle cx="7" cy="9" r="1.6"/><circle cx="12" cy="6.5" r="1.6"/><circle cx="17" cy="9" r="1.6"/><path d="M12 12c-3 0-5 3-4.5 5.2.4 1.8 2.6 1.3 4.5 1.3s4.1.5 4.5-1.3C17 15 15 12 12 12z"/>',
+  'Jardim e flores': '<circle cx="12" cy="8" r="3"/><path d="M12 11v10M12 17c-3 0-5-1-5-4M12 19c3 0 5-1 5-4"/>',
+  'Ferramentas e construção': '<path d="M15 4a4 4 0 0 0-3.5 6L4 17.5 6.5 20l7.5-7.5A4 4 0 0 0 20 9l-3 1-2-2z"/>',
+  'Automotivo': '<path d="M5 13l1.5-5h11L19 13"/><rect x="3" y="13" width="18" height="5" rx="1.5"/><circle cx="7.5" cy="18" r="1.5"/><circle cx="16.5" cy="18" r="1.5"/>',
+  'Alimentos e bebidas': '<path d="M12 8c-2-2-6-1-6 4 0 4 3 8 6 7 3 1 6-3 6-7 0-5-4-6-6-4z"/><path d="M12 8c0-2 1-3 3-4"/>',
+  'Doces e chocolates': '<circle cx="12" cy="12" r="4"/><path d="M8 12L4 9v6zM16 12l4-3v6z"/>',
+  'Festas': '<path d="M12 3a5 5 0 0 1 5 5c0 3-3 6-5 6s-5-3-5-6a5 5 0 0 1 5-5z"/><path d="M12 14v2c0 2-2 2-2 5"/>',
+  'Artesanato e regionais': '<path d="M12 4a8 8 0 1 0 0 16c1.5 0 2-1 2-2s-.5-2 1-2h2a3 3 0 0 0 3-3c0-4-4-7-8-7z"/><circle cx="8" cy="11" r="1"/><circle cx="12" cy="8" r="1"/><circle cx="16" cy="11" r="1"/>',
+  'Instrumentos musicais': '<circle cx="8" cy="17" r="2.5"/><circle cx="17" cy="15" r="2.5"/><path d="M10.5 17V6l9-2v11"/>',
   'Outros': '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>'
 };
 function segIcone(seg) {
