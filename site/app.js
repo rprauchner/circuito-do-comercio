@@ -1449,14 +1449,16 @@ function abrirPremioEdit(o) {
 }
 function sugestoesLoja(s) {
   if (s.situacao !== 'ativa' || /^TESTE\d/.test(s.codigo || '')) return '';
-  var itens = [];
-  if (!PREMIOS_FECHADOS && !(data.ofertas || []).length && !sugFechada('vale')) itens.push('<div class="sugitem">' + PREMIO_ICO + '<div class="who"><b>Que tal oferecer um vale-compras?</b>' +
-    '<span>Sua loja ainda não tem brinde nem vale no sorteio. Um vale-compras atrai mais clientes para o Circuito e traz o ganhador para dentro da sua loja. Qualquer valor ajuda, e leva um minuto.</span>' +
-    '<div class="btns" style="gap:14px;margin-top:6px"><button class="btn sm hot" type="button" id="sugValeVai">Cadastrar vale-compras</button><button class="link" type="button" data-sugnao="vale">Agora não</button></div></div></div>');
-  if (!s.experiencia && !sugFechada('exp')) itens.push('<div class="sugitem">' + EXP_ICO + '<div class="who"><b>Conte a experiência da sua loja</b>' +
-    '<span>Uma degustação, uma oficina, um mimo, um atendimento especial: aquilo que só a loja física oferece. Aparece no mapa e no passaporte do cliente, e é um motivo a mais para ele entrar na sua loja.</span>' +
-    '<div class="btns" style="gap:14px;margin-top:6px"><button class="btn sm hot" type="button" id="sugExpVai">Contar a experiência</button><button class="link" type="button" data-sugnao="exp">Agora não</button></div></div></div>');
-  return itens.length ? '<div class="sugvale" id="sugBox">' + itens.join('') + '</div>' : '';
+  var vale = !PREMIOS_FECHADOS && !(data.ofertas || []).length && !sugFechada('vale'), exp = !s.experiencia && !sugFechada('exp');
+  if (!vale && !exp) return '';
+  var tit = vale && exp ? 'Traga mais clientes para a sua loja' : vale ? 'Que tal oferecer um vale-compras?' : 'Conte a experiência da sua loja';
+  var txt = vale && exp ? 'Ofereça um vale-compras no sorteio e conte a experiência que só a sua loja tem: os dois aparecem para o cliente. Leva um minuto.'
+    : vale ? 'Um vale-compras no sorteio traz o ganhador para dentro da sua loja. Qualquer valor ajuda, e leva um minuto.'
+    : 'Uma degustação, um mimo, um atendimento especial: aparece no mapa e no passaporte do cliente.';
+  return '<div class="sugvale" id="sugBox"><div class="sugitem">' + (vale ? PREMIO_ICO : EXP_ICO) + '<div class="who"><b>' + tit + '</b><span>' + txt + '</span>' +
+    '<div class="btns" style="gap:10px 14px;margin-top:6px;flex-wrap:wrap">' + (vale ? '<button class="btn sm hot" type="button" id="sugValeVai">Cadastrar vale-compras</button>' : '') +
+    (exp ? '<button class="btn sm hot" type="button" id="sugExpVai">Contar a experiência</button>' : '') +
+    '<button class="link" type="button" data-sugnao="' + (vale ? 'vale' : '') + (vale && exp ? ' ' : '') + (exp ? 'exp' : '') + '">Agora não</button></div></div></div></div>';
 }
 /* ---------- menu lateral do painel da loja (usa o mesmo desenho do menu da administração) ---------- */
 var LOJA_TIT = { inicio: 'Carimbos', recados: 'Recados', brindes: 'Brindes e vales', vitrine: 'Vitrine de ofertas', cartaz: 'Cartaz e QR Code', loja: 'Minha loja', dados: 'Meus dados', equipe: 'Equipe' };
@@ -1506,7 +1508,7 @@ function faqLoja() {
     ['O cliente ainda não tem cadastro. E agora?', 'Ao ler o QR Code pela primeira vez, o próprio site pede o cadastro. Leva menos de um minuto.'],
     ['Posso usar o painel em mais de um celular ou computador?', 'Sim. O mesmo acesso funciona em vários aparelhos ao mesmo tempo.']]],
   ['QR Code e cartaz', [
-    ['Onde encontro o QR Code da minha loja?', 'Na tela inicial do painel, em "QR fixo da loja", e no menu "Cartaz e QR Code". O botão de imprimir gera o cartaz para o balcão.'],
+    ['Onde encontro o QR Code da minha loja?', 'No alto da tela inicial do painel, em "QR fixo da loja", e no menu "Cartaz e QR Code". O botão de imprimir gera o cartaz para o balcão.'],
     ['O QR Code muda de um dia para o outro?', 'Não. É sempre o mesmo durante toda a edição.']]],
   ['Sorteio e prêmios', [
     ['Como o cliente concorre?', 'A cada ' + N + ' carimbos ele ganha 1 cupom para o sorteio. Quanto mais lojas visitar, mais cupons.'],
@@ -1849,19 +1851,21 @@ function lPainel() {
     '<div class="admtop"><button type="button" id="admMenu" aria-label="Abrir o menu">☰</button><h2 id="admTit">' + lojaTitulo(ui.lSec || 'inicio') + '</h2></div>' +
     '<div class="admsub" id="admSub" role="navigation" aria-label="Telas deste item" hidden></div>' +
     '<div class="wait sec-off" id="lPendBar"><div><b></b><br><span class="muted">O cliente está no balcão esperando.</span></div><button class="btn sm hot" type="button" id="lPendVai">Confirmar agora</button></div>' +
-    '<div class="card slcard" data-sec="inicio" id="lslHome" hidden></div><div class="card assoc" data-sec="inicio" id="lassocHome" hidden></div><div class="card" data-sec="inicio" id="lsegHome" hidden></div><div class="stack" data-sec="inicio"><button class="faqbtn" type="button" id="faqAbre">' + FAQ_ICO + '<span><b>Perguntas frequentes</b><small>Carimbos, QR Code, sorteio e prêmios: tire sua dúvida aqui</small></span><i aria-hidden="true">›</i></button>' + aviso + '<div id="recAviso"></div>' +
-    (souFunc() ? '' : sugestoesLoja(s)) + '</div>' +
+    (aviso ? '<div class="stack" data-sec="inicio">' + aviso + '</div>' : '') +
     /* Tela inicial: os pedidos de carimbo de um lado e o QR da loja do outro, sempre à vista (no celular, o QR vem logo abaixo). */
     '<div class="grid2 gsec lhome"><div class="stack" data-sec="inicio">' +
     '<div class="card' + (pend.length ? ' alert' : '') + '"><h2>Aguardando sua confirmação' + (pend.length ? ' <span class="pill o">' + pend.length + '</span>' : '') + '</h2>' +
     (pend.length ? pend.map(function (p) { return '<div class="pend"><div class="who"><b>' + esc(p.nome) + '</b><span class="muted">Leu o QR às ' + hhmm(p.em) + haMin(p.em) + (p.tem_visita ? ' · já tem a visita' : '') + '</span></div>' + (p.tem_visita ? '' : '<button class="btn sm" type="button" data-ok="' + p.id + '" data-k="visita">' + (regra().visita ? 'Visita' : 'Só visita') + '</button>') + '<button class="btn sm hot" type="button" data-ok="' + p.id + '" data-k="compra">' + (p.tem_visita || !regra().visita ? 'Compra' : 'Visita + compra') + '</button><button class="link" type="button" data-no="' + p.id + '">Recusar</button></div>'; }).join('') + '<p class="muted" style="margin:10px 0 0">Confirme só quem está na sua frente. O pedido some sozinho depois de 10 minutos.' + (regra().visita ? '' : ' Nesta edição só a compra vale carimbo; a visita fica registrada no seu boletim.') + '</p>'
-      : '<p class="muted" style="margin:0">Nenhuma leitura no momento. Deixe esta tela aberta: quando um cliente ler o QR da loja, o nome dele aparece aqui em poucos segundos. Confirme só quem está na sua frente; se aparecer um nome que você não viu na loja, toque em Recusar.</p>') + '</div>' +
-    (s.situacao !== 'desativada' && (!s.endereco || s.lat == null) ? '<div class="wait"><div><b>' + (s.endereco ? 'Falta marcar sua loja no mapa.' : 'Complete os dados da loja para aparecer no mapa.') + '</b><br><span class="muted">Os clientes veem no site o endereço, o horário e o contato das lojas participantes.</span></div><button class="btn sm" type="button" data-mapa="1">' + (s.endereco ? 'Marcar no mapa' : 'Completar agora') + '</button></div>' : '') +
+      : '<p class="muted" style="margin:0">Nenhuma leitura no momento. Deixe esta tela aberta: quando um cliente ler o QR da loja, o nome dele aparece aqui.</p>') + '</div>' +
     '</div><div class="card lqr" data-sec="inicio cartaz"><h2>QR fixo da loja</h2><p class="muted">É sempre o mesmo. O cliente pode ler daqui da tela ou do cartaz impresso.</p>' +
     '<div class="poster" id="cartaz"><span class="pill">Esta empresa faz parte do</span><h3>CIRCUITO <i>DO COMÉRCIO</i><sup class="tm">™</sup></h3><div class="qr">' + qrSvg(url) + '</div><b>' + esc(s.nome) + '</b><span class="muted">Aponte a câmera e peça seu carimbo</span><span class="muted">Código da loja: <span class="codebig">' + esc(s.codigo) + '</span></span></div>' +
     '<button class="btn ghost" type="button" id="print" style="margin-top:14px">Imprimir cartaz</button></div>' +
     '<div class="card lult" data-sec="inicio"><h3>Últimos carimbos nesta loja</h3>' + (data.ultimos.length ? '<ul class="log">' + data.ultimos.map(function (x) { return '<li><span class="who">' + esc(x.nome) + '</span><span class="pill ' + (x.tipo === 'compra' ? 'o' : '') + '">' + x.tipo + '</span><time>' + hhmm(x.em) + '</time></li>'; }).join('') + '</ul>' : '<p class="muted" style="margin:0">Nenhum carimbo ainda.</p>') +
     '<button class="link" type="button" id="vt" style="padding-left:0;margin-top:10px">Ver termo de uso</button></div></div>' +
+    /* Avisos e sugestões vêm depois, para o QR fixo não descer quando há muitos. */
+    (s.situacao !== 'desativada' && (!s.endereco || s.lat == null) ? '<div class="wait" data-sec="inicio"><div><b>' + (s.endereco ? 'Falta marcar sua loja no mapa.' : 'Complete os dados da loja para aparecer no mapa.') + '</b><br><span class="muted">Os clientes veem no site o endereço, o horário e o contato das lojas participantes.</span></div><button class="btn sm" type="button" data-mapa="1">' + (s.endereco ? 'Marcar no mapa' : 'Completar agora') + '</button></div>' : '') +
+    '<div class="card slcard" data-sec="inicio" id="lslHome" hidden></div><div class="card assoc" data-sec="inicio" id="lassocHome" hidden></div><div class="card" data-sec="inicio" id="lsegHome" hidden></div><div class="stack" data-sec="inicio"><button class="faqbtn" type="button" id="faqAbre">' + FAQ_ICO + '<span><b>Perguntas frequentes</b><small>Carimbos, QR Code, sorteio e prêmios: tire sua dúvida aqui</small></span><i aria-hidden="true">›</i></button>' + '<div id="recAviso"></div>' +
+    (souFunc() ? '' : sugestoesLoja(s)) + '</div>' +
     '<div id="recBox" class="so-mais" data-sec="recados"></div><div class="stack" data-sec="brindes">' +
     ((data.entregas || []).length ? '<div class="card"><h2>Brindes e vale-compras para entregar</h2><p class="muted">Ganhadores do sorteio com itens da sua loja. Confira o nome e o número do cupom no comprovante do cliente e registre a entrega.</p>' +
       data.entregas.map(function (v) { return '<div class="pend"><div class="who"><b>' + esc(v.nome) + '</b><span class="muted">' + (v.valor == null ? esc(v.premio || 'Brinde') : 'Vale-compras de ' + brl(v.valor)) + ' · ' + ord(v.ordem) + ' · cupom nº ' + pad(v.numero) + (v.entregue_em ? ' · entregue em ' + dia(v.entregue_em) + ' às ' + hhmm(v.entregue_em) : '') + '</span></div>' + (v.entregue_em ? '<span class="pill g">Entregue</span><button class="link" type="button" data-ent="' + v.id + '" data-on="0">Desfazer</button>' : '<button class="btn sm hot" type="button" data-ent="' + v.id + '" data-on="1">Registrar entrega</button>') + '</div>'; }).join('') + '</div>' : '') +
@@ -1882,7 +1886,7 @@ function lPainel() {
   if ($('sugValeVai')) $('sugValeVai').onclick = function () { $('ofAdd').click(); };
   if ($('sugExpVai')) $('sugExpVai').onclick = function () { var b = view.querySelector('[data-mapa]'); if (b) { b.click(); setTimeout(function () { if ($('lexp')) { $('lexp').focus(); $('lexp').scrollIntoView({ block: 'center' }); } }, 400); } };
   Array.prototype.forEach.call(view.querySelectorAll('[data-sugnao]'), function (b) { b.onclick = function () {
-    sugFechar(b.dataset.sugnao); var it = b.closest('.sugitem'); if (it) it.remove();
+    b.dataset.sugnao.split(' ').forEach(sugFechar); var it = b.closest('.sugitem'); if (it) it.remove();
     if ($('sugBox') && !$('sugBox').querySelector('.sugitem')) $('sugBox').remove();
   }; });
   Array.prototype.forEach.call(view.querySelectorAll('[data-ofed]'), function (b) { b.onclick = function () { abrirPremioEdit((data.ofertas || [])[+b.dataset.ofed]); }; });
