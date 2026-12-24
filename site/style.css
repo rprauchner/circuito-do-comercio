@@ -908,3 +908,25 @@ table.orit th, table.orit td { padding-left: 6px; padding-right: 6px; }
 .liqed span{font-size:15px;line-height:1.45}
 .seg button[disabled]{opacity:.45;cursor:not-allowed}
 .pass-foot a.btn{display:block}
+
+/* vantagem da vitrine: "Reserve e ganhe" (script 85) */
+.ofvant{display:flex;align-items:flex-start;gap:5px;align-self:flex-start;margin-top:4px;padding:3px 8px;border-radius:8px;background:#fff1cf;color:#6b4100;font-size:12px;font-weight:800;line-height:1.3;text-align:left}
+.ofvant svg{flex:none;margin-top:1px}
+.ofvantbox{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border-radius:14px;border:2px solid var(--yellow);background:#fff6dd;color:var(--navy);font:inherit;cursor:pointer}
+.ofvantbox > svg{flex:none;width:28px;height:28px;color:var(--orange)}
+.ofvantbox > span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ofvantbox b{font-size:16px;line-height:1.25}
+.ofvantbox span span{font-size:13px;color:var(--soft)}
+.resvant{display:flex;align-items:flex-start;gap:6px;align-self:flex-start;padding:6px 10px;border-radius:10px;background:#fff1cf;color:#6b4100;font-size:14px;font-weight:600;line-height:1.3}
+.resvant svg{flex:none;margin-top:2px}
+.vantbox{display:flex;flex-direction:column;gap:8px;margin:12px 0 4px;padding:12px 14px;border-radius:14px;background:#fff6dd;border:1px solid var(--line)}
+.vantbox > b{display:flex;align-items:center;gap:6px}
+.vantbox > b svg{width:18px;height:18px;color:var(--orange)}
+.vantops{display:flex;flex-wrap:wrap;gap:6px}
+.vantops button{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:9px 13px;font:inherit;font-weight:700;font-size:14px;color:var(--navy);cursor:pointer}
+.vantops button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.vantops button[disabled]{opacity:.6;cursor:default}
+.vantops{align-items:center}
+.vantsel{border-radius:999px;padding:9px 13px;font-weight:700;font-size:14px;background:var(--navy);color:#fff}
+.liqfun .lf small .lfv{font-weight:600;color:var(--navy)}
+.vantops button.link{border:0;background:none;border-radius:0;padding:6px 4px}

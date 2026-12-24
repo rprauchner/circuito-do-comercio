@@ -3688,12 +3688,13 @@ function resGuarda(chave) { try { var v = resChaves().filter(function (x) { retu
 function resEu(d) { try { if (d) localStorage.setItem('cc-res-eu', JSON.stringify(d)); else { var v = JSON.parse(localStorage.getItem('cc-res-eu') || '{}'); return v && typeof v === 'object' ? v : {}; } } catch (e) {} return {}; }
 var RES_SIT = { pedida: ['p', 'Aguardando a loja'], confirmada: ['a', 'Confirmada'], recusada: ['d', 'A loja não tem'], retirada: ['a', 'Retirada'], nao_veio: ['d', 'Não retirada'], cancelada: ['d', 'Cancelada'], vencida: ['d', 'Vencida'] };
 function resPrazo(r) { return r.situacao === 'pedida' ? 'A loja responde até ' + dia(r.expira_em) + ' às ' + hhmm(r.expira_em) + '.' : r.situacao === 'confirmada' ? 'Retire até ' + dia(r.expira_em) + ' às ' + hhmm(r.expira_em) + '.' : ''; }
-function resMsgLoja(r, nome) { return 'Olá! Reservei pelo Circuito do Comércio: ' + (r.quantidade > 1 ? r.quantidade + ' x ' : '') + '"' + r.produto + '"' + (r.preco != null ? ' por ' + brl(r.preco) : '') + '. Reserva nº ' + r.codigo + (nome ? ', em nome de ' + nome : '') + '.' + (r.obs ? ' Obs.: ' + r.obs + '.' : ''); }
+function resMsgLoja(r, nome) { return 'Olá! Reservei pelo Circuito do Comércio: ' + (r.quantidade > 1 ? r.quantidade + ' x ' : '') + '"' + r.produto + '"' + (r.preco != null ? ' por ' + brl(r.preco) : '') + '. Reserva nº ' + r.codigo + (nome ? ', em nome de ' + nome : '') + '.' + (r.obs ? ' Obs.: ' + r.obs + '.' : '') + (r.vantagem ? ' Vantagem da reserva: ' + vantTxt(r.vantagem) + '.' : ''); }
 function abrirReserva(o) {
   var s = o.loja, eu = resEu(), max = Math.min(5, o.quantidade || 5), qs = '';
   for (var i = 1; i <= max; i++) qs += '<option value="' + i + '">' + i + '</option>';
   $('sheet').innerHTML = '<button class="close" type="button" id="shX">Fechar</button><h2>Reservar</h2>' +
     '<div class="ofloja-box">' + sigEl(s) + '<div><b>' + esc(o.produto) + '</b><br><span class="muted">' + (o.preco != null ? brl(o.preco) + ' · ' : '') + esc(s.nome) + '</span></div></div>' +
+    vantLinha('Reservando, você ganha:', s.vantagem) +
     '<form class="stack" id="rf" style="gap:12px" novalidate>' +
     (o.tipo === 'servico' ? '' : '<label class="f" for="rq">Quantidade<select id="rq">' + qs + '</select></label>') +
     (function () { var g = o.grade || {}, sel = function (id, rot, vs) { return vs && vs.length ? '<label class="f" for="' + id + '">' + rot + '<select id="' + id + '">' + (vs.length > 1 ? '<option value="">Escolha</option>' : '') + vs.map(function (v) { return '<option>' + esc(v) + '</option>'; }).join('') + '</select></label>' : ''; };
@@ -3718,6 +3719,7 @@ function abrirReserva(o) {
       $('sheet').innerHTML = '<button class="close" type="button" id="shX">Fechar</button><h2>Reserva feita</h2>' +
         '<div class="rescod"><span>Reserva nº</span><b>' + esc(r.codigo) + '</b></div>' +
         '<p style="margin:0"><b>' + (r.quantidade > 1 ? r.quantidade + ' x ' : '') + esc(r.produto) + '</b><br><span class="muted">' + esc(r.loja.nome) + (r.loja.endereco ? ' · ' + esc(r.loja.endereco) : '') + '</span></p>' +
+        vantLinha('Sua vantagem:', r.vantagem) +
         '<p class="muted" style="margin:0">Agora a loja confere se tem o produto e confirma. ' + resPrazo(r) + ' Avise a loja para ela ver mais rápido. Você paga na loja, ao retirar.</p>' +
         (wa ? '<a class="btn" style="background:var(--pine);text-align:center;text-decoration:none" href="' + esc(wa) + '" target="_blank" rel="noopener">' + (/^tel:/.test(wa) ? 'Ligar para a loja' : 'Avisar a loja no WhatsApp') + '</a>' : '') +
         '<button class="btn ghost" type="button" id="resVer">Ver minhas reservas</button>';
@@ -3735,6 +3737,7 @@ function abrirMinhasReservas() {
       var st = RES_SIT[r.situacao] || ['p', r.situacao], viva = r.situacao === 'pedida' || r.situacao === 'confirmada', wa = r.loja.contato ? waLink(r.loja.contato, resMsgLoja(r, eu.nome)) : '';
       return '<div class="resi"><div class="headrow" style="margin:0"><b>' + (r.quantidade > 1 ? r.quantidade + ' x ' : '') + esc(r.produto) + '</b><span class="tag ' + st[0] + '">' + st[1] + '</span></div>' +
         '<span class="muted">' + (r.preco != null ? brl(r.preco) + ' · ' : '') + esc(r.loja.nome) + ' · reserva nº <b>' + esc(r.codigo) + '</b></span>' +
+        (viva ? vantLinha('Sua vantagem:', r.vantagem) : '') +
         (resPrazo(r) ? '<span>' + resPrazo(r) + (r.situacao === 'confirmada' ? ' Diga o número da reserva no balcão. O pagamento é na loja.' : '') + '</span>' : '') +
         (r.situacao === 'recusada' && r.motivo ? '<span class="muted">Recado da loja: ' + esc(r.motivo) + '</span>' : '') +
         (r.situacao === 'vencida' ? '<span class="muted">O prazo passou. Se ainda quiser o produto, fale com a loja.</span>' : '') +
@@ -3770,6 +3773,12 @@ function ateQuando(iso) {
   return 'até ' + q + ' às ' + hhmm(iso);
 }
 function precoTexto(o) { return o.tipo === 'servico' ? (o.preco ? 'a partir de ' + brl(o.preco) : 'sob orçamento') : brl(o.preco_antes) + ' → ' + brl(o.preco) + ' (-' + o.desconto + '%)'; }
+/* Vantagem da vitrine (script 85 do banco): o que a loja dá a quem reserva pela vitrine. Uma por loja, escolhida de uma lista pronta.
+   Em banco sem o script, o.loja.vantagem e r.vantagem não vêm e nada disto aparece. */
+var VANT_ICO = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="9" width="18" height="12" rx="2"/><path d="M3 13h18M12 9v12M12 9c-1.5-4-6-4-6-1.5S9 9 12 9zm0 0c1.5-4 6-4 6-1.5S15 9 12 9z"/></svg>';
+function vantTxt(v) { return v ? v.charAt(0).toLowerCase() + v.slice(1) : ''; }      /* "Brinde na retirada" vira "brinde na retirada", para vir depois dos dois-pontos */
+function vantSelo(o) { var v = o.loja && o.loja.vantagem; return v ? '<span class="ofvant">' + VANT_ICO + '<span>Reserve e ganhe: ' + esc(vantTxt(v)) + '</span></span>' : ''; }
+function vantLinha(rot, v) { return v ? '<span class="resvant">' + VANT_ICO + '<span>' + rot + ' <b>' + esc(vantTxt(v)) + '</b></span></span>' : ''; }
 function selos(o) {
   return (o.pix_desconto ? '<span class="sel pix">-' + o.pix_desconto + '% no Pix</span>' : '') + (o.loja && o.loja.entrega ? '<span class="sel">Faz entrega</span>' : '') + (o.loja ? seloAberta(o.loja) : '');
 }
@@ -4105,7 +4114,7 @@ function ofCard(o) {
     '<span class="ofbody"><span class="ofseg">' + esc(o.segmento) + '</span><b>' + esc(o.produto) + '</b>' +
     '<span class="ofmeio"><span class="ofprecos">' + (o.tipo !== 'servico' ? '<span class="muted">De <s>' + brl(o.preco_antes) + '</s></span>' : '') + precoOf(o) +
     (o.relampago_agora ? '<span class="ofrel">Este preço ' + ateQuando(o.relampago_fim) + (o.quantidade && !ofUltimas(o) ? ' · ' + o.quantidade + ' unid.' : '') + '</span>' : o.pagamento ? '<span class="muted">' + esc(o.pagamento) + '</span>' : '') +
-    ofUltimas(o) + '<span class="sels">' + selos(o) + '</span></span>' + ofLogo(o.loja) + '</span>' +
+    ofUltimas(o) + '<span class="sels">' + selos(o) + '</span>' + vantSelo(o) + '</span>' + ofLogo(o.loja) + '</span>' +
     '<span class="ofloja">' + esc(o.loja.nome) + (o.valida_ate && !o.relampago_agora ? ' · até ' + dm(o.valida_ate) : '') + '</span></span></button>' +
     '<button type="button" class="offav" data-fav="' + o.id + '" aria-pressed="' + fav + '" aria-label="' + (fav ? 'Tirar ' : 'Guardar ') + esc(o.produto) + (fav ? ' das favoritas' : ' nas favoritas') + '">' + CORACAO + '</button></div>';
 }
@@ -4139,6 +4148,7 @@ function abrirOferta(id, semHistorico) {
       (o.relampago_agora ? ofRelogio(o, true) + '<p class="ofate">' + brl(o.preco) + ' ' + ateQuando(o.relampago_fim) + '</p>' : '') +
       (ofUltimas(o) ? '<p style="margin:8px 0 0">' + ofUltimas(o) + '</p>' : '') +
       '<div class="sels" style="margin-top:8px">' + selos(o) + '</div></div>' +
+      (s.vantagem ? '<button type="button" class="ofvantbox" id="ofVant">' + VANT_ICO + '<span><b>Reserve e ganhe: ' + esc(vantTxt(s.vantagem)) + '</b><span>Vale para quem reservar por aqui. Toque para reservar.</span></span></button>' : '') +
       '<div id="ofGrade"></div>' +
       (dl ? '<dl class="ofdl">' + dl + '</dl>' : '') +
       '<div class="ofloja-box">' + sigEl(s) + '<div><b>' + esc(s.nome) + '</b>' + (s.endereco ? '<br><span class="muted">' + esc(s.endereco) + '</span>' : '') + (s.horario ? '<br><span class="muted">' + esc(s.horario) + '</span>' : '') + (cnpjTxt(s.cnpj) ? '<br><span class="muted">CNPJ ' + cnpjTxt(s.cnpj) + '</span>' : '') +
@@ -4153,6 +4163,7 @@ function abrirOferta(id, semHistorico) {
       '<button class="btn ' + (wa ? 'ghost' : 'hot') + '" type="button" id="ofRes">' + (wa ? 'Reservar' : 'Reservar para retirar na loja') + '</button></div>';
     $('shX').onclick = closeSheet; ofRelogiosLiga(); ofGaleriaLiga();
     $('ofRes').onclick = function () { abrirReserva(o); };
+    if ($('ofVant')) $('ofVant').onclick = function () { abrirReserva(o); };
     rpc('ofertas_grade', { p_ids: [o.id] }).then(function (m) { o.grade = (m && m[o.id]) || null; if ($('ofGrade') && o.grade) $('ofGrade').innerHTML = gradeHtml(o.grade); }).catch(function () {});
     $('ofShare').onclick = function () {
       var url = linkOferta(id);
@@ -4433,11 +4444,13 @@ function resLojaDesenha() {
   var vivas = R.reservas.filter(function (r) { return r.situacao === 'pedida' || r.situacao === 'confirmada'; }), velhas = R.reservas.filter(function (r) { return vivas.indexOf(r) < 0; });
   var item = function (r) {
     var st = RES_SIT[r.situacao] || ['p', r.situacao], nomeLoja = (data && data.loja && data.loja.nome) || 'loja';
-    var msg = r.situacao === 'pedida' ? 'Olá, ' + r.nome + '! Recebemos a sua reserva nº ' + r.codigo + ' ("' + r.produto + '") na ' + nomeLoja + '.'
-      : 'Olá, ' + r.nome + '! Sua reserva nº ' + r.codigo + ' ("' + r.produto + '") está separada na ' + nomeLoja + '. Pode retirar até ' + dia(r.expira_em) + ' às ' + hhmm(r.expira_em) + '. O pagamento é na loja.';
+    var msg = (r.situacao === 'pedida' ? 'Olá, ' + r.nome + '! Recebemos a sua reserva nº ' + r.codigo + ' ("' + r.produto + '") na ' + nomeLoja + '.'
+      : 'Olá, ' + r.nome + '! Sua reserva nº ' + r.codigo + ' ("' + r.produto + '") está separada na ' + nomeLoja + '. Pode retirar até ' + dia(r.expira_em) + ' às ' + hhmm(r.expira_em) + '. O pagamento é na loja.') +
+      (r.vantagem ? ' Sua vantagem por reservar: ' + vantTxt(r.vantagem) + '.' : '');
     return '<div class="resi"><div class="headrow" style="margin:0"><b>' + (r.quantidade > 1 ? r.quantidade + ' x ' : '') + esc(r.produto) + (r.preco != null ? ' · ' + brl(r.preco) : '') + '</b><span class="tag ' + st[0] + '">' + (r.situacao === 'pedida' ? 'Nova' : st[1]) + '</span></div>' +
       '<span>' + esc(r.nome) + ' · <a href="' + esc(waLink(r.whatsapp, msg)) + '" target="_blank" rel="noopener">' + esc(fone(r.whatsapp)) + '</a> · reserva nº <b>' + esc(r.codigo) + '</b></span>' +
       (r.obs ? '<span class="muted">Obs.: ' + esc(r.obs) + '</span>' : '') +
+      vantLinha('Você prometeu:', r.vantagem) +
       '<span class="muted">Pedida em ' + dia(r.em) + ' às ' + hhmm(r.em) + (r.situacao === 'pedida' ? ' · responda até ' + dia(r.expira_em) + ' às ' + hhmm(r.expira_em) : r.situacao === 'confirmada' ? ' · o cliente retira até ' + dia(r.expira_em) + ' às ' + hhmm(r.expira_em) : '') + '</span>' +
       (r.situacao === 'pedida' ? '<div class="btns" style="gap:14px"><button class="btn sm hot" type="button" data-res="confirmar" data-id="' + r.id + '">Tenho: separei o produto</button><button class="link" type="button" data-res="recusar" data-id="' + r.id + '">Não tenho</button></div>'
         : r.situacao === 'confirmada' ? '<div class="btns" style="gap:14px"><button class="btn sm" type="button" data-res="retirada" data-id="' + r.id + '">O cliente retirou</button><button class="link" type="button" data-res="nao_veio" data-id="' + r.id + '">Não veio</button></div>'
@@ -4495,6 +4508,11 @@ function liqLojaDesenha() {
   box.innerHTML = '<div class="card liq-box"><div class="headrow" style="margin-bottom:8px"><h2 style="font-size:20px;margin-bottom:0">Vitrine de ofertas' + (os.length ? ' <span class="pill o">' + os.length + '</span>' : '') + ' <span class="pill tst">em testes</span></h2><button class="btn sm hot" type="button" id="liqNova">Nova oferta</button><button class="btn sm ghost" type="button" id="liqPlan">Planilha</button></div>' + '<div id="resBox"></div>' +
     '<p class="muted" style="margin:0 0 10px">' + (L.publica ? 'A vitrine está aberta ao público o ano todo.' : 'A vitrine ainda não está aberta ao público: cadastre e ajuste suas ofertas com calma.') + ' Campanha: <b>' + esc(L.nome) + '</b>, de ' + dm(L.d1) + ' a ' + dm(L.d2) + '.</p>' +
     '<label class="chk" for="liqEnt"><input type="checkbox" id="liqEnt"' + (L.entrega ? ' checked' : '') + '><span><b>Minha loja faz entrega</b> · aparece o selo "Faz entrega" nas suas ofertas</span></label>' +
+    (L.vantagens ? '<div class="vantbox" id="liqVant"><b>' + VANT_ICO + 'Quem reserva pela vitrine ganha:</b><div class="vantops">' +
+      (L.vantagem && !ui.vantAb ? '<span class="vantsel">' + esc(L.vantagem) + '</span><button class="link" type="button" id="liqVantTroca">Trocar</button>'      /* já escolhida: uma linha só */
+        : [''].concat(L.vantagens).map(function (v) { return '<button type="button" data-vant="' + esc(v) + '" aria-pressed="' + ((L.vantagem || '') === v) + '">' + (v ? esc(v) : 'Nada') + '</button>'; }).join('')) + '</div>' +
+      '<span class="muted">' + (L.vantagem ? 'Suas ofertas mostram o selo "Reserve e ganhe: ' + esc(vantTxt(L.vantagem)) + '". Cada reserva avisa o que você prometeu.'
+        : 'Um toque e todas as suas ofertas ganham o selo "Reserve e ganhe". É um motivo a mais para o cliente ir até a sua loja.') + '</span></div>' : '') +
     '<p class="muted" style="margin:8px 0 10px">' + (ab == null ? 'O selo "Aberta agora" usa o horário da sua loja. Escreva o horário assim: <b>seg a sex 8h30 às 18h30, sáb 8h às 12h</b>.' : 'Selo "Aberta agora" ativo, pelo horário: ' + esc(L.horario) + '.') + '</p>' +
     (min ? '<div class="meter" aria-label="' + ap + ' ofertas na vitrine, mínimo ' + min + '"><span style="width:' + Math.min(100, Math.round(ap / min * 100)) + '%"></span></div><p class="muted" style="margin:6px 0 4px">' + (ap >= min ? '<b>' + ap + ' ofertas na vitrine.</b> O mínimo de ' + min + ' já está cumprido.' : '<b>' + ap + ' de ' + min + '</b> ofertas mínimas na vitrine.') + ' Inclua uma oferta de destaque com preço excepcional.</p>' : '') +
     (V && V.total.registros ? '<p style="margin:6px 0 10px"><span class="liq-vend">Vendas registradas: ' + V.total.unidades + (V.total.unidades === 1 ? ' unidade' : ' unidades') + ' · ' + brl(V.total.valor) + '</span> <button class="link" type="button" id="liqVendVer">Ver registros</button></p>' : '') +
@@ -4523,6 +4541,15 @@ function liqLojaDesenha() {
     crpc('loja_renovar_vencidas', { p_ate: ate }).then(function (n) { toast(n + (n === 1 ? ' oferta renovada.' : ' ofertas renovadas.'), 'ok'); liqLoja(true); })
       .catch(function (x) { $('liqRen').disabled = false; toast(x.message, 'bad'); });
   };
+  if ($('liqVantTroca')) $('liqVantTroca').onclick = function () { ui.vantAb = true; liqLojaDesenha(); };
+  Array.prototype.forEach.call(box.querySelectorAll('[data-vant]'), function (b) { b.onclick = function () {
+    var v = b.dataset.vant; if ((L.vantagem || '') === v) { ui.vantAb = false; liqLojaDesenha(); return; }
+    Array.prototype.forEach.call(box.querySelectorAll('[data-vant]'), function (x) { x.disabled = true; });
+    crpc('loja_vantagem', { p_vantagem: v || null }).then(function () {
+      L.vantagem = v || null; ui.vantAb = false; L.ofertas.forEach(function (o) { if (o.loja) o.loja.vantagem = L.vantagem; });
+      toast(v ? 'Pronto: suas ofertas mostram "Reserve e ganhe: ' + vantTxt(v) + '".' : 'Vantagem retirada das suas ofertas.', 'ok'); liqLojaDesenha();
+    }).catch(function (x) { toast(x.message, 'bad'); liqLojaDesenha(); });
+  }; });
   $('liqEnt').onchange = function () { var on = $('liqEnt').checked; crpc('loja_entrega', { p_entrega: on }).then(function () { L.entrega = on; toast(on ? 'Selo "Faz entrega" ativado.' : 'Selo "Faz entrega" desativado.', 'ok'); }).catch(function (x) { $('liqEnt').checked = !on; toast(x.message, 'bad'); }); };
   Array.prototype.forEach.call(box.querySelectorAll('[data-lied]'), function (b) { b.onclick = function () { comCompromisso(function () { abrirOfertaForm(L.ofertas[+b.dataset.lied]); }); }; });
   Array.prototype.forEach.call(box.querySelectorAll('[data-lidel]'), function (b) { var armado = false; b.onclick = function () {
@@ -4964,7 +4991,7 @@ function liqPorLoja(A, R, M) {
   ((M && M.lojas) || []).forEach(function (l) { var x = de(l.nome); x.registros += l.registros; x.unidades += l.unidades; x.vendas += Number(l.valor); x.retirado += Number(l.reservas); x.total += Number(l.total); });
   return ord.sort(function (a, b) { return b.total - a.total || b.reservas - a.reservas || b.ver - a.ver || a.nome.localeCompare(b.nome, 'pt-BR'); });
 }
-function liqResHtml(A, R, M, O, Q) {
+function liqResHtml(A, R, M, O, Q, W) {      /* W: resumo das vantagens (script 85); sem ele, a frase não aparece */
   var c = A.ajustes, t = A.totais, f = liqFase(c), mov = liqMovimento(R, M);
   var vendas = (M ? M.registros : 0) + (R ? R.retiradas : 0), contatos = t.whatsapp + t.rota, abertas = R ? R.aguardando + R.confirmadas : 0;
   var vazio = !t.aprovadas && !t.ver && !(R && R.total) && !vendas;
@@ -4982,7 +5009,8 @@ function liqResHtml(A, R, M, O, Q) {
   h += '<div class="card" id="lqFunil"><h2>Do interesse à venda</h2><div class="liqfun">' +
     etapa('Visualizações de ofertas', t.ver, 'Vezes em que uma oferta foi aberta na vitrine.') +
     etapa('Contatos com as lojas', contatos, liqNum(t.whatsapp) + (t.whatsapp === 1 ? ' clique' : ' cliques') + ' no WhatsApp e ' + liqNum(t.rota) + ' em Como chegar' + (t.ver ? ' · ' + indNum(contatos / t.ver * 100, 1) + ' a cada 100 visualizações' : '') + '.') +
-    (R ? etapa('Reservas', R.total, liqNum(R.retiradas) + (R.retiradas === 1 ? ' retirada' : ' retiradas') + ' e ' + liqNum(abertas) + ' em aberto.') : '') +
+    (R ? etapa('Reservas', R.total, liqNum(R.retiradas) + (R.retiradas === 1 ? ' retirada' : ' retiradas') + ' e ' + liqNum(abertas) + ' em aberto.' +
+      (W && (W.lojas || W.reservas) ? ' <span id="lqVant" class="lfv">' + liqNum(W.lojas) + (W.lojas === 1 ? ' loja oferece' : ' lojas oferecem') + ' vantagem a quem reserva; ' + liqNum(W.reservas) + (W.reservas === 1 ? ' reserva veio' : ' reservas vieram') + ' com vantagem (' + liqNum(W.retiradas) + (W.retiradas === 1 ? ' retirada' : ' retiradas') + ').</span>' : '')) : '') +
     (R || M ? etapa('Vendas registradas', vendas, (M ? liqNum(M.registros) + (M.registros === 1 ? ' informada' : ' informadas') + ' pelas lojas no botão "Vendi" e ' : '') + liqNum(R ? R.retiradas : 0) + (R && R.retiradas === 1 ? ' reserva retirada' : ' reservas retiradas') + ' · ' + reais(mov) + '.') : '') +
     '</div><p class="muted" style="margin:14px 0 0">São ações contadas pelo sistema, não pessoas: a mesma pessoa pode abrir várias ofertas. Visualizações e cliques só contam com a vitrine aberta ao público; a prévia da organização não entra. Venda feita no balcão só aparece quando a loja informa.</p></div>';
   /* por loja */
@@ -5068,14 +5096,14 @@ function rLiqAdm() {
   if (parte === 'res') {
     /* Resultados: as quatro consultas são pedidas uma vez por visita e a tela é montada de uma vez, quando todas respondem. A que o banco não tem volta vazia. */
     var X = ui.liqX || (ui.liqX = {}), nada = function () { return null; };
-    if (!X.p) X.p = Promise.all([rpc('adm_reservas').catch(nada), rpc('adm_vendas').catch(nada), rpc('adm_origens').catch(nada), rpc('adm_reservas_arquivo').catch(nada)]);
+    if (!X.p) X.p = Promise.all([rpc('adm_reservas').catch(nada), rpc('adm_vendas').catch(nada), rpc('adm_origens').catch(nada), rpc('adm_reservas_arquivo').catch(nada), rpc('adm_vantagens').catch(nada)]);
     view.innerHTML = head + '<div class="stack" id="lqRes">' + (X.v ? '' : '<p class="spin">Carregando…</p>') + '</div></div>';
     $('out').onclick = sair; ligaAdmAbas();
     if (ehPlataforma()) igCarrega();      /* aqui só para a conta da aba Gestão: os pedidos de post das lojas */
     var pinta = function (v) {
       var el = $('lqRes'); if (!el || ui.liqX !== X || ui.liqA !== A || liqParte() !== 'res') return;
-      var R = v[0], M = v[1], O = v[2], Q = v[3];
-      el.innerHTML = liqResHtml(A, R, M, O, Q);
+      var R = v[0], M = v[1], O = v[2], Q = v[3], W = v[4];
+      el.innerHTML = liqResHtml(A, R, M, O, Q, W);
       Array.prototype.forEach.call(el.querySelectorAll('[data-ir]'), function (b) { b.onclick = function () { admIr(b.dataset.ir); }; });
       if ($('lqCsv')) $('lqCsv').onclick = function () { var dec = function (n) { return Number(n).toFixed(2).replace('.', ','); };
         csv('liquida-resultado-por-loja', [['Loja', 'Ofertas na vitrine', 'Visualizações', 'WhatsApp', 'Como chegar', 'Reservas', 'Retiradas', 'Sem resposta da loja', 'Recusadas pela loja', 'Cliente não veio', 'Vendas informadas', 'Unidades', 'Vendas informadas (R$)', 'Reservas retiradas (R$)', 'Movimentado (R$)']].concat(liqPorLoja(A, R, M).map(function (l) {
