@@ -1497,6 +1497,18 @@ function lojaMeus() {
   box.innerHTML = '<div class="card"><h2 style="font-size:20px">Seus números nesta semana</h2><div class="tiles"><div class="tile"><b>' + (n.ofertas || 0) + '</b><span>ofertas publicadas</span></div><div class="tile"><b>' + (n.respondidas || 0) + '</b><span>reservas atendidas</span></div><div class="tile"><b>' + (n.retiradas || 0) + '</b><span>retiradas registradas</span></div></div></div>';
 }
 function lojaMini() { try { return localStorage.getItem('cc-loja-mini') === '1'; } catch (e) { return false; } }
+/* Aviso da tela inicial da loja numa edição da Liquida. O convite e o botão "Minhas ofertas" dependem de a vitrine estar liberada para a loja,
+   e essa resposta chega depois da primeira pintura da tela: por isso o aviso é repintado quando ela chega (liqLojaDesenha). */
+function edLiqAvisoHtml(ed) {
+  var tem = lojaTemVitrine();
+  return '<div><b>Nesta edição não há carimbos.</b><br><span class="muted">A ' + esc(ed.nome) + ' acontece na vitrine de ofertas, ' + edDays(ed) + '.' + (tem ? ' Cadastre suas ofertas para aparecer para os clientes.' : '') + '</span></div>' +
+    (tem ? '<button class="btn sm hot" type="button" id="edLiqVit">Minhas ofertas</button>' : '');
+}
+function edLiqAvisoPinta() {
+  var el = $('edLiqAviso'); if (!el || !data || !edLiquida(data.edicao)) return;
+  el.innerHTML = edLiqAvisoHtml(data.edicao);
+  if ($('edLiqVit')) $('edLiqVit').onclick = function () { lojaIr('vitrine'); };
+}
 function lojaTemVitrine() { return !!(ui.liqL && ui.liqL.liberada); }      /* resposta do banco: loja liberada para a vitrine (ou loja de teste) */
 function lojaPend() {
   if (!data || !data.loja) return {};
@@ -1856,7 +1868,7 @@ function lPainel() {
   var aviso = s.situacao === 'pendente' ? '<div class="wait"><div><b>Cadastro em análise.</b><br><span class="muted">A administração do Circuito precisa aprovar sua loja. Assim que aprovar, os clientes já podem ler seu QR Code.</span></div></div>'
     : s.situacao === 'desativada' ? '<div class="wait"><div><b>Loja desativada pela administração.</b><br><span class="muted">Os clientes não conseguem pedir carimbo aqui nesta edição.</span></div></div>'
     : fim ? '<div class="fimed"><h2>Edição encerrada</h2><p>Obrigado por participar do Circuito do Comércio, ' + esc(ed.nome) + '. Veja abaixo o boletim de participação da sua loja.</p><p class="fimprox">Nos vemos na próxima edição!</p></div><div id="lBolet">' + boletimLojaHtml() + '</div>'
-    : edLiquida(ed) ? '<div class="wait"><div><b>Nesta edição não há carimbos.</b><br><span class="muted">A ' + esc(ed.nome) + ' acontece na vitrine de ofertas, ' + edDays(ed) + '.' + (lojaTemVitrine() ? ' Cadastre suas ofertas para aparecer para os clientes.' : '') + '</span></div>' + (lojaTemVitrine() ? '<button class="btn sm hot" type="button" id="edLiqVit">Minhas ofertas</button>' : '') + '</div>'
+    : edLiquida(ed) ? '<div class="wait" id="edLiqAviso">' + edLiqAvisoHtml(ed) + '</div>'
     : !ed.aberta ? '<div class="wait"><div><b>Carimbos bloqueados.</b><br><span class="muted">Eles abrem sozinhos nos dias do Circuito, ' + edDays(ed) + '. Você já pode imprimir o cartaz.</span></div></div>' : '';
   var LQL = edLiquida(ed) && !fim;      /* edição da Liquida: sem pedidos de carimbo; o QR fica só em "Cartaz e QR Code" */
   lojaNav();
@@ -1896,7 +1908,7 @@ function lPainel() {
     '<div class="card" data-sec="loja" id="lsegCad" hidden></div><div class="card so-mais" data-sec="loja"><div class="headrow" style="margin-bottom:8px"><h2 style="font-size:20px;margin-bottom:0">Sua loja no mapa e experiência</h2><button class="btn sm ghost" type="button" data-mapa="1">Editar</button></div>' +
     '<div class="exp">' + (s.experiencia ? '<b>Experiência no Circuito</b> ' + esc(s.experiencia) + (s.experiencia_ok ? '' : '<br><span class="tag p">Aguardando a organização</span> <span class="muted">Aparece para os clientes depois de aceita.</span>') : '<b>Nenhuma experiência cadastrada.</b> Conte o que a loja oferece ao cliente nos dias do Circuito. Aparece para todos no mapa.') + '</div>' +
     (s.endereco ? '<p style="margin:0 0 4px"><b>Endereço</b> ' + esc(s.endereco) + '</p><p style="margin:0 0 4px"><b>Horário</b> ' + esc(s.horario || '') + '</p><p style="margin:0 0 4px"><b>Contato</b> ' + esc(s.contato || '') + '</p><p class="muted" style="margin:6px 0 0">' + (s.lat != null ? 'Ponto marcado no mapa.' : 'Ainda sem ponto no mapa.') + '</p>' : '<p class="muted" style="margin:0">Endereço, horário e contato ainda não informados.</p>') + '</div><div class="card stack" data-sec="dados" id="lDados"></div></div>';
-  if ($('edLiqVit')) $('edLiqVit').onclick = function () { lojaIr('vitrine'); };
+  edLiqAvisoPinta();
   if ($('sugValeVai')) $('sugValeVai').onclick = function () { $('ofAdd').click(); };
   if ($('sugExpVai')) $('sugExpVai').onclick = function () { var b = view.querySelector('[data-mapa]'); if (b) { b.click(); setTimeout(function () { if ($('lexp')) { $('lexp').focus(); $('lexp').scrollIntoView({ block: 'center' }); } }, 400); } };
   Array.prototype.forEach.call(view.querySelectorAll('[data-sugnao]'), function (b) { b.onclick = function () {
@@ -4500,7 +4512,7 @@ function comCompromisso(depois) {
 function liqLojaDesenha() {
   var box = $('liqBox'), L = ui.liqL; if (!box || !L) return;
   if (!L.liberada) { if (box.innerHTML) box.innerHTML = ''; return; }
-  lojaNav();
+  lojaNav(); edLiqAvisoPinta();      /* a resposta "vitrine liberada" chega depois da primeira pintura: o aviso do início ganha o convite e o botão */
   var V = ui.liqV;                                                        /* vendas informadas; nulo enquanto o script 49 não estiver no banco */
   var esgotada = function (o) { return o.situacao === 'aprovada' && o.tipo !== 'servico' && o.quantidade === 0; };
   var os = L.ofertas, ap = os.filter(function (o) { return o.situacao === 'aprovada' && !o.vencida && !esgotada(o); }).length, min = L.min_ofertas || 0, ab = abertaAgora(L.horario);
