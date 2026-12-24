@@ -27,7 +27,8 @@ def sem_vant(x):      # tira a chave nova para comparar com a resposta de antes
 def reservar(D, oferta, fone, nome='Cliente Teste'):
     return h.rpc(D, 'liquida_reservar', {'p_oferta': oferta, 'p_nome': nome, 'p_whatsapp': fone, 'p_quantidade': 1, 'p_obs': None, 'p_token': None}, None, 'sao-borja')
 
-D = 't85'; h.clone(D, 'tbase'); seed.usuarios(D); seed.liquida(D, itaqui=True)
+BASE = os.environ.get('BASE', 'tbase')      # BASE=tprod testa sobre um banco já com os scripts 79 a 84
+D = 't85'; h.clone(D, BASE); seed.usuarios(D); seed.liquida(D, itaqui=True)
 L = h.um(D, "select o.loja from ofertas o join lojas l on l.id=o.loja where l.cidade='sao-borja' and l.situacao='ativa' and _liq_vigente(o) group by o.loja having count(*)>=2 order by 1 limit 1")
 L2 = h.um(D, "select o.loja from ofertas o join lojas l on l.id=o.loja where l.cidade='sao-borja' and l.situacao='ativa' and _liq_vigente(o) and o.loja<>'%s' group by o.loja order by 1 limit 1" % L)
 h.sq(D, "insert into sessoes_loja(token_hash,loja) values (_hash('tokloja'),'%s')" % L)
