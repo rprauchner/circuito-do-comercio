@@ -79,7 +79,7 @@ async def main():
         await pg.evaluate("window.__rpcs = []")
         await pg.click('#admSub [data-ir="liquida-res"]'); await pg.wait_for_timeout(1200)
         rp = await pg.evaluate("window.__rpcs")
-        c('trocar para Resultados não refaz adm_liquida', 'adm_liquida' not in rp and sorted(rp) == ['adm_origens', 'adm_reservas', 'adm_reservas_arquivo', 'adm_vendas'], rp)
+        c('trocar para Resultados não refaz adm_liquida', 'adm_liquida' not in rp and sorted(rp) == ['adm_origens', 'adm_reservas', 'adm_reservas_arquivo', 'adm_vantagens', 'adm_vendas'], rp)      # adm_vantagens: resumo das vantagens (script 85)
         c('Resultados: aba marcada', await pg.evaluate("document.querySelector('#admSub [aria-current=page]').dataset.ir") == 'liquida-res')
         cab = await T(pg, '#lqRes .card'); c('Resultados: cabeçalho', 'Liquida São Borja 2027' in cab and 'Em andamento · dia 3 de 6' in cab and 'acumulados desde o início da vitrine' in cab and 'Abrir a vitrine' in cab, cab)
         c('Resultados: sem "em testes" fixo', 'em testes' not in cab.lower())
