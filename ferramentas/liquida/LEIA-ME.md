@@ -18,7 +18,8 @@ Precisa de PostgreSQL 16, Python com Playwright e o Chrome do Playwright.
 | `t78.py` | Script 78 no banco: números de São Borja iguais antes e depois, cada cidade vê só o seu, guarda, CRLF, quem pode chamar. |
 | `liq.py` | A tela no navegador: cartão do Início, Resultados, Gestão, ações, celular, plataforma, `/adm/?liquida`, outra cidade, momentos da campanha. |
 | `liq_antigo.py` | A tela nova em banco sem o 78 e sem as consultas de vendas, arquivo e origens. |
-| `fluxo.py` | Do começo ao fim com as funções de verdade: visita, clique, reserva, retirada e "Vendi"; depois o que o painel mostra. |
+| `fluxo.py` | Do começo ao fim com as funções de verdade: visita, clique, reserva antiga (feita direto no banco), retirada e "Vendi"; depois o que o painel mostra. |
+| `sr.py` | Vitrine sem reserva: oferta com um botão só (WhatsApp, telefone ou caminho), vantagem "Chame e ganhe", painel da loja, equipe e Resultados, em banco sem reservas, com reservas antigas e sem o script 85. |
 | `reg.py` | As outras telas do painel, a plataforma e as páginas públicas continuam abrindo sem erro. |
 | `tdemo.py` | `homologacao/demonstracao-liquida.sql`: só roda em banco marcado como testes; números na tela. |
 | `real.py <pasta>` | O pacote do site real depois de aberto: sem a marca de testes, sem limpeza, sem `/exemplo/`, com a campanha ainda por começar. |

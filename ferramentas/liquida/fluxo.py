@@ -1,4 +1,4 @@
-# Do começo ao fim com as funções de verdade: visita, clique, reserva pela vitrine, retirada e "Vendi" pela loja; depois confere o que o painel mostra.
+# Do começo ao fim com as funções de verdade: visita, clique, reserva (a vitrine não reserva mais: aqui ela é feita direto no banco, como as antigas), retirada e "Vendi" pela loja; depois confere o que o painel mostra.
 import asyncio, re, json, h, seed
 from playwright.async_api import async_playwright
 SITE = h.SITE; PORTA = 8800; BASE = 'http://127.0.0.1:%d' % PORTA
@@ -19,7 +19,8 @@ async def main():
     async with async_playwright() as p:
         br = await p.chromium.launch(args=['--no-sandbox'])
         pg, er = await h.abre(br, BASE, '/entidade/', seed.ENT, 1280, 900, 1800, 'acisb@teste.com')
-        c('começo: cartão com zeros', [x[0] for x in await tiles(pg, '#liqCard')] == ['0', '0', '0', '0', 'R$ 0'], await tiles(pg, '#liqCard'))
+        # sem nenhuma reserva no banco, o cartão não mostra o quadro de reservas (a vitrine não reserva mais; o número só aparece para reserva antiga)
+        c('começo: cartão com zeros e sem o quadro de reservas', await tiles(pg, '#liqCard') == [['0', 'lojas com ofertas'], ['0', 'ofertas na vitrine'], ['0', 'visualizações'], ['R$ 0', 'movimentado']], await tiles(pg, '#liqCard'))
         await pg.click('#liqCard [data-ir="liquida-res"]'); await pg.wait_for_timeout(1300)
         c('começo: Resultados sem números', await pg.query_selector('#lqVazio') is not None and await pg.query_selector('#lqFunil') is None)
         # duas ofertas aprovadas em duas lojas
