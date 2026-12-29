@@ -1909,6 +1909,9 @@ function lPainel() {
     '</div><div id="lMeus" data-sec="vitrine"></div><div id="liqBox" data-sec="vitrine"></div><div class="card stack" data-sec="equipe" id="lEquipe"></div>' +
     '<div class="tiles" data-sec="inicio"' + (LQL ? ' hidden' : '') + '><div class="tile"><b>' + data.visitas + '</b><span>visitas carimbadas</span></div><div class="tile"><b>' + data.compras + '</b><span>compras carimbadas</span></div><div class="tile"><b>' + (data.visitas ? Math.round(data.compras / data.visitas * 100) : 0) + '%</b><span>das visitas viraram compra</span></div></div>' +
 
+    /* Logo da loja (script 86 do banco): só o dono troca; a nova vale na hora no carimbo, no mapa, na vitrine e no cartaz. */
+    '<div class="card" data-sec="loja" id="lLogoCard"><div class="headrow" style="flex-wrap:nowrap">' + sigEl(s) + '<div style="margin-right:auto;min-width:0"><h2 style="font-size:20px;margin-bottom:2px">Logo da loja</h2><span class="muted">Aparece no carimbo, no mapa e na vitrine.</span></div>' +
+      '<label class="btn sm ghost" for="lLogoNova" style="cursor:pointer;white-space:nowrap">Trocar logo</label><input type="file" id="lLogoNova" accept="image/*" hidden></div></div>' +
     '<div class="card" data-sec="loja" id="lsegCad" hidden></div><div class="card so-mais" data-sec="loja"><div class="headrow" style="margin-bottom:8px"><h2 style="font-size:20px;margin-bottom:0">Sua loja no mapa e experiência</h2><button class="btn sm ghost" type="button" data-mapa="1">Editar</button></div>' +
     '<div class="exp">' + (s.experiencia ? '<b>Experiência no Circuito</b> ' + esc(s.experiencia) + (s.experiencia_ok ? '' : '<br><span class="tag p">Aguardando a organização</span> <span class="muted">Aparece para os clientes depois de aceita.</span>') : '<b>Nenhuma experiência cadastrada.</b> Conte o que a loja oferece ao cliente nos dias do Circuito. Aparece para todos no mapa.') + '</div>' +
     (s.endereco ? '<p style="margin:0 0 4px"><b>Endereço</b> ' + esc(s.endereco) + '</p><p style="margin:0 0 4px"><b>Horário</b> ' + esc(s.horario || '') + '</p><p style="margin:0 0 4px"><b>Contato</b> ' + esc(s.contato || '') + '</p><p class="muted" style="margin:6px 0 0">' + (s.lat != null ? 'Ponto marcado no mapa.' : 'Ainda sem ponto no mapa.') + '</p>' : '<p class="muted" style="margin:0">Endereço, horário e contato ainda não informados.</p>') + '</div><div class="card stack" data-sec="dados" id="lDados"></div></div>';
@@ -1939,6 +1942,19 @@ function lPainel() {
       crpc('loja_premio_add', { p_tipo: b ? 'brinde' : 'vale', p_valor: v, p_descricao: d, p_qtd: q }).then(function () { closeSheet(); toast('Enviado. Aguarde o aceite da administração.', 'ok'); return refresh(true); }).catch(function (x) { $('oErr').textContent = x.message; }); });
   };
   Array.prototype.forEach.call(view.querySelectorAll('[data-ofdel]'), function (b) { b.onclick = function () { b.disabled = true; crpc('loja_premio_del', { p_id: +b.dataset.ofdel }).then(function () { toast('Item removido.', 'ok'); return refresh(true); }).catch(function (x) { toast(x.message, 'bad'); refresh(true); }); }; });
+  if ($('lLogoNova')) $('lLogoNova').onchange = function (e) {
+    var arq = e.target.files[0]; e.target.value = ''; if (!arq) return;
+    readLogo(arq, function (d) {
+      if (!d) { toast('Não foi possível ler a imagem. Tente um PNG ou JPG.', 'bad'); return; }
+      $('sheet').innerHTML = '<button class="close" type="button" id="shX">Fechar</button><h2>Trocar logo</h2><div class="stack">' +
+        '<div class="headrow lgprev"><img class="sig" src="' + d + '" alt=""><span>Assim a logo aparece para o cliente.</span></div>' +
+        '<div class="err" id="lgErr" role="alert"></div><button class="btn" type="button" id="lgSalvar">Usar esta logo</button></div>';
+      $('shX').onclick = closeSheet; $('sheetBg').classList.add('on');
+      $('lgSalvar').onclick = function () { var b = this; b.disabled = true;
+        crpc('loja_logo_salvar', { p_logo: d }).then(function () { closeSheet(); toast('Logo trocada.', 'ok'); return refresh(true); })
+          .catch(function (x) { b.disabled = false; $('lgErr').textContent = /loja_logo_salvar|schema cache|não encontrad/i.test(x.message || '') ? 'A troca de logo ainda não está ligada. Fale com a organização.' : x.message; }); };
+    });
+  };
   Array.prototype.forEach.call(view.querySelectorAll('[data-mapa]'), function (b) { b.onclick = function () {
     $('sheet').innerHTML = '<button class="close" type="button" id="shX">Fechar</button><h2>Sua loja no mapa</h2><form class="stack" id="mf" novalidate>' + mapaCampos(s, true) + '<div class="err" id="mErr" role="alert"></div><button class="btn" type="submit">Salvar</button></form>';
     $('shX').onclick = closeSheet; $('sheetBg').classList.add('on'); mapaLigar(s);

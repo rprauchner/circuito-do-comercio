@@ -87,6 +87,7 @@ img.sig{object-fit:cover;background:#fff;padding:0}
 input[type=file]{font-size:14px;font-weight:400}
 .prev{display:flex;gap:12px;align-items:center;font-size:14px;color:var(--soft)}
 .prev img.sig{width:56px;height:56px;border-width:3px}
+#lLogoCard .sig,.lgprev .sig{width:56px;height:56px;border-width:3px;font-size:16px}
 
 ol.steps{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:14px;counter-reset:s}
 ol.steps li{counter-increment:s;display:grid;grid-template-columns:36px 1fr;gap:12px;align-items:start}
