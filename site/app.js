@@ -151,7 +151,7 @@ function equipeAqui() {
 
 /* ---------- idioma: português / español (só a área do cliente) ---------- */
 var LANG = (function () {
-  if (MODE !== 'cliente') return 'pt';
+  if (MODE !== 'cliente' && MODE !== 'liquida') return 'pt';      /* espanhol: no passaporte e na vitrine de ofertas (o que o cliente vê) */
   try {
     var q = new URLSearchParams(location.search).get('lang');
     if (q === 'es' || q === 'pt') localStorage.setItem('cc-lang', q);
@@ -283,21 +283,108 @@ var ES_RX = [
   [/Não foi possível abrir a câmera\. /, 'No se pudo abrir la cámara. '],
   [/Você também pode usar o aplicativo de câmera do celular ou digitar o código da loja\./, 'También podés usar la app de cámara del celular o escribir el código del comercio.']
 ];
+/* ---------- espanhol da vitrine de ofertas ----------
+   Mesma regra do passaporte: traduz os textos do site; o que a loja escreveu (produto, descrição, endereço, horário) fica como está.
+   A mensagem pronta do WhatsApp continua em português, porque quem lê é o lojista. */
+var ES_VIT = {
+  'Vitrine de ofertas': 'Vidriera de ofertas', 'Buscar oferta': 'Buscar oferta', 'Buscar': 'Buscar', 'ofertas': 'ofertas', 'oferta': 'oferta', 'lojas': 'comercios', 'loja': 'comercio',
+  'Todas': 'Todas', 'Por loja': 'Por comercio', 'Favoritas': 'Favoritas', 'Serviços': 'Servicios', 'Abertas agora': 'Abiertos ahora', 'Faz entrega': 'Hace envíos', 'Minhas reservas': 'Mis reservas', 'Ver': 'Ver', 'Filtros': 'Filtros',
+  'Todas as ofertas': 'Todas las ofertas', 'Ordenar': 'Ordenar', 'Uma de cada loja': 'Una de cada comercio', 'Maior desconto': 'Mayor descuento', 'Menor preço': 'Menor precio', 'Mais recentes': 'Más recientes',
+  'Termina primeiro': 'Termina primero', 'Mais relevantes': 'Más relevantes', 'De': 'De', 'antes': 'antes', 'Aberta agora': 'Abierto ahora', 'Fechada agora': 'Cerrado ahora',
+  'Oferta de verdade': 'Oferta de verdad', 'Toda oferta mostra o preço anterior praticado pela loja.': 'Toda oferta muestra el precio anterior del comercio.',
+  'Ordem das ofertas': 'Orden de las ofertas', 'Uma oferta de cada loja por vez. A ordem das lojas é sorteada a cada visita, e nenhuma loja paga para aparecer na frente.': 'Una oferta de cada comercio por vez. El orden de los comercios se sortea en cada visita, y ningún comercio paga para aparecer primero.',
+  'Achou algo errado?': '¿Encontraste algo mal?', 'Abra a oferta e toque em "Avisar sobre esta oferta". A organização confere e, se for o caso, retira a oferta.': 'Abrí la oferta y tocá "¿Precio distinto en el comercio? Avisá acá". La organización revisa y, si corresponde, retira la oferta.',
+  'Onde ficam as lojas': 'Dónde están los comercios', 'Ver no mapa as lojas com oferta': 'Ver en el mapa los comercios con oferta', 'Conheça o Circuito do Comércio': 'Conocé el Circuito do Comércio',
+  'Ofertas reais das lojas da cidade, com o preço anterior informado. Veja se a loja está aberta, chame no WhatsApp ou trace a rota.': 'Ofertas reales de los comercios de la ciudad, con el precio anterior informado. Mirá si el comercio está abierto, escribile por WhatsApp o trazá la ruta.',
+  'Uma cidade inteira em liquidação.': 'Una ciudad entera en liquidación.', 'Preços baixos de verdade, com o preço anterior informado. Encontre a oferta, veja a loja e chame no WhatsApp.': 'Precios bajos de verdad, con el precio anterior informado. Encontrá la oferta, mirá el comercio y escribile por WhatsApp.',
+  'Vem aí:': 'Se viene:', 'relâmpago agora': 'relámpago ahora', 'Ofertas-relâmpago': 'Ofertas relámpago', 'Valem por poucas horas ou até acabar o estoque.': 'Valen por pocas horas o hasta agotar stock.',
+  'Termina em': 'Termina en', 'Última unidade': 'Última unidad', 'Destaque da loja': 'Destacada del comercio', 'Serviço': 'Servicio', 'Sob orçamento': 'A presupuestar', 'a partir de': 'desde',
+  'Guardar nas favoritas': 'Guardar en favoritas', 'Tirar das favoritas': 'Quitar de favoritas', 'Compartilhar': 'Compartir', 'Compre com segurança.': 'Comprá con seguridad.',
+  'Pague só na loja. O Circuito do Comércio não recebe pagamentos nem pede Pix adiantado.': 'Pagá solo en el comercio. El Circuito do Comércio no recibe pagos ni pide Pix por adelantado.',
+  'Preço diferente na loja? Avise aqui': '¿Precio distinto en el comercio? Avisá acá', 'Ligar para a loja': 'Llamar al comercio', 'Chamar no WhatsApp': 'Escribir por WhatsApp', 'Como chegar à loja': 'Cómo llegar al comercio',
+  'Diga na loja que você viu esta oferta no Circuito do Comércio.': 'Decí en el comercio que viste esta oferta en el Circuito do Comércio.',
+  'Vale para quem ligar para a loja por aqui. Toque para ligar.': 'Vale para quien llame al comercio desde acá. Tocá para llamar.',
+  'Vale para quem chamar a loja por aqui. Toque para chamar no WhatsApp.': 'Vale para quien le escriba al comercio desde acá. Tocá para escribir por WhatsApp.',
+  'Disponível': 'Disponible', 'Válida': 'Válida', 'Pagamento': 'Pago', 'No Pix': 'Con Pix', 'Enquanto durar': 'Hasta agotar stock', 'Ver mais': 'Ver más', 'Ver mais ofertas': 'Ver más ofertas',
+  'O que está errado?': '¿Qué está mal?', 'Ex.: o preço anterior não confere, a oferta já acabou…': 'Ej.: el precio anterior no coincide, la oferta ya se terminó…', 'Enviar aviso': 'Enviar aviso',
+  'Conte em poucas palavras o que está errado.': 'Contá en pocas palabras qué está mal.', 'Obrigado. A organização vai conferir.': 'Gracias. La organización lo va a revisar.',
+  'Link copiado. É só colar no WhatsApp.': 'Enlace copiado. Solo pegalo en WhatsApp.', 'Copie o link da oferta:': 'Copiá el enlace de la oferta:', 'Guardada nas favoritas.': 'Guardada en favoritas.', 'Tirada das favoritas.': 'Quitada de favoritas.',
+  'Mostrar só lojas abertas agora': 'Mostrar solo comercios abiertos ahora', 'Mostrar só lojas que fazem entrega': 'Mostrar solo comercios que hacen envíos', 'Limpar filtros': 'Limpiar filtros', 'Ver ofertas': 'Ver ofertas', 'Ver as ofertas': 'Ver las ofertas',
+  'Lojas com ofertas': 'Comercios con ofertas', 'Suas favoritas': 'Tus favoritas', 'Toque no coração de uma oferta para guardar aqui. Fica salvo só neste celular.': 'Tocá el corazón de una oferta para guardarla acá. Queda guardada solo en este celular.',
+  'Limpar filtros e ver ofertas': 'Limpiar filtros y ver ofertas', 'Limpar busca e ver todas as ofertas': 'Limpiar búsqueda y ver todas las ofertas', 'Ofertas com maior desconto': 'Ofertas con mayor descuento',
+  'Confira a escrita, tente uma palavra só ou escolha uma categoria:': 'Revisá cómo está escrito, probá con una sola palabra o elegí una categoría:', 'Nenhuma oferta encontrada': 'No se encontró ninguna oferta',
+  'Nenhuma loja destas ofertas está aberta agora.': 'Ningún comercio de estas ofertas está abierto ahora.', 'Nenhuma loja aberta agora.': 'Ningún comercio abierto ahora.', 'Nenhuma loja com oferta no ar ainda.': 'Todavía no hay comercios con ofertas publicadas.',
+  'Voltar para as lojas': 'Volver a los comercios', 'Carregando o mapa…': 'Cargando el mapa…', 'O mapa não carregou. Confira a internet e': 'El mapa no cargó. Revisá tu internet e', 'tente de novo': 'intentá de nuevo',
+  'Não foi possível carregar as ofertas': 'No se pudieron cargar las ofertas', 'Ir para o Circuito do Comércio': 'Ir al Circuito do Comércio',
+  'A vitrine de ofertas das lojas da cidade está em preparação. Em breve, ofertas reais com o preço anterior informado, a loja no mapa e o WhatsApp a um toque.': 'La vidriera de ofertas de los comercios de la ciudad está en preparación. Muy pronto, ofertas reales con el precio anterior informado, el comercio en el mapa y el WhatsApp a un toque.',
+  'Aguardando a loja': 'Esperando al comercio', 'Confirmada': 'Confirmada', 'Cancelada': 'Cancelada', 'A loja não tem': 'El comercio no tiene', 'Não retirada': 'No retirada', 'Retirada': 'Retirada', 'Vencida': 'Vencida',
+  'Sua vantagem:': 'Tu ventaja:', 'WhatsApp da loja': 'WhatsApp del comercio', 'Cancelar reserva': 'Cancelar reserva', 'Cancelar mesmo? Toque de novo': '¿Cancelar igual? Tocá de nuevo', 'Reserva cancelada.': 'Reserva cancelada.',
+  'Diga o número da reserva no balcão. O pagamento é na loja.': 'Decí el número de la reserva en el mostrador. El pago es en el comercio.', 'Recado da loja:': 'Mensaje del comercio:',
+  'O prazo passou. Se ainda quiser o produto, fale com a loja.': 'El plazo venció. Si todavía querés el producto, hablá con el comercio.', 'Você não tem reservas neste aparelho.': 'No tenés reservas en este dispositivo.'
+};
+Object.keys(ES_VIT).forEach(function (k) { if (!Object.prototype.hasOwnProperty.call(ES, k)) ES[k] = ES_VIT[k]; });
+/* Segmentos: palavras comuns ("Brinquedos", "Livros", "Presentes") que também podem ser o NOME de uma loja ou de um produto.
+   Por isso só são traduzidas onde o site mostra um segmento: no chip do filtro, na etiqueta da oferta e no botão Filtros. */
+var ES_SEG = {
+  'Moda e calçados': 'Moda y calzado', 'Moda íntima e praia': 'Ropa interior y playa', 'Bolsas e acessórios': 'Carteras y accesorios', 'Joias, relógios e óculos': 'Joyas, relojes y anteojos', 'Bebês e infantil': 'Bebés y niños',
+  'Brinquedos': 'Juguetes', 'Papelaria': 'Librería y papelería', 'Livros': 'Libros', 'Casa e decoração': 'Casa y decoración', 'Cama, mesa e banho': 'Blanquería', 'Utilidades domésticas': 'Bazar', 'Presentes': 'Regalos',
+  'Móveis e colchões': 'Muebles y colchones', 'Eletrodomésticos': 'Electrodomésticos', 'Eletrônicos e celulares': 'Electrónica y celulares', 'Informática e games': 'Informática y videojuegos', 'Perfumaria e cosméticos': 'Perfumería y cosméticos',
+  'Beleza e serviços': 'Belleza y servicios', 'Saúde e bem-estar': 'Salud y bienestar', 'Esporte e fitness': 'Deportes y fitness', 'Bicicletas, camping e pesca': 'Bicicletas, camping y pesca', 'Pet': 'Mascotas', 'Jardim e flores': 'Jardín y flores',
+  'Ferramentas e construção': 'Herramientas y construcción', 'Automotivo': 'Automotor', 'Alimentos e bebidas': 'Alimentos y bebidas', 'Doces e chocolates': 'Dulces y chocolates', 'Gastronomia': 'Gastronomía', 'Festas': 'Fiestas',
+  'Artesanato e regionais': 'Artesanías y regionales', 'Instrumentos musicais': 'Instrumentos musicales', 'Outros': 'Otros'
+};
+/* vantagens da loja (lista fixa do banco), em minúsculas como aparecem depois dos dois-pontos */
+var ES_VANT = { 'brinde na retirada': 'regalo al retirar', 'embrulho para presente': 'envoltorio para regalo', 'entrega grátis na cidade': 'envío gratis en la ciudad', 'parcelamento sem juros': 'cuotas sin interés', 'ajuste ou montagem grátis': 'ajuste o armado gratis', 'troca facilitada': 'cambio fácil' };
+var ES_VROT = { 'Chame e ganhe': 'Escribí y ganá', 'Ligue e ganhe': 'Llamá y ganá', 'Vantagem': 'Ventaja' };
+var ES_DIA = { hoje: 'hoy', dom: 'dom', seg: 'lun', ter: 'mar', qua: 'mié', qui: 'jue', sex: 'vie', 'sáb': 'sáb' };
+function esPal(s) { return Object.prototype.hasOwnProperty.call(ES_SEG, s) ? ES_SEG[s] : Object.prototype.hasOwnProperty.call(ES, s) ? ES[s] : s; }
+function trTexto(n) {      /* um nó de texto: segmento só no lugar de segmento; o resto pelo dicionário */
+  var s = n.nodeValue, pe = n.parentNode, k = s.trim();
+  if (k && pe && pe.matches && pe.matches('.ofseg,[data-seg],.vazia > span') && Object.prototype.hasOwnProperty.call(ES_SEG, k)) return s.replace(k, ES_SEG[k]);
+  if (pe && pe.matches && pe.matches('.ofgr > span') && (k === 'Tamanhos' || k === 'Cores')) return s.replace(k, k === 'Cores' ? 'Colores' : 'Talles');      /* rótulos da grade da oferta */
+  return tr(s);
+}
+function esVant(s) { return Object.prototype.hasOwnProperty.call(ES_VANT, s) ? ES_VANT[s] : s; }
+function esQuando(q) { return q === 'hoje' ? 'hoy' : q === 'amanhã' ? 'mañana' : 'el ' + q; }
+var ES_RXV = MODE !== 'liquida' ? [] : [      /* só na vitrine: frases montadas com números, datas e nomes; valem para o texto inteiro, sem os espaços das pontas */
+  [/^(Chame e ganhe|Ligue e ganhe|Vantagem): (.+)$/, function (m, a, b) { return ES_VROT[a] + ': ' + esVant(b); }],
+  [/^(brinde na retirada|embrulho para presente|entrega grátis na cidade|parcelamento sem juros|ajuste ou montagem grátis|troca facilitada)$/, function (m) { return esVant(m); }],
+  [/^Filtros · (.+)$/, function (m, a) { return 'Filtros · ' + esPal(a); }], [/^Por loja \((\d+)\)$/, 'Por comercio ($1)'], [/^Favoritas \((\d+)\)$/, 'Favoritas ($1)'],
+  [/^Abre (hoje|dom|seg|ter|qua|qui|sex|sáb) (\d+h\d*)$/, function (m, d, h) { return 'Abre ' + ES_DIA[d] + ' ' + h; }],
+  [/^Últimas (\d+) unidades$/, 'Últimas $1 unidades'], [/^1 unidade$/, '1 unidad'], [/^(\d+) unidades$/, '$1 unidades'], [/^-(\d+)% no Pix$/, '-$1% con Pix'], [/^(\d+)% de desconto a mais \((.+)\)$/, '$1% de descuento extra ($2)'],
+  [/^Este preço até (hoje|amanhã|\d\d\/\d\d) às (\S+)$/, function (m, q, h) { return 'Este precio hasta ' + esQuando(q) + ' a las ' + h; }],
+  [/^(R\$\s?[\d.,]+) até (hoje|amanhã|\d\d\/\d\d) às (\S+)$/, function (m, p, q, h) { return p + ' hasta ' + esQuando(q) + ' a las ' + h; }],
+  [/^Depois do relâmpago, o preço normal da oferta vale até (.+)$/, 'Después del relámpago, el precio normal de la oferta vale hasta el $1'],
+  [/^De (\d\d\/\d\d) a (\d\d\/\d\d) ou até acabar$/, 'Del $1 al $2 o hasta agotar stock'], [/ · (\d\d\/\d\d) a (\d\d\/\d\d)$/, ' · del $1 al $2'],
+  [/^Ver mais (\d+) (oferta|ofertas) desta loja$/, function (m, n) { return n === '1' ? 'Ver 1 oferta más de este comercio' : 'Ver ' + n + ' ofertas más de este comercio'; }],
+  [/^Até (\d\d\/\d\d\/\d{4}) ou enquanto durar$/, 'Hasta el $1 o hasta agotar stock'], [/^Até (\d\d\/\d\d\/\d{4})$/, 'Hasta el $1'], [/ · até (\d\d\/\d\d)$/, ' · hasta el $1'], [/^até -(\d+)%$/, 'hasta -$1%'],
+  [/^(\d+) (oferta|ofertas)( · (\d+) (serviço|serviços))?( · a partir de (.+))?$/, function (m, n, o, _s, ns, _p, _a, pr) { return n + ' ' + o + (ns ? ' · ' + ns + (ns === '1' ? ' servicio' : ' servicios') : '') + (pr ? ' · desde ' + pr : ''); }],
+  [/^(oferta|ofertas) · (\d+) (serviço|serviços)( · a partir de (.+))?$/, function (m, o, ns, _p, _a, pr) { return o + ' · ' + ns + (ns === '1' ? ' servicio' : ' servicios') + (pr ? ' · desde ' + pr : ''); }],
+  [/^(oferta|ofertas) · a partir de (.+)$/, '$1 · desde $2'], [/^(\d+) (serviço|serviços)( · a partir de (.+))?$/, function (m, n, _p, _a, pr) { return n + (n === '1' ? ' servicio' : ' servicios') + (pr ? ' · desde ' + pr : ''); }],
+  [/^Ofertas do comércio de (.+)\.$/, 'Ofertas del comercio de $1.'], [/ · Ofertas do comércio$/, ' · Ofertas del comercio'], [/^, de (\S+) a (\S+)\.$/, ', del $1 al $2.'], [/^Ofertas de (.+)$/, 'Ofertas de $1'],
+  [/^Buscar: (.+)$/, 'Buscar: $1'], [/^Resultado para "(.*)"$/, 'Resultado para "$1"'], [/^Não encontramos nada para "(.*)"( com os filtros escolhidos)?\.$/, function (m, q, f) { return 'No encontramos nada para "' + q + '"' + (f ? ' con los filtros elegidos' : '') + '.'; }],
+  [/^Não achamos ofertas com todas as palavras de "(.*)"\. Estas têm parte delas\.$/, 'No encontramos ofertas con todas las palabras de "$1". Estas tienen algunas.'],
+  [/^Buscamos em todas as categorias\. O filtro "(.*)" foi desligado\.$/, function (m, a) { return 'Buscamos en todas las categorías. Se desactivó el filtro "' + esPal(a) + '".'; }],
+  [/^Nenhuma oferta de loja que faz entrega(.*)$/, 'Ninguna oferta de comercio que hace envíos$1'], [/^Ver todas as (\d+) ofertas-relâmpago$/, 'Ver las $1 ofertas relámpago'],
+  [/^Guardar (.+) nas favoritas$/, 'Guardar $1 en favoritas'], [/^Tirar (.+) das favoritas$/, 'Quitar $1 de favoritas'], [/^Fotos da oferta: (.+)$/, 'Fotos de la oferta: $1'], [/^Ver foto (\d+)$/, 'Ver foto $1'],
+  [/^A loja responde até (\S+) às (\S+)\.$/, 'El comercio responde hasta el $1 a las $2.'], [/^Retire até (\S+) às (\S+)\.$/, 'Retirá hasta el $1 a las $2.'], [/ · reserva nº$/, ' · reserva n.º']
+];
 function tr(s) {
   if (LANG !== 'es' || !s) return s;
   var k = s.trim(); if (!k) return s;
   if (Object.prototype.hasOwnProperty.call(ES, k)) return s.replace(k, ES[k]);
+  for (var i = 0; i < ES_RXV.length; i++) { var kv = k.replace(ES_RXV[i][0], ES_RXV[i][1]); if (kv !== k) return s.replace(k, function () { return kv; }); }
   var o = s; ES_RX.forEach(function (r) { o = o.replace(r[0], r[1]); }); return o;
 }
 function trNode(root) {
   if (LANG !== 'es' || !root) return;
-  if (root.nodeType === 3) { var v0 = tr(root.nodeValue); if (v0 !== root.nodeValue) root.nodeValue = v0; return; }
+  if (root.nodeType === 3) { var v0 = trTexto(root); if (v0 !== root.nodeValue) root.nodeValue = v0; return; }
   if (root.nodeType !== 1) return;
   var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT), n = root;
   do {
     if (n.nodeType === 3) {
       if (n.parentNode && /^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentNode.nodeName)) continue;
-      var v = tr(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v;
+      var v = trTexto(n); if (v !== n.nodeValue) n.nodeValue = v;
     } else ['placeholder', 'aria-label', 'title'].forEach(function (a) { var x = n.getAttribute(a); if (x) { var y = tr(x); if (y !== x) n.setAttribute(a, y); } });
   } while ((n = w.nextNode()));
 }
@@ -311,11 +398,11 @@ var TITLES = { cliente: 'Passaporte do cliente', loja: 'Painel da loja', entidad
 $('app').innerHTML =
   '<header class="top"><div class="wrap"><div class="brand">' +
   '<svg viewBox="0 -4 126 60" aria-hidden="true" fill="none" stroke-width="5" stroke-linecap="round"><path d="M40 16A18 18 0 1 0 42 34" stroke="#1d2a44"/><path d="M52 34A18 18 0 1 0 50 18" stroke="#f0532d"/><path d="M82 40h10l6-6h14" stroke="#f7a823"/><path d="M96 4a9 9 0 0 0-9 9c0 7 9 15 9 15s9-8 9-15a9 9 0 0 0-9-9z" fill="#f0532d" stroke="none"/><circle cx="96" cy="13" r="3.5" fill="#fff" stroke="none"/><g fill="#fff" stroke-width="3.5"><circle cx="32" cy="9" r="4.5" stroke="#f0532d"/><circle cx="14" cy="42" r="4.5" stroke="#1d2a44"/><circle cx="50" cy="26" r="4.5" stroke="#f7a823"/><circle cx="80" cy="40" r="4.5" stroke="#f0532d"/><circle cx="114" cy="34" r="4.5" stroke="#f7a823"/></g></svg>' +
-  '<div><b>CIRCUITO <i>DO COMÉRCIO</i><sup class="tm">™</sup></b><span>' + (MODE === 'liquida' ? esc(CIDX.nome) + ' · Ofertas do comércio' : esc(CIDX.nome)) + '</span></div></div><span class="pill pine">' + TITLES[MODE] + '</span>' + (MODE === 'cliente' ? '<button class="lang" type="button" id="lang" lang="' + (LANG === 'es' ? 'pt-BR' : 'es') + '">' + (LANG === 'es' ? BANDEIRA.br + '<span>Português</span>' : BANDEIRA.ar + '<span>Español</span>') + '</button>' : '') + '</div></header>' +
+  '<div><b>CIRCUITO <i>DO COMÉRCIO</i><sup class="tm">™</sup></b><span>' + (MODE === 'liquida' ? esc(CIDX.nome) + ' · Ofertas do comércio' : esc(CIDX.nome)) + '</span></div></div><span class="pill pine">' + TITLES[MODE] + '</span>' + (MODE === 'cliente' || MODE === 'liquida' ? '<button class="lang" type="button" id="lang" lang="' + (LANG === 'es' ? 'pt-BR' : 'es') + '">' + (LANG === 'es' ? BANDEIRA.br + '<span>Português</span>' : BANDEIRA.ar + '<span>Español</span>') + '</button>' : '') + '</div></header>' +
   '<main class="wrap">' + (MODE === 'cliente' ? '<div class="seg abas" id="abas"><button type="button" data-aba="pass" aria-pressed="true">Meu passaporte</button><button type="button" data-aba="lojas" aria-pressed="false">Lojas participantes</button></div>' : '') + '<div id="view"><p class="spin">Carregando…</p></div></main>' +
   '<div class="sheet-bg" id="sheetBg"><div class="sheet" role="dialog" aria-modal="true" id="sheet"></div></div><div class="toast" id="toast" role="status"></div>';
 var view = $('view');
-if (MODE === 'cliente') {
+if (MODE === 'cliente' || MODE === 'liquida') {
   $('lang').onclick = function () { try { localStorage.setItem('cc-lang', LANG === 'es' ? 'pt' : 'es'); } catch (e) {} location.reload(); };
   if (LANG === 'es') {
     document.documentElement.lang = 'es';
@@ -3955,6 +4042,7 @@ function ordOpcoes(V) {
 function filtroNome(V) {
   if (V.seg === '__fav') return 'Favoritas';
   if (V.seg === '__servicos') return 'Serviços';
+  if (V.seg === '__lojas') return 'Por loja';
   if (V.seg) return V.seg;
   if (V.abertas) return 'Abertas agora';
   if (V.entrega) return 'Faz entrega';

@@ -21,6 +21,7 @@ Precisa de PostgreSQL 16, Python com Playwright e o Chrome do Playwright.
 | `fluxo.py` | Do começo ao fim com as funções de verdade: visita, clique, reserva antiga (feita direto no banco), retirada e "Vendi"; depois o que o painel mostra. |
 | `sr.py` | Vitrine sem reserva: oferta com um botão só (WhatsApp, telefone ou caminho), vantagem "Chame e ganhe", painel da loja, equipe e Resultados, em banco sem reservas, com reservas antigas e sem o script 85. |
 | `lg.py` | Trocar a logo em "Minha loja" (script 86): o dono troca e vale na hora, a equipe não, imagem ruim é recusada, e sem o script o painel só avisa. |
+| `es.py` | Vitrine em espanhol: a bandeira troca o idioma, os textos do site saem em espanhol, nomes de loja e produto e a mensagem do WhatsApp ficam em português. |
 | `reg.py` | As outras telas do painel, a plataforma e as páginas públicas continuam abrindo sem erro. |
 | `tdemo.py` | `homologacao/demonstracao-liquida.sql`: só roda em banco marcado como testes; números na tela. |
 | `real.py <pasta>` | O pacote do site real depois de aberto: sem a marca de testes, sem limpeza, sem `/exemplo/`, com a campanha ainda por começar. |
