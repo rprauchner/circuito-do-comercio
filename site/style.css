@@ -910,6 +910,9 @@ table.orit th, table.orit td { padding-left: 6px; padding-right: 6px; }
 .ofvant svg{flex:none;margin-top:1px}
 .ofvantbox{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border-radius:14px;border:2px solid var(--yellow);background:#fff6dd;color:var(--navy);font:inherit;cursor:pointer;text-decoration:none}
 .ofvantbox.fixo{cursor:default}
+.ofvantbox .vantso{display:block;font-style:normal;font-weight:700;color:var(--navy);margin-bottom:2px}
+.ofeco{margin:6px 0 0;font-size:16px;font-weight:600;color:var(--pine)}
+.ofeco b{font-weight:800}
 .ofvantbox > svg{flex:none;width:28px;height:28px;color:var(--orange)}
 .ofvantbox > span{display:flex;flex-direction:column;gap:2px;min-width:0}
 .ofvantbox b{font-size:16px;line-height:1.25}

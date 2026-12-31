@@ -305,6 +305,7 @@ var ES_VIT = {
   'Diga na loja que você viu esta oferta no Circuito do Comércio.': 'Decí en el comercio que viste esta oferta en el Circuito do Comércio.',
   'Vale para quem ligar para a loja por aqui. Toque para ligar.': 'Vale para quien llame al comercio desde acá. Tocá para llamar.',
   'Vale para quem chamar a loja por aqui. Toque para chamar no WhatsApp.': 'Vale para quien le escriba al comercio desde acá. Tocá para escribir por WhatsApp.',
+  'Você economiza': 'Ahorrás', 'Só dentro da cidade: não vale para o interior nem para a Argentina.': 'Solo dentro de la ciudad: no vale para el interior ni para Argentina.',
   'Disponível': 'Disponible', 'Válida': 'Válida', 'Pagamento': 'Pago', 'No Pix': 'Con Pix', 'Enquanto durar': 'Hasta agotar stock', 'Ver mais': 'Ver más', 'Ver mais ofertas': 'Ver más ofertas',
   'O que está errado?': '¿Qué está mal?', 'Ex.: o preço anterior não confere, a oferta já acabou…': 'Ej.: el precio anterior no coincide, la oferta ya se terminó…', 'Enviar aviso': 'Enviar aviso',
   'Conte em poucas palavras o que está errado.': 'Contá en pocas palabras qué está mal.', 'Obrigado. A organização vai conferir.': 'Gracias. La organización lo va a revisar.',
@@ -3860,6 +3861,8 @@ function vantTxt(v) { return v ? v.charAt(0).toLowerCase() + v.slice(1) : ''; } 
 /* Como o cliente fala com a loja pela vitrine: 'zap' (WhatsApp), 'tel' (ligação) ou '' (sem telefone que o site consiga abrir). A chamada da vantagem acompanha. */
 function contatoTipo(c) { var l = c ? waLink(c, '') : ''; return !l ? '' : /^tel:/.test(l) ? 'tel' : 'zap'; }
 var VANT_ROT = { zap: 'Chame e ganhe', tel: 'Ligue e ganhe', '': 'Vantagem' };
+/* A entrega grátis vale só dentro da cidade. O aviso aparece para o cliente, na oferta, e para a loja, ao escolher a vantagem. */
+var VANT_ENTREGA = 'Entrega grátis na cidade', VANT_ENTREGA_SO = 'Só dentro da cidade: não vale para o interior nem para a Argentina.';
 function vantRot(loja) { return VANT_ROT[contatoTipo(loja && loja.contato)]; }
 function vantSelo(o) { var v = o.loja && o.loja.vantagem; return v ? '<span class="ofvant">' + VANT_ICO + '<span>' + vantRot(o.loja) + ': ' + esc(vantTxt(v)) + '</span></span>' : ''; }
 function vantLinha(rot, v) { return v ? '<span class="resvant">' + VANT_ICO + '<span>' + rot + ' <b>' + esc(vantTxt(v)) + '</b></span></span>' : ''; }
@@ -4219,6 +4222,7 @@ function abrirOferta(id, semHistorico) {
     var s = o.loja, fotos = (o.fotos || []).filter(fotoOk), V = (ui.v && ui.v.dados) || {}, fav = ehFav(id);
     /* Um caminho só até a loja. A mensagem pronta já diz a oferta e a vantagem que a loja prometeu, para a loja saber o que cumprir. */
     var vant = s.vantagem ? vantTxt(s.vantagem) : '', tipoC = contatoTipo(s.contato), temRota = s.endereco || s.lat != null;
+    var vantSo = s.vantagem === VANT_ENTREGA ? '<i class="vantso">' + VANT_ENTREGA_SO + '</i>' : '';      /* entrega grátis: deixa claro até onde vale */
     var wa = s.contato ? waLink(s.contato, 'Olá! Vi no Circuito do Comércio ' + (o.tipo === 'servico' ? 'o serviço "' + o.produto + '"' : 'a oferta "' + o.produto + '" por ' + brl(o.preco)) + (vant ? ', com ' + vant : '') + '. Ainda tem?') : '';
     var validade = o.relampago_agora
       ? (o.valida_ate ? 'Depois do relâmpago, o preço normal da oferta vale até ' + dataBr(o.valida_ate) + '.' : '')
@@ -4232,12 +4236,14 @@ function abrirOferta(id, semHistorico) {
       (fotos.length ? ofGaleriaHtml(fotos, o.produto) : '') +
       '<div><span class="ofseg">' + esc(o.segmento) + '</span><h2 style="margin-top:4px">' + esc(o.produto) + '</h2>' +
       '<div class="ofprec">' + precoOf(o, true) + (o.tipo !== 'servico' ? '<span class="muted">antes <s>' + brl(o.preco_antes) + '</s></span><span class="pill o">-' + o.desconto + '%</span>' : '') + '</div>' +
+      /* Quanto o cliente deixa de pagar, em reais: preço anterior informado pela loja menos o preço que vale agora. */
+      (o.tipo !== 'servico' && Number(o.preco_antes) > Number(o.preco) ? '<p class="ofeco" id="ofEco">Você economiza <b>' + brl(o.preco_antes - o.preco) + '</b></p>' : '') +
       (o.relampago_agora ? ofRelogio(o, true) + '<p class="ofate">' + brl(o.preco) + ' ' + ateQuando(o.relampago_fim) + '</p>' : '') +
       (ofUltimas(o) ? '<p style="margin:8px 0 0">' + ofUltimas(o) + '</p>' : '') +
       '<div class="sels" style="margin-top:8px">' + selos(o) + '</div></div>' +
       (!vant ? '' : wa
-        ? '<a class="ofvantbox" id="ofVant" href="' + esc(wa) + '" target="_blank" rel="noopener">' + VANT_ICO + '<span><b>' + VANT_ROT[tipoC] + ': ' + esc(vant) + '</b><span>' + (tipoC === 'tel' ? 'Vale para quem ligar para a loja por aqui. Toque para ligar.' : 'Vale para quem chamar a loja por aqui. Toque para chamar no WhatsApp.') + '</span></span></a>'
-        : '<div class="ofvantbox fixo" id="ofVant">' + VANT_ICO + '<span><b>' + VANT_ROT[tipoC] + ': ' + esc(vant) + '</b><span>Diga na loja que você viu esta oferta no Circuito do Comércio.</span></span></div>') +
+        ? '<a class="ofvantbox" id="ofVant" href="' + esc(wa) + '" target="_blank" rel="noopener">' + VANT_ICO + '<span><b>' + VANT_ROT[tipoC] + ': ' + esc(vant) + '</b><span>' + vantSo + (tipoC === 'tel' ? 'Vale para quem ligar para a loja por aqui. Toque para ligar.' : 'Vale para quem chamar a loja por aqui. Toque para chamar no WhatsApp.') + '</span></span></a>'
+        : '<div class="ofvantbox fixo" id="ofVant">' + VANT_ICO + '<span><b>' + VANT_ROT[tipoC] + ': ' + esc(vant) + '</b><span>' + vantSo + 'Diga na loja que você viu esta oferta no Circuito do Comércio.</span></span></div>') +
       '<div id="ofGrade"></div>' +
       (dl ? '<dl class="ofdl">' + dl + '</dl>' : '') +
       '<div class="ofloja-box">' + sigEl(s) + '<div><b>' + esc(s.nome) + '</b>' + (s.endereco ? '<br><span class="muted">' + esc(s.endereco) + '</span>' : '') + (s.horario ? '<br><span class="muted">' + esc(s.horario) + '</span>' : '') + (cnpjTxt(s.cnpj) ? '<br><span class="muted">CNPJ ' + cnpjTxt(s.cnpj) + '</span>' : '') +
@@ -4613,7 +4619,8 @@ function liqLojaDesenha() {
       (L.vantagem && !ui.vantAb ? '<span class="vantsel">' + esc(L.vantagem) + '</span><button class="link" type="button" id="liqVantTroca">Trocar</button>'      /* já escolhida: uma linha só */
         : [''].concat(L.vantagens).map(function (v) { return '<button type="button" data-vant="' + esc(v) + '" aria-pressed="' + ((L.vantagem || '') === v) + '">' + (v ? esc(v) : 'Nada') + '</button>'; }).join('')) + '</div>' +
       '<span class="muted">' + (L.vantagem ? 'Suas ofertas mostram o selo "' + VANT_ROT[tc] + ': ' + esc(vantTxt(L.vantagem)) + '". ' + (tc === 'zap' ? 'A mensagem do cliente no WhatsApp já chega dizendo o que você prometeu.' : 'Vale para o cliente que disser que viu a oferta na vitrine.')
-        : 'Um toque e todas as suas ofertas ganham o selo "' + VANT_ROT[tc] + '". É um motivo a mais para o cliente procurar a sua loja.') + '</span></div>' : '') +
+        : 'Um toque e todas as suas ofertas ganham o selo "' + VANT_ROT[tc] + '". É um motivo a mais para o cliente procurar a sua loja.') + '</span>' +
+      (L.vantagem === VANT_ENTREGA ? '<span class="muted" id="liqVantSo"><b>Entrega grátis:</b> o cliente é avisado de que vale só dentro da cidade, sem interior e sem Argentina.</span>' : '') + '</div>' : '') +
     '<p class="muted" style="margin:8px 0 10px">' + (ab == null ? 'O selo "Aberta agora" usa o horário da sua loja. Escreva o horário assim: <b>seg a sex 8h30 às 18h30, sáb 8h às 12h</b>.' : 'Selo "Aberta agora" ativo, pelo horário: ' + esc(L.horario) + '.') + '</p>' +
     (min ? '<div class="meter" aria-label="' + ap + ' ofertas na vitrine, mínimo ' + min + '"><span style="width:' + Math.min(100, Math.round(ap / min * 100)) + '%"></span></div><p class="muted" style="margin:6px 0 4px">' + (ap >= min ? '<b>' + ap + ' ofertas na vitrine.</b> O mínimo de ' + min + ' já está cumprido.' : '<b>' + ap + ' de ' + min + '</b> ofertas mínimas na vitrine.') + ' Inclua uma oferta de destaque com preço excepcional.</p>' : '') +
     (V && V.total.registros ? '<p style="margin:6px 0 10px"><span class="liq-vend">Vendas registradas: ' + V.total.unidades + (V.total.unidades === 1 ? ' unidade' : ' unidades') + ' · ' + brl(V.total.valor) + '</span> <button class="link" type="button" id="liqVendVer">Ver registros</button></p>' : '') +
