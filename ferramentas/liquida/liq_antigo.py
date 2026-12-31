@@ -31,7 +31,7 @@ async def main():
         tl = await tiles(pg, '#liqCard'); c('sem vendas: cartão usa as reservas retiradas', tl[-1] == ['R$ 548', 'movimentado'] and tl[-2] == ['10', 'reservas'], tl)
         await pg.click('#liqCard [data-ir="liquida-res"]'); await pg.wait_for_timeout(1400)
         ids = await pg.evaluate("Array.from(document.querySelectorAll('#lqRes > [id]')).map(x => x.id).join(',')")
-        c('sem vendas, arquivo e origens: quadros que sobram', ids == 'lqResumo,lqFunil,lqLojas,admRes,lqTop', ids)
+        c('sem vendas, arquivo e origens: quadros que sobram', ids.replace('lqPer,', '') == 'lqResumo,lqFunil,lqLojas,admRes,lqTop', ids)      # lqPer: quadro por período, só em banco com o script 87
         fu = await pg.evaluate("Array.from(document.querySelectorAll('#lqFunil .lf')).map(x => [x.querySelector('span').innerText, x.querySelector('b').innerText, x.querySelector('small').innerText.replace(/\\u00a0/g,' ')])")
         c('sem vendas: funil conta só as reservas retiradas', fu[3][:2] == ['Vendas registradas', '4'] and fu[3][2] == '4 reservas retiradas · R$ 547,60.', fu)
         tl = await tiles(pg, '#admRes'); c('sem arquivo: reservas com os números básicos', tl == [['10', 'reservas feitas'], ['1', 'aguardando a loja'], ['1', 'separada, a retirar'], ['4', 'retiradas · R$ 547,60'], ['1', 'sem resposta da loja']] and await pg.query_selector('#arqCsv') is None, tl)
@@ -44,7 +44,7 @@ async def main():
         tl = await tiles(pg, '#liqCard'); c('sem reservas: cartão só com a vitrine', [x[1] for x in tl] == ['lojas com ofertas', 'ofertas na vitrine', 'visualizações'], tl)
         await pg.click('#liqCard [data-ir="liquida-res"]'); await pg.wait_for_timeout(1400)
         ids = await pg.evaluate("Array.from(document.querySelectorAll('#lqRes > [id]')).map(x => x.id).join(',')")
-        c('sem reservas: quadros que sobram', ids == 'lqResumo,lqFunil,lqLojas,lqTop', ids)
+        c('sem reservas: quadros que sobram', ids.replace('lqPer,', '') == 'lqResumo,lqFunil,lqLojas,lqTop', ids)
         c('sem reservas: funil com duas etapas', await pg.evaluate("document.querySelectorAll('#lqFunil .lf').length") == 2)
         c('sem reservas: sem erro', er == [], er); await pg.context.close(); srv.shutdown()
         await br.close()

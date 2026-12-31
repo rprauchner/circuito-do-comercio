@@ -79,7 +79,7 @@ async def main():
         await pg.evaluate("window.__rpcs = []")
         await pg.click('#admSub [data-ir="liquida-res"]'); await pg.wait_for_timeout(1200)
         rp = await pg.evaluate("window.__rpcs")
-        c('trocar para Resultados não refaz adm_liquida', 'adm_liquida' not in rp and sorted(rp) == ['adm_origens', 'adm_reservas', 'adm_reservas_arquivo', 'adm_vantagens', 'adm_vendas'], rp)      # adm_vantagens: resumo das vantagens (script 85)
+        c('trocar para Resultados não refaz adm_liquida', 'adm_liquida' not in rp and sorted(rp) == ['adm_liquida_periodos', 'adm_origens', 'adm_reservas', 'adm_reservas_arquivo', 'adm_vantagens', 'adm_vendas'], rp)      # adm_vantagens: resumo das vantagens (script 85); adm_liquida_periodos: números por período (script 87)
         c('Resultados: aba marcada', await pg.evaluate("document.querySelector('#admSub [aria-current=page]').dataset.ir") == 'liquida-res')
         cab = await T(pg, '#lqRes .card'); c('Resultados: cabeçalho', 'Liquida São Borja 2027' in cab and 'Em andamento · dia 3 de 6' in cab and 'acumulados desde o início da vitrine' in cab and 'Abrir a vitrine' in cab, cab)
         c('Resultados: sem "em testes" fixo', 'em testes' not in cab.lower())
@@ -130,7 +130,8 @@ async def main():
         top = await pg.evaluate("Array.from(document.querySelectorAll('#lqTop .pend')).map(x => [x.querySelector('b').innerText, x.querySelector('.liq-vend').innerText.replace(/\\u00a0/g,' ')])")
         vistas = sorted([o for o in A['aprovadas'] if o['ver'] > 0], key=lambda o: (-o['ver'], -o['whatsapp']))
         c('mais vistas: ordem e números', [x[0] for x in top] == [o['produto'] for o in vistas][:10] and top[0][1] == '%d visualizações · %d WhatsApp' % (vistas[0]['ver'], vistas[0]['whatsapp']), top[:2])
-        c('Resultados: ordem dos quadros', await pg.evaluate("Array.from(document.querySelectorAll('#lqRes > [id]')).map(x => x.id).join(',')") == 'lqResumo,lqFunil,lqLojas,admVen,admRes,admOri,lqTop', await pg.evaluate("Array.from(document.querySelectorAll('#lqRes > [id]')).map(x => x.id).join(',')"))
+        ordem = await pg.evaluate("Array.from(document.querySelectorAll('#lqRes > [id]')).map(x => x.id).join(',')")      # em banco com o script 87 e campanha em andamento, o quadro por período (lqPer) vem logo depois do funil
+        c('Resultados: ordem dos quadros', ordem in ('lqResumo,lqFunil,lqLojas,admVen,admRes,admOri,lqTop', 'lqResumo,lqFunil,lqPer,lqLojas,admVen,admRes,admOri,lqTop'), ordem)
         c('Resultados: nada para aprovar ou configurar', await pg.evaluate("document.querySelectorAll('#lqRes [data-lap], #lqRes [data-lret], #lqRes form, #lqRes [data-lteste]').length") == 0)
         c('Resultados: sem rolagem lateral', await sem_rolagem(pg))
         # Gestão sem refazer nada; aprovar uma oferta
@@ -257,7 +258,7 @@ async def main():
         h.sq(D, "update modulos_cidade set ativo = false where cidade = 'itaqui'")
         pg, er, ctx = await novo(br, '/itaqui/entidade/', ITA, email='acii@teste.com', espera=1800)
         c('sem o módulo: sem cartão e sem item no menu', not await vis(pg, '#liqCard') and 'Liquida' not in (await T(pg, '#admNav')).replace('Liquida:', ''), await T(pg, '#admNav'))
-        c('sem o módulo: não consulta a Liquida', 'adm_liquida' not in await pg.evaluate("window.__rpcs"), await pg.evaluate("window.__rpcs"))
+        c('sem o módulo: não consulta a Liquida', not [x for x in await pg.evaluate("window.__rpcs") if x.startswith('adm_liquida')], await pg.evaluate("window.__rpcs"))
         c('sem o módulo: sem erro', er == [], er); await ctx.close()
         pg, er, ctx = await novo(br, '/itaqui/adm/', ADM, email='dono@teste.com', espera=1800)
         await pg.click('#admNav [data-ir="inicio"]'); await pg.wait_for_timeout(1200)

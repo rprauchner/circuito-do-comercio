@@ -16,7 +16,9 @@ PS = ['psql', '-h', '/tmp/pgt', '-p', '54329', '-U', 'postgres', '-qAt']
 def sq(db, s):
     r = subprocess.run(PS + ['-d', db], input=s, capture_output=True, text=True); return r.stdout.strip(), r.stderr
 def um(db, s): return sq(db, s)[0]
+TROCA = dict(x.split('=') for x in os.environ.get('BASES', '').split(',') if '=' in x)      # BASES="tbase=tbase87,tprod=tprod87": roda os mesmos testes sobre outra base (ex.: já com o script 87)
 def clone(db, base):
+    base = TROCA.get(base, base)
     sq('postgres', 'drop database if exists %s with (force)' % db); o, e = sq('postgres', 'create database %s template %s' % (db, base)); assert 'ERROR' not in e, e
 _ASS = {}
 def assinaturas(db, fn):

@@ -3133,6 +3133,7 @@ function platLiqPinta() {
   var el = $('platLiq'); if (!el) return;
   var pinta = function (K) {
     var t = K.A.totais, f = liqFase(K.A.ajustes), p = [liqNum(t.lojas) + (t.lojas === 1 ? ' loja com ofertas' : ' lojas com ofertas'), liqNum(t.aprovadas) + (t.aprovadas === 1 ? ' oferta na vitrine' : ' ofertas na vitrine'), liqNum(t.ver) + ' visualizações'];
+    if (t.guardadas) p.splice(2, 0, liqNum(t.guardadas) + ' ' + liqGdTxt(t));
     if (K.R && K.R.total) p.push(liqNum(K.R.total) + (K.R.total === 1 ? ' reserva' : ' reservas'));      /* a vitrine não reserva mais: o número só aparece enquanto houver reserva antiga */
     if (K.R || K.M) p.push(liqReais(liqMovimento(K.R, K.M)) + ' movimentado');
     el.innerHTML = 'Vitrine de ofertas <span class="pill ' + f.cor + '">' + f.txt + '</span><br>' + p.join(' · ');
@@ -3140,7 +3141,7 @@ function platLiqPinta() {
   if (ui.liqK && Date.now() - ui.liqK.em < 60000) return pinta(ui.liqK);
   if (ui.liqKPed) return; ui.liqKPed = true;
   var nada = function () { return null; };
-  Promise.all([rpc('adm_liquida'), rpc('adm_reservas').catch(nada), rpc('adm_vendas').catch(nada)]).then(function (v) {
+  Promise.all([admLiquida(), rpc('adm_reservas').catch(nada), rpc('adm_vendas').catch(nada)]).then(function (v) {
     ui.liqKPed = false; ui.liqK = { em: Date.now(), A: v[0], R: v[1], M: v[2] }; if ($('platLiq')) pinta(ui.liqK);
   }, function () { ui.liqKPed = false; if ($('platLiq')) $('platLiq').textContent = 'Vitrine de ofertas: os números estão no painel da cidade, em Liquida.'; });
 }
@@ -4291,13 +4292,14 @@ function igCarrega(forcar) {
     if (admOnde() === 'liquida') { admSubPinta(); admNav(); }      /* os pedidos de post entram na conta da aba Gestão e do menu */
     var box = $('igBox'); if (!box || !ui.ig) return;
     var g = ui.ig, ate = g.token_ate ? dataBr(String(g.token_ate).slice(0, 10)) : '';
+    var igGd = function (id) { var x = ui.liqA && ui.liqA._g; return x && x.ofertas[id] ? x.ofertas[id] : null; };      /* oferta guardada para a campanha (script 87): o pedido de post avisa */
     box.innerHTML = '<div class="card"><div class="headrow" style="margin-bottom:8px"><h2 style="margin-bottom:0">Instagram</h2><span class="tag ' + (g.conectado ? 'a">Conectado' + (g.usuario ? ' como @' + esc(g.usuario) : '') : 'p">Ainda não conectado') + '</span></div>' +
       '<p class="muted">' + (g.conectado ? (g.pedidos ? 'Quando uma loja pede o post de uma oferta, o pedido aparece aqui. Você confere a arte e publica, ou recusa com um motivo.' : 'Use o botão "Instagram" em uma oferta da lista "Na vitrine". Cada post é publicado na hora, no perfil do Circuito.') + (ate ? ' A chave de reserva vale até ' + ate + '.' : '') : 'Falta conectar o Instagram a este banco. É feito uma vez, pelo SQL Editor.') + '</p>' +
       (g.pedidos ? '<h3 style="font-size:16px;margin:4px 0 8px">Pedidos das lojas' + (g.pedidos.length ? ' <span class="pill o">' + g.pedidos.length + '</span>' : '') + '</h3>' +
         (g.pedidos.length ? g.pedidos.map(function (q) {
           return '<div class="pend liq-item">' + (q.miniatura && fotoOk(q.miniatura) ? '<img class="ofmini" src="' + q.miniatura + '" alt="">' : '<span class="ofmini vazia"></span>') +
             '<div class="who"><b>' + esc(q.produto) + '</b><span class="muted">' + esc(q.loja) + (q.instagram ? ' · @' + esc(q.instagram) : '') + ' · ' + (q.preco_antes && q.preco ? brl(q.preco_antes) + ' → ' + brl(q.preco) + ' · ' : '') + 'pedido em ' + dia(q.em) + ' ' + hhmm(q.em) + '</span>' +
-            (q.na_vitrine ? '' : '<span class="muted">Esta oferta saiu da vitrine.</span>') + '</div>' +
+            (!q.na_vitrine ? '<span class="muted">Esta oferta saiu da vitrine.</span>' : igGd(q.oferta) ? '<span class="muted" data-iggd>Guardada para ' + dm(igGd(q.oferta)) + ': ainda não aparece na vitrine.</span>' : '') + '</div>' +
             (g.conectado && q.na_vitrine ? '<button class="btn sm" type="button" data-igpub="' + q.oferta + '">Publicar</button>' : '') +
             '<button class="btn sm ghost" type="button" data-igrec="' + q.id + '" data-nome="' + esc(q.produto) + '">Recusar</button></div>'; }).join('')
           : '<p class="muted" style="margin:0 0 12px">Nenhum pedido aguardando.</p>') + '<h3 style="font-size:16px;margin:14px 0 8px">Últimas publicações</h3>' : '') +
@@ -4490,12 +4492,17 @@ function liqLoja(forcar) {
     ui.liqL = L || { liberada: false };
     if (!ui.liqL.liberada) { liqLojaDesenha(); return ui.liqL; }
     lojaQuem();
-    return Promise.all([crpc('loja_reservas').catch(function () { return null; }), vendasCarrega()]).then(function (rs) { if (rs[0]) ui.liqR = rs[0]; resVigia(); liqLojaDesenha(); return ui.liqL; });
+    return Promise.all([crpc('loja_reservas').catch(function () { return null; }), vendasCarrega(), guardaCarrega()]).then(function (rs) { if (rs[0]) ui.liqR = rs[0]; resVigia(); liqLojaDesenha(); return ui.liqL; });
   }).catch(function () {});
 }
 /* Vendas informadas pela loja (botão "Vendi"). Só existe depois do script 49 no banco:
    se a função não existir ou falhar, o botão não aparece e o resto do painel segue igual. */
 function vendasCarrega() { return crpc('loja_vendas').then(function (v) { ui.liqV = v && v.liberada ? v : null; }).catch(function () { ui.liqV = null; }); }
+/* Ofertas guardadas para a campanha (script 87): a loja cadastra agora e a oferta só aparece na vitrine no primeiro dia da campanha.
+   O banco responde o dia (vazio se não há campanha por começar) e quais ofertas da loja estão guardadas.
+   Sem o script, a função não existe: a opção não aparece e o painel segue igual. */
+function guardaCarrega() { return crpc('loja_guardadas').then(function (g) { ui.liqG = g && typeof g === 'object' ? g : null; }).catch(function () { ui.liqG = null; }); }
+function guardadaAte(o, G) { var d = G && G.ofertas && o && o.id != null ? G.ofertas[o.id] : null; return d && o.situacao !== 'recusada' && o.situacao !== 'retirada' ? d : null; }
 /* A loja informa quantas unidades vendeu de uma oferta. O valor é unidades × preço da oferta naquele momento.
    Se a oferta tem quantidade informada, ela baixa sozinha; ao zerar, a oferta fica "Esgotada" e sai da vitrine.
    Sem oferta (o == null), a folha mostra só os registros dos últimos 7 dias, para desfazer um engano. */
@@ -4608,12 +4615,13 @@ function liqLojaDesenha() {
   if (!L.liberada) { if (box.innerHTML) box.innerHTML = ''; return; }
   lojaNav(); edLiqAvisoPinta();      /* a resposta "vitrine liberada" chega depois da primeira pintura: o aviso do início ganha o convite e o botão */
   var V = ui.liqV;                                                        /* vendas informadas; nulo enquanto o script 49 não estiver no banco */
+  var G = ui.liqG, gd = function (o) { return o.situacao === 'aprovada' && !o.vencida ? guardadaAte(o, G) : null; };      /* dia em que a oferta guardada aparece; nulo = não está guardada */
   var esgotada = function (o) { return o.situacao === 'aprovada' && o.tipo !== 'servico' && o.quantidade === 0; };
-  var os = L.ofertas, ap = os.filter(function (o) { return o.situacao === 'aprovada' && !o.vencida && !esgotada(o); }).length, min = L.min_ofertas || 0, ab = abertaAgora(L.horario);
+  var os = L.ofertas, ap = os.filter(function (o) { return o.situacao === 'aprovada' && !o.vencida && !esgotada(o); }).length, min = L.min_ofertas || 0, ab = abertaAgora(L.horario), ng = os.filter(function (o) { return !!gd(o); }).length;
   var tc = os.length && os[0].loja ? contatoTipo(os[0].loja.contato) : 'zap';      /* como o cliente chama esta loja: o texto da vantagem fala a mesma língua do selo */
   var venc = os.filter(function (o) { return o.vencida && o.situacao === 'aprovada'; });
   box.innerHTML = '<div class="card liq-box"><div class="headrow" style="margin-bottom:8px"><h2 style="font-size:20px;margin-bottom:0">Vitrine de ofertas' + (os.length ? ' <span class="pill o">' + os.length + '</span>' : '') + ' <span class="pill tst">em testes</span></h2><button class="btn sm hot" type="button" id="liqNova">Nova oferta</button><button class="btn sm ghost" type="button" id="liqPlan">Planilha</button></div>' + '<div id="resBox"></div>' +
-    '<p class="muted" style="margin:0 0 10px">' + (L.publica ? 'A vitrine está aberta ao público o ano todo.' : 'A vitrine ainda não está aberta ao público: cadastre e ajuste suas ofertas com calma.') + ' Campanha: <b>' + esc(L.nome) + '</b>, de ' + dm(L.d1) + ' a ' + dm(L.d2) + '.</p>' +
+    '<p class="muted" style="margin:0 0 10px">' + (L.publica ? 'A vitrine está aberta ao público o ano todo.' : 'A vitrine ainda não está aberta ao público: cadastre e ajuste suas ofertas com calma.') + ' Campanha: <b>' + esc(L.nome) + '</b>, de ' + dm(L.d1) + ' a ' + dm(L.d2) + '.' + (G && G.inicio ? ' <span id="liqGdDica">Para deixar uma oferta pronta para a campanha, marque "Guardar para o dia ' + dm(G.inicio) + '" ao cadastrar.</span>' : '') + '</p>' +
     '<label class="chk" for="liqEnt"><input type="checkbox" id="liqEnt"' + (L.entrega ? ' checked' : '') + '><span><b>Minha loja faz entrega</b> · aparece o selo "Faz entrega" nas suas ofertas</span></label>' +
     (L.vantagens ? '<div class="vantbox" id="liqVant"><b>' + VANT_ICO + 'Quem chama a loja pela vitrine ganha:</b><div class="vantops">' +
       (L.vantagem && !ui.vantAb ? '<span class="vantsel">' + esc(L.vantagem) + '</span><button class="link" type="button" id="liqVantTroca">Trocar</button>'      /* já escolhida: uma linha só */
@@ -4622,15 +4630,16 @@ function liqLojaDesenha() {
         : 'Um toque e todas as suas ofertas ganham o selo "' + VANT_ROT[tc] + '". É um motivo a mais para o cliente procurar a sua loja.') + '</span>' +
       (L.vantagem === VANT_ENTREGA ? '<span class="muted" id="liqVantSo"><b>Entrega grátis:</b> o cliente é avisado de que vale só dentro da cidade, sem interior e sem Argentina.</span>' : '') + '</div>' : '') +
     '<p class="muted" style="margin:8px 0 10px">' + (ab == null ? 'O selo "Aberta agora" usa o horário da sua loja. Escreva o horário assim: <b>seg a sex 8h30 às 18h30, sáb 8h às 12h</b>.' : 'Selo "Aberta agora" ativo, pelo horário: ' + esc(L.horario) + '.') + '</p>' +
-    (min ? '<div class="meter" aria-label="' + ap + ' ofertas na vitrine, mínimo ' + min + '"><span style="width:' + Math.min(100, Math.round(ap / min * 100)) + '%"></span></div><p class="muted" style="margin:6px 0 4px">' + (ap >= min ? '<b>' + ap + ' ofertas na vitrine.</b> O mínimo de ' + min + ' já está cumprido.' : '<b>' + ap + ' de ' + min + '</b> ofertas mínimas na vitrine.') + ' Inclua uma oferta de destaque com preço excepcional.</p>' : '') +
+    (min ? '<div class="meter" aria-label="' + ap + (ng ? ' ofertas, mínimo ' : ' ofertas na vitrine, mínimo ') + min + '"><span style="width:' + Math.min(100, Math.round(ap / min * 100)) + '%"></span></div><p class="muted" style="margin:6px 0 4px">' + (ng ? (ap >= min ? '<b>' + ap + ' ofertas, contando ' + ng + (ng === 1 ? ' guardada' : ' guardadas') + '.</b> O mínimo de ' + min + ' já está cumprido.' : '<b>' + ap + ' de ' + min + '</b> ofertas mínimas, contando ' + ng + (ng === 1 ? ' guardada.' : ' guardadas.'))
+        : ap >= min ? '<b>' + ap + ' ofertas na vitrine.</b> O mínimo de ' + min + ' já está cumprido.' : '<b>' + ap + ' de ' + min + '</b> ofertas mínimas na vitrine.') + ' Inclua uma oferta de destaque com preço excepcional.</p>' : '') +
     (V && V.total.registros ? '<p style="margin:6px 0 10px"><span class="liq-vend">Vendas registradas: ' + V.total.unidades + (V.total.unidades === 1 ? ' unidade' : ' unidades') + ' · ' + brl(V.total.valor) + '</span> <button class="link" type="button" id="liqVendVer">Ver registros</button></p>' : '') +
     (venc.length ? '<div class="wait" style="margin-bottom:10px"><div><b>' + venc.length + (venc.length === 1 ? ' oferta vencida' : ' ofertas vencidas') + '</b><br><span class="muted">Renove todas de uma vez com uma nova validade.</span></div><div class="frow" style="align-items:flex-end"><label class="f" for="liqRenAte" style="margin:0">Nova validade<input type="date" id="liqRenAte" value="' + esc(L.d2 && L.d2 >= hojeISO() ? L.d2 : maisDias(30)) + '"></label><button class="btn sm" type="button" id="liqRen">Renovar todas</button></div></div>' : '') +
-    (os.length ? os.map(function (o, i) { var esg = esgotada(o), st = o.vencida ? ['d', 'Vencida'] : esg ? ['d', 'Esgotada'] : LIQ_SIT[o.situacao], vo = V && V.ofertas ? V.ofertas[o.id] : null, ig = liqIgLinha(o, i, o.situacao === 'aprovada' && !o.vencida && !esg);
+    (os.length ? os.map(function (o, i) { var esg = esgotada(o), g = gd(o), st = o.vencida ? ['d', 'Vencida'] : esg ? ['d', 'Esgotada'] : g ? ['gd', 'Guardada para ' + dm(g)] : LIQ_SIT[o.situacao], vo = V && V.ofertas ? V.ofertas[o.id] : null, ig = liqIgLinha(o, i, o.situacao === 'aprovada' && !o.vencida && !esg && !g);
       return '<div class="pend liq-item">' + ofFoto(o, 'ofmini') + '<div class="who"><b>' + esc(o.produto) + (o.destaque ? ' <span class="tag p">Destaque</span>' : '') + (o.tipo === 'servico' ? ' <span class="tag">Serviço</span>' : '') + '</b><span class="muted">' + precoTexto(o) + (o.pix_desconto ? ' · -' + o.pix_desconto + '% no Pix' : '') + (o.valida_ate ? ' · até ' + dataBr(o.valida_ate) : '') + (o.tipo !== 'servico' && o.quantidade ? ' · ' + o.quantidade + ' unid.' : '') + (o.relampago_inicio ? ' · relâmpago ' + dia(o.relampago_inicio) + ' ' + hhmm(o.relampago_inicio) + '–' + hhmm(o.relampago_fim) : '') + '</span>' +
-        '<span><span class="tag ' + st[0] + '">' + st[1] + '</span>' + (o.situacao === 'aprovada' && L.publica ? ' <span class="muted">' + o.ver + (o.ver === 1 ? ' visualização · ' : ' visualizações · ') + o.whatsapp + ' WhatsApp</span>' : '') +
+        '<span><span class="tag ' + st[0] + '">' + st[1] + '</span>' + (o.situacao === 'aprovada' && L.publica && !g ? ' <span class="muted">' + o.ver + (o.ver === 1 ? ' visualização · ' : ' visualizações · ') + o.whatsapp + ' WhatsApp</span>' : '') +
         (vo ? ' <span class="liq-vend">' + vo.unidades + (vo.unidades === 1 ? ' vendida' : ' vendidas') + ' · ' + brl(vo.valor) + '</span>' : '') +
         (esg && !o.vencida ? '<br><span class="muted">Informe a nova quantidade para a oferta voltar à vitrine.</span>' : '') + (o.motivo ? '<br><span class="muted">Motivo: ' + esc(o.motivo) + '</span>' : '') + ig[0] + '</span></div>' +
-        (V && o.situacao === 'aprovada' && o.preco != null && !esg ? '<button class="btn sm" type="button" data-livend="' + i + '">Vendi</button>' : '') + ig[1] +
+        (V && o.situacao === 'aprovada' && o.preco != null && !esg && !g ? '<button class="btn sm" type="button" data-livend="' + i + '">Vendi</button>' : '') + ig[1] +
         (o.situacao !== 'retirada' ? '<button class="btn sm ghost" type="button" data-lied="' + i + '">' + (o.vencida ? 'Renovar' : esg ? 'Repor' : 'Editar') + '</button>' : '<button class="link" type="button" data-lidel="' + o.id + '">Remover</button>') + '</div>'; }).join('')
       : '<p class="muted" style="margin:0">Nenhuma oferta ainda. Cadastre pelo menos ' + (min || 1) + ', com fotos e o preço anterior real.</p>') +
     '<div id="resArq"></div>' +
@@ -4700,13 +4709,16 @@ function lerLinhasPlanilha(txt, segs) {
 function abrirPlanilha() {
   var L = ui.liqL, segs = L.segmentos || LIQ_SEG, pad = ultimaOferta(L.ofertas) || {};
   var estado = { linhas: [] };
+  var G = ui.liqG || null, gIni = G && G.inicio ? G.inicio : null, gOn = !!(gIni && pad.id != null && guardadaAte(pad, G));      /* guardar para a campanha: vem como a última oferta salva */
   $('sheet').innerHTML = '<button class="close" type="button" id="shX">Fechar</button><h2>Cadastrar por planilha</h2>' +
     '<p class="muted" style="margin:0">Três colunas: <b>produto</b>, <b>preço anterior</b> e <b>preço da oferta</b>. Uma quarta, opcional, com o <b>segmento</b>. Selecione as linhas no Excel ou no Google Planilhas, copie e cole aqui.</p>' +
     '<div class="frow" style="margin-top:10px"><button class="btn sm ghost" type="button" id="plModelo">Baixar modelo</button><label class="btn sm ghost" for="plArq" style="text-align:center">Abrir arquivo CSV<input type="file" id="plArq" accept=".csv,.txt,text/csv,text/plain" class="sr"></label></div>' +
     '<label class="f" for="plTxt" style="margin-top:10px">Linhas da planilha<textarea id="plTxt" rows="6" placeholder="Tênis de corrida&#9;299,90&#9;199,90&#10;Mochila escolar&#9;159,90&#9;119,90"></textarea></label>' +
     '<label class="f" for="plSeg">Segmento para as linhas sem segmento<select id="plSeg"><option value="">Escolha</option>' + segs.map(function (s) { return '<option' + (pad.segmento === s ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('') + '</select></label>' +
     '<p class="hint" style="margin:0">Pagamento, desconto no Pix e validade vêm da sua última oferta' + (pad.pagamento || pad.pix_desconto || pad.valida_ate ? ': ' + esc([pad.pagamento, pad.pix_desconto ? pad.pix_desconto + '% no Pix' : '', pad.valida_ate && !pad.vencida ? 'até ' + dm(pad.valida_ate) : ''].filter(Boolean).join(' · ')) : '') + '. Fotos você coloca depois, em cada oferta.</p>' +
-    '<div id="plPrev"></div><div class="err" id="plErr" role="alert"></div>' +
+    '<div id="plPrev"></div>' +
+    (gIni ? '<label class="chk" for="plGd" style="margin-top:10px"><input type="checkbox" id="plGd"' + (gOn ? ' checked' : '') + '><span><b>Guardar para o dia ' + dm(gIni) + '</b> · as ofertas só aparecem na vitrine quando começar a campanha' + (G.campanha ? ' ' + esc(G.campanha) : '') + '</span></label>' : '') +
+    '<div class="err" id="plErr" role="alert"></div>' +
     '<button class="btn hot" type="button" id="plOk" disabled>Publicar</button>';
   $('shX').onclick = closeSheet; $('sheetBg').classList.add('on');
   var validar = function () {
@@ -4719,10 +4731,11 @@ function abrirPlanilha() {
     $('plPrev').innerHTML = estado.linhas.length ? '<div class="tw rol" style="max-height:260px;margin-top:6px"><table><thead><tr><th>Produto</th><th class="n">Antes</th><th class="n">Oferta</th><th class="n">Desc.</th><th></th></tr></thead><tbody>' +
       estado.linhas.map(function (r) { return '<tr><td>' + (esc(r.produto) || '<span class="muted">(sem nome)</span>') + (r.erro ? '<div class="plerro">' + esc(r.erro) + '</div>' : '') + '</td><td class="n">' + (r.antes ? brl(r.antes) : '') + '</td><td class="n">' + (r.oferta ? brl(r.oferta) : '') + '</td><td class="n">' + (r.antes && r.oferta && r.oferta < r.antes ? Math.round((1 - r.oferta / r.antes) * 100) + '%' : '') + '</td><td>' + (r.erro ? '<span class="tag d">aviso</span>' : '<span class="tag a">ok</span>') + '</td></tr>'; }).join('') +
       '</tbody></table></div><p class="muted" style="margin:6px 0 0">' + ok.length + ' de ' + estado.linhas.length + ' linhas prontas para publicar.' + (ok.length < estado.linhas.length ? ' As linhas com aviso ficam de fora.' : '') + '</p>' : '';
-    $('plOk').disabled = !ok.length; $('plOk').textContent = ok.length ? 'Publicar ' + ok.length + (ok.length === 1 ? ' oferta' : ' ofertas') : 'Publicar';
+    var gd = !!($('plGd') && $('plGd').checked);
+    $('plOk').disabled = !ok.length; $('plOk').textContent = ok.length ? (gd ? 'Guardar ' : 'Publicar ') + ok.length + (ok.length === 1 ? ' oferta' : ' ofertas') + (gd ? ' para ' + dm(gIni) : '') : gd ? 'Guardar' : 'Publicar';
   };
   var ler = function () { estado.linhas = lerLinhasPlanilha($('plTxt').value, segs).slice(0, 50); $('plErr').textContent = ''; validar(); };
-  $('plTxt').oninput = ler; $('plSeg').onchange = validar;
+  $('plTxt').oninput = ler; $('plSeg').onchange = validar; if ($('plGd')) $('plGd').onchange = validar;
   $('plModelo').onclick = function () { csv('modelo-ofertas', [['Produto', 'Preço anterior', 'Preço da oferta', 'Segmento (opcional)'], ['Tênis de corrida', '299,90', '199,90', pad.segmento || ''], ['Mochila escolar', '159,90', '119,90', '']]); };
   $('plArq').onchange = function (e) {
     var a = e.target.files && e.target.files[0]; if (!a) return;
@@ -4731,20 +4744,21 @@ function abrirPlanilha() {
   $('plOk').onclick = function () {
     var fila = estado.linhas.filter(function (r) { return !r.erro; }), feitas = 0, pend = 0, falhas = [];
     if (!fila.length) return;
-    $('plOk').disabled = true; $('plTxt').disabled = true;
+    var gd = !!($('plGd') && $('plGd').checked), vate = pad.valida_ate && !pad.vencida && !(gd && pad.valida_ate < gIni) ? pad.valida_ate : null;      /* validade da última oferta, se ainda couber na campanha */
+    $('plOk').disabled = true; $('plTxt').disabled = true; if ($('plGd')) $('plGd').disabled = true;
     var prox = function () {
       var r = fila.shift();
       if (!r) {
         liqLoja(true);
         $('plOk').textContent = 'Concluído';
-        $('plPrev').innerHTML = '<div class="wait"><div><b>' + feitas + (feitas === 1 ? ' oferta publicada' : ' ofertas publicadas') + '</b>' + (pend ? '<br><span class="muted">' + pend + ' com desconto acima de 80% foram para conferência.</span>' : '') +
+        $('plPrev').innerHTML = '<div class="wait"><div><b>' + feitas + (gd ? (feitas === 1 ? ' oferta guardada para ' : ' ofertas guardadas para ') + dm(gIni) : feitas === 1 ? ' oferta publicada' : ' ofertas publicadas') + '</b>' + (pend ? '<br><span class="muted">' + pend + ' com desconto acima de 80% foram para conferência.</span>' : '') +
           (falhas.length ? '<br><span class="muted">Não entraram: ' + falhas.map(function (x) { return esc(x[0]) + ' (' + esc(x[1]) + ')'; }).join('; ') + '</span>' : '') + '</div></div>';
         return;
       }
-      $('plOk').textContent = 'Publicando ' + (feitas + pend + falhas.length + 1) + '…';
-      crpc('loja_oferta_salvar', { p_id: null, p_produto: r.produto, p_segmento: r.seg, p_preco_antes: r.antes, p_preco: r.oferta, p_pagamento: pad.pagamento || null,
+      $('plOk').textContent = (gd ? 'Guardando ' : 'Publicando ') + (feitas + pend + falhas.length + 1) + '…';
+      crpc(gd ? 'loja_oferta_salvar_campanha' : 'loja_oferta_salvar', Object.assign({ p_id: null, p_produto: r.produto, p_segmento: r.seg, p_preco_antes: r.antes, p_preco: r.oferta, p_pagamento: pad.pagamento || null,
         p_quantidade: null, p_destaque: false, p_relampago_inicio: null, p_relampago_fim: null, p_fotos: [], p_tipo: 'oferta',
-        p_valida_ate: pad.valida_ate && !pad.vencida ? pad.valida_ate : null, p_pix_desconto: pad.pix_desconto || null })
+        p_valida_ate: vate, p_pix_desconto: pad.pix_desconto || null }, gd ? { p_guardar: true } : {}))
         .then(function () { if (r.oferta <= r.antes * 0.2) pend++; else feitas++; })
         .catch(function (x) { falhas.push([r.produto, x.message]); })
         .then(prox);
@@ -4755,11 +4769,11 @@ function abrirPlanilha() {
 /* cadastro assistido: a organização cadastra em nome da loja */
 /* Histórico de uma oferta ou de uma loja (adm): quem fez o quê e quando. */
 var HIST_CAMPO = { produto: 'Nome', tipo: 'Tipo', segmento: 'Segmento', preco_antes: 'Preço anterior', preco: 'Preço da oferta', pagamento: 'Pagamento', pix_desconto: 'Desconto no Pix',
-  quantidade: 'Quantidade', valida_ate: 'Validade', destaque: 'Destaque', relampago_inicio: 'Relâmpago (início)', relampago_fim: 'Relâmpago (fim)', fotos: 'Fotos', situacao: 'Situação', motivo: 'Motivo' };
+  quantidade: 'Quantidade', valida_ate: 'Validade', destaque: 'Destaque', relampago_inicio: 'Relâmpago (início)', relampago_fim: 'Relâmpago (fim)', fotos: 'Fotos', situacao: 'Situação', motivo: 'Motivo', inicio: 'Guardada para' };      /* inicio: oferta guardada para a campanha (script 87) */
 function histValor(k, v) {
   if (v == null || v === '') return '—';
   if (k === 'preco' || k === 'preco_antes') return brl(v);
-  if (k === 'valida_ate') return dataBr(String(v));
+  if (k === 'valida_ate' || k === 'inicio') return dataBr(String(v));
   if (k === 'relampago_inicio' || k === 'relampago_fim') return dia(v) + ' ' + hhmm(v);
   if (k === 'situacao') return (LIQ_SIT[v] || ['', v])[1];
   if (k === 'pix_desconto') return v + '%';
@@ -4784,10 +4798,13 @@ function abrirHistorico(args, nome) {
   }).catch(function (e) { toast(e.message || 'Não deu para abrir o histórico.', 'bad'); closeSheet(); });
 }
 function cadastroAssistido(lojaId, nome) {
-  var carregar = function () { return rpc('adm_loja_ofertas', { p_loja: lojaId }); };
+  var camp = ui.liqA && ui.liqA.ajustes ? ui.liqA.ajustes.nome : '';
+  /* junto com as ofertas da loja vem o que está guardado para a campanha (script 87); sem o script, a opção de guardar não aparece */
+  var carregar = function () { return Promise.all([rpc('adm_loja_ofertas', { p_loja: lojaId }), rpc('adm_liquida_guardadas').catch(function () { return null; })]).then(function (v) {
+    v[0].guarda = v[1] ? { inicio: v[1].inicio, ofertas: v[1].ofertas || {}, campanha: camp } : null; return v[0]; }); };
   carregar().then(function (r) {
-    var adm = { id: lojaId, nome: nome, segmentos: r.segmentos, ofertas: r.ofertas,
-      depois: function () { return carregar().then(function (x) { adm.ofertas = x.ofertas; ui.liqA = null; if (ui.admAba === 'liquida') rLiqAdm(); return x; }); } };
+    var adm = { id: lojaId, nome: nome, segmentos: r.segmentos, ofertas: r.ofertas, guarda: r.guarda,
+      depois: function () { return carregar().then(function (x) { adm.ofertas = x.ofertas; adm.guarda = x.guarda; ui.liqA = null; if (ui.admAba === 'liquida') rLiqAdm(); return x; }); } };
     abrirOfertaForm(null, { adm: adm });
   }).catch(function (e) { toast(e.message, 'bad'); });
 }
@@ -4820,6 +4837,10 @@ function abrirOfertaForm(o, opts) {
   var esg = !novo && !opts.dup && !serv && o.situacao === 'aprovada' && o.quantidade === 0;   /* esgotou pelo botão "Vendi": fora da vitrine até informar a quantidade */
   var usaExtras = !novo && (o.quantidade || o.destaque || o.relampago_inicio || esg);
   var titulo = adm ? 'Oferta para ' + esc(adm.nome) : opts.dup ? 'Duplicar oferta' : !novo ? (venc ? 'Renovar oferta' : 'Editar oferta') : 'Nova oferta';
+  /* guardar para a campanha (script 87): a opção só existe enquanto houver campanha por começar. Oferta nova vem como a última que a loja salvou. */
+  var GD = adm ? (adm.guarda || null) : (ui.liqG || null), gIni = GD && GD.inicio ? GD.inicio : null;
+  var gEra = !novo && !!guardadaAte(o, GD);      /* editando uma oferta que já está guardada */
+  var gOn = !!gIni && (opts.dup ? !!(GD.ofertas && GD.ofertas[base._de]) : novo ? !!(pad.id != null && guardadaAte(pad, GD)) : gEra);
   $('sheet').innerHTML = '<button class="close" type="button" id="shX">Fechar</button><h2>' + titulo + '</h2>' +
     '<form class="stack" id="lof" style="gap:12px" novalidate>' +
     '<div class="seg" role="group" aria-label="Tipo"><button type="button" data-ltipo="oferta" aria-pressed="' + !serv + '">Produto com desconto</button><button type="button" data-ltipo="servico" aria-pressed="' + serv + '">Serviço</button></div>' +
@@ -4843,6 +4864,7 @@ function abrirOfertaForm(o, opts) {
     '<label class="chk" for="lfr" style="margin-top:12px"><input type="checkbox" id="lfr"' + (o.relampago_inicio ? ' checked' : '') + '><span><b>Oferta-relâmpago</b> · vale por algumas horas (até 24 h). Até 2 por loja ao mesmo tempo.</span></label>' +
     '<div class="frow" id="lfrb" style="margin-top:12px"' + (o.relampago_inicio ? '' : ' hidden') + '><label class="f" for="lfr1">Começa<input type="datetime-local" id="lfr1" value="' + dtLocal(o.relampago_inicio) + '"></label><label class="f" for="lfr2">Termina<input type="datetime-local" id="lfr2" value="' + dtLocal(o.relampago_fim) + '"></label></div></div>' +
     '</div></details>' +
+    (gIni ? '<label class="chk" for="lfgd" id="lfGd"><input type="checkbox" id="lfgd"' + (gOn ? ' checked' : '') + '><span><b>Guardar para o dia ' + dm(gIni) + '</b> · só aparece na vitrine quando começar a campanha' + (GD.campanha ? ' ' + esc(GD.campanha) : '') + '</span></label>' : '') +
     '<div class="err" id="lfErr" role="alert"></div>' +
     (novo ? '<div class="frow"><button class="btn hot" type="submit" data-depois="fechar">Publicar</button><button class="btn" type="submit" data-depois="outra">Publicar e cadastrar outra</button></div>'
           : '<button class="btn hot" type="submit" data-depois="fechar">Salvar</button>') +
@@ -4867,11 +4889,21 @@ function abrirOfertaForm(o, opts) {
   Array.prototype.forEach.call($('lof').querySelectorAll('[data-gpre]'), function (b) { b.onclick = function () { grPoe('T', GRADES[+b.dataset.gpre][1]); grDesenha('T'); }; });
   Array.prototype.forEach.call($('lof').querySelectorAll('[data-gcor]'), function (b) { b.onclick = function () { grPoe('C', [b.dataset.gcor]); grDesenha('C'); }; });
   if (o.id || (opts.dup && base._de)) rpc('ofertas_grade', { p_ids: [o.id || base._de] }).then(function (m) { var g = m && m[o.id || base._de]; if (g && !gr.mexeu && $('gT')) { gr.T = g.tamanhos || []; gr.C = g.cores || []; grDesenha('T'); grDesenha('C'); $('lfGr').open = true; if (opts.dup) gr.mexeu = true; } }).catch(function () {});
+  /* guardada e relâmpago não combinam (o relâmpago já tem hora para começar): com o relâmpago marcado, a opção some */
+  var gdLigada = function () { return !!($('lfgd') && $('lfgd').checked && !$('lfGd').hidden); };
+  var gdPinta = function () {
+    if (!$('lfgd')) return;
+    $('lfGd').hidden = !serv && $('lfr').checked;
+    if (!novo) return;
+    var bs = $('lof').querySelectorAll('[data-depois]'), on = gdLigada();
+    bs[0].textContent = on ? 'Guardar para ' + dm(gIni) : 'Publicar'; if (bs[1]) bs[1].textContent = on ? 'Guardar e cadastrar outra' : 'Publicar e cadastrar outra';
+  };
   var tipo = function (t) {
     serv = t === 'servico'; if ($('lfGr')) $('lfGr').hidden = serv;
     Array.prototype.forEach.call($('lof').querySelectorAll('[data-ltipo]'), function (b) { b.setAttribute('aria-pressed', String(b.dataset.ltipo === t)); });
     $('lfOf').hidden = serv; $('lfSv').hidden = !serv; $('lfExtras').hidden = serv; $('lfQ').hidden = serv; $('lfQh').hidden = serv;
     $('lfpL').textContent = serv ? 'Serviço' : 'Produto'; $('lfp').placeholder = serv ? 'Ex.: Instalação de ar-condicionado' : 'Ex.: Tênis de corrida';
+    gdPinta();
   };
   Array.prototype.forEach.call($('lof').querySelectorAll('[data-ltipo]'), function (b) { b.onclick = function () { tipo(b.dataset.ltipo); }; });
   tipo(serv ? 'servico' : 'oferta');
@@ -4889,7 +4921,8 @@ function abrirOfertaForm(o, opts) {
   var calc = function () { var a = precoNum($('lfa').value), n = precoNum($('lfn').value);
     $('lfd').textContent = a && n ? (n < a ? 'Desconto de ' + Math.round((1 - n / a) * 100) + '%.' + (n <= a * 0.2 ? ' Acima de 80%: a organização confere antes de publicar.' : '') : 'O preço da oferta precisa ser menor que o preço anterior.') : 'O preço anterior precisa ser o que a loja praticava antes da oferta.'; };
   $('lfa').oninput = calc; $('lfn').oninput = calc; calc();
-  $('lfr').onchange = function () { $('lfrb').hidden = !$('lfr').checked; };
+  $('lfr').onchange = function () { $('lfrb').hidden = !$('lfr').checked; gdPinta(); };
+  if ($('lfgd')) $('lfgd').onchange = gdPinta;
   var depois = 'fechar';
   Array.prototype.forEach.call($('lof').querySelectorAll('[data-depois]'), function (b) { b.onclick = function () { depois = b.dataset.depois; }; });
   if ($('lfDup')) $('lfDup').onclick = function () { abrirOfertaForm(o, { dup: true }); };
@@ -4906,13 +4939,16 @@ function abrirOfertaForm(o, opts) {
       !serv && (!a || !n) ? 'Informe os dois preços.' : !serv && n >= a ? 'O preço da oferta precisa ser menor que o preço anterior.' : serv && sv && !svn ? 'Confira o preço do serviço.' :
       px && (!/^\d+$/.test(px) || +px < 1 || +px > 30) ? 'O desconto no Pix vai de 1% a 30%.' :
       !serv && q && !/^\d+$/.test(q) ? 'A quantidade deve ser um número.' : !serv && q && +q < 1 ? 'A quantidade começa em 1.' :
-      esg && !serv && !q ? 'Esta oferta está esgotada: informe a quantidade disponível para ela voltar à vitrine.' : rel && (!r1 || !r2) ? 'Informe quando a oferta-relâmpago começa e termina.' : '';
+      esg && !serv && !q ? 'Esta oferta está esgotada: informe a quantidade disponível para ela voltar à vitrine.' : rel && (!r1 || !r2) ? 'Informe quando a oferta-relâmpago começa e termina.' :
+      gdLigada() && v && v < gIni ? 'A validade termina antes do dia ' + dm(gIni) + ': corrija a validade, em Mais opções.' : '';
     if (err) { $('lfErr').textContent = err; if (!$('lfs').value || (esg && !q)) $('lfMais').open = true; return; }
     var form = ev.target; lock(form, true);
     var args = { p_id: novo ? null : o.id, p_produto: $('lfp').value.trim(), p_segmento: $('lfs').value, p_preco_antes: serv ? null : a, p_preco: serv ? (svn || null) : n, p_pagamento: $('lfg').value.trim() || null,
       p_quantidade: !serv && q ? parseInt(q, 10) : null, p_destaque: !serv && $('lfx').checked, p_relampago_inicio: rel ? new Date(r1).toISOString() : null, p_relampago_fim: rel ? new Date(r2).toISOString() : null, p_fotos: f.fotos,
       p_tipo: serv ? 'servico' : 'oferta', p_valida_ate: v || null, p_pix_desconto: px ? parseInt(px, 10) : null };
-    var salvar = adm ? rpc('adm_oferta_salvar', Object.assign({ p_loja: adm.id }, args)) : crpc('loja_oferta_salvar', args);
+    var guardar = gdLigada();
+    if (gIni) args.p_guardar = guardar;      /* com a opção na tela, a oferta é salva pela função que também marca ou desmarca o dia */
+    var salvar = adm ? rpc(gIni ? 'adm_oferta_salvar_campanha' : 'adm_oferta_salvar', Object.assign({ p_loja: adm.id }, args)) : crpc(gIni ? 'loja_oferta_salvar_campanha' : 'loja_oferta_salvar', args);
     salvar.then(function (id) {
       if (novo && !adm && souFunc()) crpc('loja_oferta_autor', { p_oferta: id }).catch(function () {});      /* anota quem publicou */
       /* a grade vai num segundo passo; se falhar, a oferta já está salva e o aviso diz o que faltou */
@@ -4925,7 +4961,7 @@ function abrirOfertaForm(o, opts) {
         var os = adm ? (lista && lista.ofertas) || [] : ((ui.liqL && ui.liqL.ofertas) || []);
         var nova = os.filter(function (x) { return x.id === id; })[0];
         var pend = nova && nova.situacao === 'pendente';
-        toast(pend ? (nova.motivo || 'A organização confere antes de publicar.') : novo ? 'Publicada na vitrine.' : 'Oferta salva.', pend ? '' : 'ok');
+        toast(pend ? (nova.motivo || 'A organização confere antes de publicar.') : guardar ? (novo ? 'Guardada. Aparece na vitrine em ' + dm(gIni) + '.' : gEra ? 'Oferta salva. Continua guardada até ' + dm(gIni) + '.' : 'Oferta guardada. Volta à vitrine em ' + dm(gIni) + '.') : novo ? 'Publicada na vitrine.' : gEra ? 'Oferta salva. Já aparece na vitrine.' : 'Oferta salva.', pend ? '' : 'ok');
         if (depois === 'outra') { if (adm) { adm.ofertas = os; abrirOfertaForm(null, { adm: adm }); } else abrirOfertaForm(null); }
         else closeSheet();
       });
@@ -5062,6 +5098,22 @@ function liqNum(v) { return (+v || 0).toLocaleString('pt-BR'); }
 function liqReais(v) { return brl(Math.round(Number(v) || 0)).replace(/,00$/, '').replace(/\u00a0/g, ' '); }   /* nos quadros de resumo: sem centavos, para caber */
 /* O que as lojas declararam: vendas informadas no botão "Vendi" + reservas retiradas. */
 function liqMovimento(R, M) { return M ? Number(M.valor) + Number(M.reservas) : R ? Number(R.valor_retirado) : 0; }
+/* Ofertas guardadas para a campanha (script 87). Para o banco elas já estão aprovadas, e adm_liquida conta todas como "na vitrine".
+   Aqui a conta é acertada uma vez: o que está guardado sai de "na vitrine" e vai para "guardadas". Sem o script, a resposta volta como veio. */
+function liqComGuardadas(A, G) {
+  if (!A || A._g) return A;
+  A._g = { inicio: (G && G.inicio) || null, ofertas: (G && G.ofertas) || {}, total: 0 };
+  if (!G || !G.total) return A;
+  var por = G.por_loja || {}, soGuardadas = 0;
+  (A.lojas || []).forEach(function (l) { var g = Math.min(+por[l.id] || 0, l.aprovadas); l.guardadas = g; l.aprovadas -= g; if (g && !l.aprovadas) soGuardadas++; });
+  A._g.total = Math.min(+G.total || 0, A.totais.aprovadas);
+  A.totais.aprovadas -= A._g.total; A.totais.guardadas = A._g.total; A.totais.guardadas_dia = A._g.inicio; A.totais.lojas = Math.max(0, A.totais.lojas - soGuardadas);
+  (A.aprovadas || []).forEach(function (o) { if (A._g.ofertas[o.id]) o.inicio = A._g.ofertas[o.id]; });
+  return A;
+}
+function admLiquida() { return Promise.all([rpc('adm_liquida'), rpc('adm_liquida_guardadas').catch(function () { return null; })]).then(function (v) { return liqComGuardadas(v[0], v[1]); }); }
+function liqGdTxt(t) { return (t.guardadas === 1 ? 'guardada' : 'guardadas') + (t.guardadas_dia ? ' para ' + dm(t.guardadas_dia) : ' para a campanha'); }
+function liqGdTile(t) { return t.guardadas ? '<div class="tile gdt"><b>' + liqNum(t.guardadas) + '</b><span>' + liqGdTxt(t) + '</span></div>' : ''; }
 /* Cartão da Liquida no Início do painel: aparece na cidade com o módulo, da preparação até uma semana depois do fim da campanha. */
 function liqCardPinta() {
   var box = $('liqCard'); if (!box) return;
@@ -5074,7 +5126,7 @@ function liqCardPinta() {
     box.innerHTML = '<p class="eyebrow" style="margin:0">Liquida · vitrine de ofertas</p>' +
       '<div class="headrow"><h2 style="font-size:20px;margin-bottom:0">' + esc(c.nome) + '</h2><span class="pill ' + f.cor + '">' + f.txt + '</span></div>' +
       '<p class="muted" style="margin:0">' + liqQuando(c, f) + '</p>' +
-      '<div class="tiles"><div class="tile"><b>' + liqNum(t.lojas) + '</b><span>' + (t.lojas === 1 ? 'loja com ofertas' : 'lojas com ofertas') + '</span></div><div class="tile"><b>' + liqNum(t.aprovadas) + '</b><span>' + (t.aprovadas === 1 ? 'oferta na vitrine' : 'ofertas na vitrine') + '</span></div>' +
+      '<div class="tiles"><div class="tile"><b>' + liqNum(t.lojas) + '</b><span>' + (t.lojas === 1 ? 'loja com ofertas' : 'lojas com ofertas') + '</span></div><div class="tile"><b>' + liqNum(t.aprovadas) + '</b><span>' + (t.aprovadas === 1 ? 'oferta na vitrine' : 'ofertas na vitrine') + '</span></div>' + liqGdTile(t) +
       '<div class="tile"><b>' + liqNum(t.ver) + '</b><span>visualizações</span></div>' + (K.R && K.R.total ? '<div class="tile"><b>' + liqNum(K.R.total) + '</b><span>' + (K.R.total === 1 ? 'reserva' : 'reservas') + '</span></div>' : '') +
       (K.R || K.M ? '<div class="tile din"><b>' + liqReais(liqMovimento(K.R, K.M)) + '</b><span>movimentado</span></div>' : '') + '</div>' +
       '<div class="btns"><button class="btn sm' + (prep ? ' ghost' : '') + '" type="button" data-ir="liquida-res">Ver resultados</button><button class="btn sm' + (prep ? '' : ' ghost') + '" type="button" data-ir="liquida-ges">' + (pend ? pend + (pend === 1 ? ' item para conferir' : ' itens para conferir') : 'Gestão da Liquida') + '</button></div>';
@@ -5084,7 +5136,7 @@ function liqCardPinta() {
   if (ui.liqK && Date.now() - ui.liqK.em < 60000) return pinta(ui.liqK);
   if (ui.liqKPed) return; ui.liqKPed = true;
   var nada = function () { return null; };
-  Promise.all([rpc('adm_liquida'), rpc('adm_reservas').catch(nada), rpc('adm_vendas').catch(nada)]).then(function (v) {
+  Promise.all([admLiquida(), rpc('adm_reservas').catch(nada), rpc('adm_vendas').catch(nada)]).then(function (v) {
     ui.liqKPed = false; ui.liqK = { em: Date.now(), A: v[0], R: v[1], M: v[2] };
     var n = v[0].pendentes.length + v[0].avisos.length; if (n !== (ui.liqN || 0)) { ui.liqN = n; admNav(); }
     if ($('liqCard')) liqCardPinta();
@@ -5099,18 +5151,18 @@ function liqPorLoja(A, R, M) {
   ((M && M.lojas) || []).forEach(function (l) { var x = de(l.nome); x.registros += l.registros; x.unidades += l.unidades; x.vendas += Number(l.valor); x.retirado += Number(l.reservas); x.total += Number(l.total); });
   return ord.sort(function (a, b) { return b.total - a.total || b.reservas - a.reservas || b.ver - a.ver || a.nome.localeCompare(b.nome, 'pt-BR'); });
 }
-function liqResHtml(A, R, M, O, Q, W) {      /* W: resumo das vantagens (script 85); sem ele, a frase não aparece */
+function liqResHtml(A, R, M, O, Q, W, P) {      /* W: resumo das vantagens (script 85); P: números por período (script 87). Sem eles, a parte de cada um não aparece */
   var c = A.ajustes, t = A.totais, f = liqFase(c), mov = liqMovimento(R, M);
   var vendas = (M ? M.registros : 0) + (R ? R.retiradas : 0), contatos = t.whatsapp + t.rota, abertas = R ? R.aguardando + R.confirmadas : 0;
-  var vazio = !t.aprovadas && !t.ver && !(R && R.total) && !vendas;
+  var vazio = !t.aprovadas && !t.guardadas && !t.ver && !(R && R.total) && !vendas;
   /* A vitrine não reserva mais: os quadros de reserva só aparecem enquanto houver reserva antiga para mostrar. */
   var temRes = !!(R && R.total), movRes = temRes || !!(M && Number(M.reservas));
   var h = '<div class="card stack"><div class="headrow"><h2 style="margin-bottom:0">' + esc(c.nome) + '</h2><span class="pill ' + f.cor + '">' + f.txt + '</span></div>' +
-    '<p class="muted" style="margin:0">' + liqQuando(c, f) + '. Os números são acumulados desde o início da vitrine. A Liquida não mexe no passaporte: carimbos, cupons e prêmios ficam à parte.</p>' +
+    '<p class="muted" style="margin:0">' + liqQuando(c, f) + '. Os números são acumulados desde o início da vitrine.' + (P && P.d1 && f.k === 'antes' ? ' <span id="lqPerNota">A partir de ' + dm(P.d1) + ', os da campanha aparecem separados.</span>' : '') + ' A Liquida não mexe no passaporte: carimbos, cupons e prêmios ficam à parte.</p>' +
     '<div class="btns"><a class="btn sm ghost" href="' + BASE + '/liquida/" target="_blank" rel="noopener" style="text-decoration:none">Abrir a vitrine</a></div></div>';
   if (vazio) return h + '<div class="card stack" id="lqVazio"><h2 style="margin-bottom:0">Ainda não há números</h2><p class="muted" style="margin:0">A vitrine ainda não tem ofertas. Os resultados aparecem aqui quando as lojas cadastrarem ofertas e a vitrine receber visitas. O cadastro das lojas e das ofertas fica em Gestão.</p>' +
     '<button class="btn sm" type="button" data-ir="liquida-ges" style="align-self:flex-start">Ir para Gestão</button></div>' + liqOriHtml(O);
-  h += '<div class="tiles" id="lqResumo"><div class="tile"><b>' + liqNum(t.lojas) + '</b><span>' + (t.lojas === 1 ? 'loja com ofertas' : 'lojas com ofertas') + '</span></div><div class="tile"><b>' + liqNum(t.aprovadas) + '</b><span>' + (t.aprovadas === 1 ? 'oferta na vitrine' : 'ofertas na vitrine') + '</span></div>' +
+  h += '<div class="tiles" id="lqResumo"><div class="tile"><b>' + liqNum(t.lojas) + '</b><span>' + (t.lojas === 1 ? 'loja com ofertas' : 'lojas com ofertas') + '</span></div><div class="tile"><b>' + liqNum(t.aprovadas) + '</b><span>' + (t.aprovadas === 1 ? 'oferta na vitrine' : 'ofertas na vitrine') + '</span></div>' + liqGdTile(t) +
     '<div class="tile"><b>' + liqNum(t.ver) + '</b><span>visualizações</span></div><div class="tile"><b>' + liqNum(contatos) + '</b><span>contatos com as lojas</span></div>' +
     (temRes ? '<div class="tile"><b>' + liqNum(R.total) + '</b><span>' + (R.total === 1 ? 'reserva' : 'reservas') + '</span></div>' : '') + (R || M ? '<div class="tile din"><b>' + liqReais(mov) + '</b><span>movimentado</span></div>' : '') + '</div>';
   /* do interesse à venda: uma barra por etapa, na mesma escala */
@@ -5124,13 +5176,14 @@ function liqResHtml(A, R, M, O, Q, W) {      /* W: resumo das vantagens (script 
       (W && W.reservas ? ' <span id="lqVantRes" class="lfv">' + liqNum(W.reservas) + (W.reservas === 1 ? ' reserva veio' : ' reservas vieram') + ' com vantagem (' + liqNum(W.retiradas) + (W.retiradas === 1 ? ' retirada' : ' retiradas') + ').</span>' : '')) : '') +
     (M || temRes ? etapa('Vendas registradas', vendas, [M ? liqNum(M.registros) + (M.registros === 1 ? ' informada' : ' informadas') + ' pelas lojas no botão "Vendi"' : '', temRes ? liqNum(R.retiradas) + (R.retiradas === 1 ? ' reserva retirada' : ' reservas retiradas') : ''].filter(Boolean).join(' e ') + ' · ' + reais(mov) + '.') : '') +
     '</div><p class="muted" style="margin:14px 0 0">São ações contadas pelo sistema, não pessoas: a mesma pessoa pode abrir várias ofertas. Visualizações e cliques só contam com a vitrine aberta ao público; a prévia da organização não entra. Venda feita no balcão só aparece quando a loja informa.</p></div>';
+  h += liqPerHtml(P, f);
   /* por loja */
-  var L = liqPorLoja(A, R, M), sem = (A.lojas || []).length - (A.lojas || []).filter(function (l) { return l.aprovadas > 0; }).length;
+  var L = liqPorLoja(A, R, M), semL = (A.lojas || []).filter(function (l) { return !(l.aprovadas > 0); }), sem = semL.length, semG = semL.filter(function (l) { return l.guardadas > 0; }).length;      /* semG: sem oferta no ar, mas com oferta guardada para a campanha */
   h += '<div class="card" id="lqLojas"><div class="headrow" style="margin-bottom:8px"><h2 style="margin-bottom:0">Resultado por loja</h2>' + (L.length ? '<button class="btn sm ghost" type="button" id="lqCsv">Baixar CSV</button>' : '') + '</div>' +
     (L.length ? '<div class="tw rol"><table><thead><tr><th>Loja</th><th class="n">Ofertas</th><th class="n">Visualizações</th><th class="n">WhatsApp</th><th class="n">Como chegar</th>' + (temRes ? '<th class="n">Reservas</th><th class="n">Retiradas</th>' : '') + '<th class="n">Movimentado</th></tr></thead><tbody>' +
       L.map(function (l) { return '<tr><td>' + esc(l.nome) + '</td><td class="n">' + l.ofertas + '</td><td class="n">' + liqNum(l.ver) + '</td><td class="n">' + liqNum(l.whatsapp) + '</td><td class="n">' + liqNum(l.rota) + '</td>' + (temRes ? '<td class="n">' + l.reservas + '</td><td class="n">' + l.retiradas + '</td>' : '') + '<td class="n"><b>' + reais(l.total) + '</b></td></tr>'; }).join('') +
       '</tbody></table></div><p class="muted rolinfo" style="margin:8px 0 0"></p>' : '<p class="muted" style="margin:0">Nenhuma loja com ofertas ainda.</p>') +
-    '<p class="muted" style="margin:8px 0 0">Movimentado: vendas informadas pela loja' + (movRes ? ' mais reservas retiradas' : ' no botão "Vendi"') + '. São valores declarados pelas lojas, sem conferência com o caixa.' + (sem > 0 ? ' ' + sem + (sem === 1 ? ' loja ativa ainda está sem oferta na vitrine.' : ' lojas ativas ainda estão sem oferta na vitrine.') : '') + '</p></div>';
+    '<p class="muted" style="margin:8px 0 0">Movimentado: vendas informadas pela loja' + (movRes ? ' mais reservas retiradas' : ' no botão "Vendi"') + '. São valores declarados pelas lojas, sem conferência com o caixa.' + (sem > 0 ? ' ' + sem + (sem === 1 ? ' loja ativa ainda está sem oferta na vitrine' : ' lojas ativas ainda estão sem oferta na vitrine') + (semG ? (sem === 1 ? ' (já tem oferta guardada)' : semG === 1 ? ' (1 delas já tem oferta guardada)' : ' (' + semG + ' delas já têm oferta guardada)') : '') + '.' : '') + '</p></div>';
   /* vendas informadas (e, enquanto houver, reservas retiradas) */
   if (M) h += '<div class="card" id="admVen"><h2>Movimento da vitrine</h2><p class="muted">' + (movRes ? 'Soma das vendas que as lojas informaram no botão "Vendi" com as reservas retiradas.' : 'Vendas que as lojas informaram no botão "Vendi".') + '</p>' +
     '<div class="tiles din"><div class="tile"><b>' + reais(mov) + '</b><span>movimentado no total</span></div>' + (movRes ? '<div class="tile"><b>' + reais(M.valor) + '</b><span>em vendas informadas</span></div><div class="tile"><b>' + reais(M.reservas) + '</b><span>em reservas retiradas</span></div>' : '') +
@@ -5157,6 +5210,27 @@ function liqResHtml(A, R, M, O, Q, W) {      /* W: resumo das vantagens (script 
     return '<div class="pend liq-item">' + ofFoto(o, 'ofmini') + '<div class="who"><b>' + esc(o.produto) + '</b><span class="muted">' + esc(o.loja.nome) + ' · ' + precoTexto(o) + '</span></div><span class="liq-vend">' + liqNum(o.ver) + (o.ver === 1 ? ' visualização' : ' visualizações') + ' · ' + liqNum(o.whatsapp) + ' WhatsApp</span></div>'; }).join('') + '</div>';
   return h;
 }
+/* Antes, durante e depois da campanha (script 87): visualizações e contatos são contados no dia em que acontecem, e as vendas, pela data do registro.
+   O quadro aparece com a campanha começada; antes disso, o alto da tela avisa que a separação vai acontecer. Só totais, sem nenhum dado de cliente. */
+function liqPerHtml(P, f) {
+  if (!P || !P.d1 || (f.k !== 'durante' && f.k !== 'depois')) return '';
+  var SEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+  var utc = function (s) { return Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)); };
+  var mais = function (s, n) { return new Date(utc(s) + n * 864e5).toISOString().slice(0, 10); };
+  var cel = function (x, forte) { var ct = (+x.whatsapp || 0) + (+x.rota || 0), b = function (v) { return forte ? '<b>' + v + '</b>' : v; };
+    return '<td class="n" data-r="Visualizações">' + b(liqNum(x.ver)) + '</td><td class="n" data-r="Contatos">' + b(liqNum(ct)) + '</td><td class="n" data-r="Vendas">' + b(liqNum(x.registros)) + '</td><td class="n" data-r="Valor">' + b(reais(x.valor)) + '</td>'; };      /* data-r: o nome do número quando, no celular, a linha vira um bloco */
+  var lin = function (rot, sub, x, forte) { return '<tr><td>' + (forte ? '<b>' + rot + '</b>' : rot) + '<br><span class="muted">' + sub + '</span></td>' + cel(x, forte) + '</tr>'; };
+  var cab = '<th class="n">Visualizações</th><th class="n">Contatos com as lojas</th><th class="n">Vendas informadas</th><th class="n">Valor informado</th>';
+  var dias = (P.dias || []).filter(function (d) { return d.dia <= P.hoje; }), depois = f.k === 'depois';
+  return '<div class="card" id="lqPer"><h2>' + (depois ? 'Antes, durante e depois da campanha' : 'Antes e durante a campanha') + '</h2>' +
+    '<div class="tw"><table class="per"><thead><tr><th>Período</th>' + cab + '</tr></thead><tbody>' +
+    lin('Antes da campanha', 'até ' + dm(mais(P.d1, -1)), P.antes) + lin('Na campanha', dm(P.d1) + ' a ' + dm(P.d2), P.campanha, true) + (depois ? lin('Depois', 'desde ' + dm(mais(P.d2, 1)), P.depois) : '') +
+    '</tbody></table></div>' +
+    (dias.length ? '<h3 style="margin:18px 0 8px;font-size:16px">Dia a dia da campanha</h3><div class="tw"><table class="per" id="lqDias"><thead><tr><th>Dia</th>' + cab + '</tr></thead><tbody>' +
+      dias.map(function (d) { return '<tr><td>' + SEM[new Date(utc(d.dia)).getUTCDay()] + ' ' + dm(d.dia) + '</td>' + cel(d) + '</tr>'; }).join('') + '</tbody></table></div>' : '') +
+    '<p class="muted" style="margin:12px 0 0">Visualizações e contatos entram no dia em que acontecem. Vendas são as que as lojas informaram no botão "Vendi", pela data do registro.' +
+    (P.desde && P.desde > P.d1 ? ' <span id="lqPerDesde">A contagem por dia começou em ' + dm(P.desde) + ': o que foi contado antes desse dia está somado em "Antes da campanha".</span>' : '') + '</p></div>';
+}
 /* De onde vêm as visitas: um link marcado por canal de divulgação e o total de chegadas por cada um. Só aparece com o script 77 no banco. */
 function liqOriHtml(O) {
   if (!O) return '';
@@ -5167,10 +5241,11 @@ function liqOriHtml(O) {
     '</tbody></table></div><p class="muted" style="margin:12px 0 0">' + (O.total ? O.total + (O.total === 1 ? ' chegada contada' : ' chegadas contadas') + ' desde ' + dataBr(O.desde) + '.' : 'Nenhuma chegada contada ainda.') + ' A mesma marca funciona no endereço do passaporte: é só terminar o link com <b>?via=</b> e o código do canal.</p></div>';
 }
 function liqGesHtml(A) {
-  var c = A.ajustes;
+  var c = A.ajustes, temG = !!A.totais.guardadas;      /* ofertas guardadas para a campanha (script 87): aprovadas, mas ainda fora da vitrine */
+  var noAr = (A.aprovadas || []).filter(function (o) { return !o.inicio; }), gds = (A.aprovadas || []).filter(function (o) { return !!o.inicio; });
   return (ehPlataforma() ? '<div id="igBox"></div>' : '') +       /* pedidos de post das lojas: no alto, para não passarem despercebidos */
     '<div class="card" id="lqConf"><h2>Em conferência</h2><p class="muted">Só as exceções: desconto acima de 80%, texto com telefone, link ou pedido de pagamento adiantado, loja com recusa recente, oferta recusada editada e oferta suspensa por 3 avisos de clientes. O resto entra direto na vitrine.</p>' + (A.pendentes.length ? A.pendentes.map(function (o) {
-      return '<div class="pend liq-item">' + ofFoto(o, 'ofmini') + '<div class="who"><b>' + esc(o.produto) + (o.destaque ? ' <span class="tag p">Destaque</span>' : '') + (o.tipo === 'servico' ? ' <span class="tag">Serviço</span>' : '') + '</b><span class="muted">' + esc(o.loja.nome) + ' · ' + esc(o.segmento) + '</span><span class="muted">' + precoTexto(o) + (o.pix_desconto ? ' · -' + o.pix_desconto + '% no Pix' : '') + (o.valida_ate ? ' · até ' + dataBr(o.valida_ate) : '') + (o.pagamento ? ' · ' + esc(o.pagamento) : '') + (o.quantidade ? ' · ' + o.quantidade + ' unid.' : '') + (o.relampago_inicio ? ' · relâmpago ' + dia(o.relampago_inicio) + ' ' + hhmm(o.relampago_inicio) + '–' + hhmm(o.relampago_fim) : '') + '</span>' + (o.motivo ? '<span class="muted"><b>Por quê:</b> ' + esc(o.motivo) + '</span>' : '') + '</div>' +
+      return '<div class="pend liq-item">' + ofFoto(o, 'ofmini') + '<div class="who"><b>' + esc(o.produto) + (o.destaque ? ' <span class="tag p">Destaque</span>' : '') + (o.tipo === 'servico' ? ' <span class="tag">Serviço</span>' : '') + '</b><span class="muted">' + esc(o.loja.nome) + ' · ' + esc(o.segmento) + '</span><span class="muted">' + precoTexto(o) + (o.pix_desconto ? ' · -' + o.pix_desconto + '% no Pix' : '') + (o.valida_ate ? ' · até ' + dataBr(o.valida_ate) : '') + (o.pagamento ? ' · ' + esc(o.pagamento) : '') + (o.quantidade ? ' · ' + o.quantidade + ' unid.' : '') + (o.relampago_inicio ? ' · relâmpago ' + dia(o.relampago_inicio) + ' ' + hhmm(o.relampago_inicio) + '–' + hhmm(o.relampago_fim) : '') + (A._g && A._g.ofertas[o.id] ? ' · guardada para ' + dm(A._g.ofertas[o.id]) : '') + '</span>' + (o.motivo ? '<span class="muted"><b>Por quê:</b> ' + esc(o.motivo) + '</span>' : '') + '</div>' +
         '<button class="link" type="button" data-lhist="' + o.id + '" data-nome="' + esc(o.produto) + '">Histórico</button><button class="btn sm" type="button" data-lap="' + o.id + '">Aprovar</button><button class="btn sm ghost" type="button" data-lrec="' + o.id + '">Recusar</button></div>'; }).join('') : '<p class="muted" style="margin:0">Nada aguardando.</p>') + '</div>' +
     '<div class="card" id="lqAvisos"><h2>Avisos do público</h2>' + (A.avisos.length ? A.avisos.map(function (a) {
       return '<div class="pend"><div class="who"><b>' + esc(a.produto) + ' · ' + esc(a.loja) + '</b><span class="muted">' + (a.preco_antes != null ? brl(a.preco_antes) + ' → ' : '') + (a.preco != null ? brl(a.preco) : 'sob orçamento') + ' · ' + dia(a.em) + ' ' + hhmm(a.em) + '</span><span>"' + esc(a.texto) + '"</span></div>' +
@@ -5182,10 +5257,13 @@ function liqGesHtml(A) {
     '<label class="chk" for="lqp"><input type="checkbox" id="lqp"' + (c.publica ? ' checked' : '') + '><span><b>Vitrine aberta ao público</b> · desligado, só você vê a prévia</span></label>' +
     '<label class="chk" for="lqt"><input type="checkbox" id="lqt"' + (c.todas_lojas ? ' checked' : '') + '><span><b>Todas as lojas ativas podem cadastrar ofertas</b> · desligado, só as liberadas para teste</span></label>' +
     '<div class="err" id="lqErr" role="alert"></div><button class="btn sm" type="submit" style="align-self:flex-start">Salvar ajustes</button></form></div>' +
-    '<div class="card" id="lqGesLojas"><h2>Lojas</h2><p class="muted">Libere para teste as lojas que vão cadastrar antes da abertura geral.</p><div class="tw"><table><thead><tr><th>Loja</th><th class="n">Na vitrine</th><th class="n">Em conferência</th><th></th></tr></thead><tbody>' +
-    A.lojas.map(function (l) { return '<tr><td>' + esc(l.nome) + (l.compromisso ? '' : ' <span class="tag d" title="A loja ainda não aceitou o compromisso da vitrine">sem compromisso</span>') + '</td><td class="n">' + l.aprovadas + '</td><td class="n">' + l.pendentes + '</td><td><button class="btn sm ' + (l.teste ? 'ghost' : '') + '" type="button" data-lteste="' + l.id + '" data-on="' + (l.teste ? 0 : 1) + '">' + (l.teste ? 'Tirar liberação' : 'Liberar teste') + '</button> <button class="btn sm ghost" type="button" data-lqcad="' + l.id + '" data-nome="' + esc(l.nome) + '" data-ok="' + (l.compromisso ? 1 : 0) + '">Cadastrar oferta</button> <button class="link" type="button" data-lhistl="' + l.id + '" data-nome="' + esc(l.nome) + '">Histórico</button></td></tr>'; }).join('') + '</tbody></table></div><p class="muted" style="margin:8px 0 0">Cadastrar oferta: para a loja que mandou fotos e preços pelo WhatsApp. A oferta entra no nome da loja, e só depois que a loja aceitar o compromisso da vitrine no painel dela. Histórico: tudo o que a loja criou, alterou e removeu, com data e hora.</p></div>' +
-    '<div class="card" id="lqNaVitrine"><h2>Na vitrine</h2>' + (A.aprovadas.length ? A.aprovadas.map(function (o) {
+    '<div class="card" id="lqGesLojas"><h2>Lojas</h2><p class="muted">Libere para teste as lojas que vão cadastrar antes da abertura geral.</p><div class="tw"><table><thead><tr><th>Loja</th><th class="n">Na vitrine</th>' + (temG ? '<th class="n">Guardadas</th>' : '') + '<th class="n">Em conferência</th><th></th></tr></thead><tbody>' +
+    A.lojas.map(function (l) { return '<tr><td>' + esc(l.nome) + (l.compromisso ? '' : ' <span class="tag d" title="A loja ainda não aceitou o compromisso da vitrine">sem compromisso</span>') + '</td><td class="n">' + l.aprovadas + '</td>' + (temG ? '<td class="n">' + (l.guardadas || 0) + '</td>' : '') + '<td class="n">' + l.pendentes + '</td><td><button class="btn sm ' + (l.teste ? 'ghost' : '') + '" type="button" data-lteste="' + l.id + '" data-on="' + (l.teste ? 0 : 1) + '">' + (l.teste ? 'Tirar liberação' : 'Liberar teste') + '</button> <button class="btn sm ghost" type="button" data-lqcad="' + l.id + '" data-nome="' + esc(l.nome) + '" data-ok="' + (l.compromisso ? 1 : 0) + '">Cadastrar oferta</button> <button class="link" type="button" data-lhistl="' + l.id + '" data-nome="' + esc(l.nome) + '">Histórico</button></td></tr>'; }).join('') + '</tbody></table></div><p class="muted" style="margin:8px 0 0">Cadastrar oferta: para a loja que mandou fotos e preços pelo WhatsApp. A oferta entra no nome da loja, e só depois que a loja aceitar o compromisso da vitrine no painel dela. Histórico: tudo o que a loja criou, alterou e removeu, com data e hora.</p></div>' +
+    '<div class="card" id="lqNaVitrine"><h2>Na vitrine</h2>' + (noAr.length ? noAr.map(function (o) {
       return '<div class="pend liq-item">' + ofFoto(o, 'ofmini') + '<div class="who"><b>' + esc(o.produto) + '</b><span class="muted">' + esc(o.loja.nome) + ' · ' + precoTexto(o) + (o.vencida ? ' · vencida' : '') + ' · ' + o.ver + (o.ver === 1 ? ' visualização · ' : ' visualizações · ') + o.whatsapp + ' WhatsApp</span></div>' + (ehPlataforma() ? '<button class="btn sm" type="button" data-lig="' + o.id + '"' + (ui.ig ? '' : ' hidden') + '>Instagram</button>' : '') + '<button class="btn sm ghost" type="button" data-lret="' + o.id + '">Retirar</button></div>'; }).join('') : '<p class="muted" style="margin:0">Nenhuma oferta aprovada ainda.</p>') + '</div>' +
+    (gds.length ? '<div class="card" id="lqGuardadas"><h2>Guardadas para ' + (A._g.inicio ? dm(A._g.inicio) : 'a campanha') + '</h2><p class="muted">Ofertas que as lojas já cadastraram e deixaram para a campanha. Aparecem na vitrine sozinhas no dia marcado.</p>' +
+      '<details class="recant"><summary>' + (gds.length === 1 ? 'Ver a oferta guardada' : 'Ver as ' + gds.length + ' ofertas guardadas') + '</summary>' + gds.map(function (o) {
+        return '<div class="pend liq-item">' + ofFoto(o, 'ofmini') + '<div class="who"><b>' + esc(o.produto) + '</b><span class="muted">' + esc(o.loja.nome) + ' · ' + precoTexto(o) + ' · aparece em ' + dm(o.inicio) + '</span></div><button class="btn sm ghost" type="button" data-lret="' + o.id + '">Retirar</button></div>'; }).join('') + '</details></div>' : '') +
     (AMB_TESTES && ehPlataforma() ? '<div class="card stack" id="lqLimpeza"><h2 style="margin-bottom:0">Limpeza (só no ambiente de testes)</h2><p class="muted" style="margin:0">Para recomeçar um teste do zero. Não mexe no Circuito. Não pode ser desfeito.</p>' +
       '<div class="btns"><button class="btn sm ghost" type="button" id="lqZ">Apagar todas as ofertas</button><button class="btn sm ghost" type="button" id="admVenZ">Apagar os registros de venda</button></div></div>' : '');
 }
@@ -5194,7 +5272,7 @@ function rLiqAdm() {
     ui.liqX = null;
     if (!ui.liqACarregando) {
       ui.liqACarregando = true;
-      rpc('adm_liquida').then(function (r) { ui.liqACarregando = false; ui.liqA = r; ui.liqK = null; ui.liqN = r.pendentes.length + r.avisos.length; if (ui.admAba === 'liquida') rLiqAdm(); })
+      admLiquida().then(function (r) { ui.liqACarregando = false; ui.liqA = r; ui.liqK = null; ui.liqN = r.pendentes.length + r.avisos.length; if (ui.admAba === 'liquida') rLiqAdm(); })
         .catch(function (x) { ui.liqACarregando = false; toast(x.message, 'bad'); });
     }
   }
@@ -5207,14 +5285,14 @@ function rLiqAdm() {
   if (parte === 'res') {
     /* Resultados: as quatro consultas são pedidas uma vez por visita e a tela é montada de uma vez, quando todas respondem. A que o banco não tem volta vazia. */
     var X = ui.liqX || (ui.liqX = {}), nada = function () { return null; };
-    if (!X.p) X.p = Promise.all([rpc('adm_reservas').catch(nada), rpc('adm_vendas').catch(nada), rpc('adm_origens').catch(nada), rpc('adm_reservas_arquivo').catch(nada), rpc('adm_vantagens').catch(nada)]);
+    if (!X.p) X.p = Promise.all([rpc('adm_reservas').catch(nada), rpc('adm_vendas').catch(nada), rpc('adm_origens').catch(nada), rpc('adm_reservas_arquivo').catch(nada), rpc('adm_vantagens').catch(nada), rpc('adm_liquida_periodos').catch(nada)]);
     view.innerHTML = head + '<div class="stack" id="lqRes">' + (X.v ? '' : '<p class="spin">Carregando…</p>') + '</div></div>';
     $('out').onclick = sair; ligaAdmAbas();
     if (ehPlataforma()) igCarrega();      /* aqui só para a conta da aba Gestão: os pedidos de post das lojas */
     var pinta = function (v) {
       var el = $('lqRes'); if (!el || ui.liqX !== X || ui.liqA !== A || liqParte() !== 'res') return;
-      var R = v[0], M = v[1], O = v[2], Q = v[3], W = v[4];
-      el.innerHTML = liqResHtml(A, R, M, O, Q, W);
+      var R = v[0], M = v[1], O = v[2], Q = v[3], W = v[4], P = v[5];
+      el.innerHTML = liqResHtml(A, R, M, O, Q, W, P);
       Array.prototype.forEach.call(el.querySelectorAll('[data-ir]'), function (b) { b.onclick = function () { admIr(b.dataset.ir); }; });
       if ($('lqCsv')) $('lqCsv').onclick = function () { var dec = function (n) { return Number(n).toFixed(2).replace('.', ','); };
         var cR = !!(R && R.total) || !!(M && Number(M.reservas));      /* colunas de reserva: só enquanto houver reserva antiga */
